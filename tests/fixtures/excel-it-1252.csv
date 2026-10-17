@@ -1,0 +1,5 @@
+Nome;Cognome;E-mail;Cellulare;Città;Data di nascita;Azienda;P.IVA;Etichette
+Niccolò;Bianchi;niccolo@example.it;345 123 4567;Città di Castello;05/03/1990;Ceramiche Bianchi;IT01234567890;VIP, Ceramica
+Lucia;Verdi;mario@;+39 333 1112222;Milano;31/02/2020;;;
+Andrea;Rossi;andrea.rossi@example.it;0039 3451234567;Roma;12/12/1985;;;Fornitore
+Giulia;Neri;giulia@example.it;02 1234567;Milano;;Neri & Figli;;

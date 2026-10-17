@@ -71,6 +71,20 @@
       "when": 1792253880731,
       "tag": "0009_segments",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1792254663915,
+      "tag": "0010_import_uploads",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1792254668570,
+      "tag": "0011_purge_uploads",
+      "breakpoints": true
     }
   ]
 }

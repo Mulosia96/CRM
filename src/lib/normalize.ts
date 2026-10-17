@@ -1,9 +1,11 @@
 import { parsePhoneNumberFromString, type CountryCode } from 'libphonenumber-js'
 
-/** Lowercase, trimmed email; null when empty or clearly not an address. */
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+
+/** Lowercase, trimmed email; null when empty or clearly not an address (name@domain.tld). */
 export function normalizeEmail(raw: string | null | undefined): string | null {
   const value = raw?.trim().toLowerCase()
-  if (!value || !value.includes('@')) return null
+  if (!value || !EMAIL.test(value)) return null
   return value
 }
 

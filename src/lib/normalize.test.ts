@@ -16,6 +16,7 @@ describe('normalizePhone', () => {
 describe('normalizeEmail', () => {
   test('email trimmed and lowercased', () => expect(normalizeEmail(' Mario@Gmail.com ')).toBe('mario@gmail.com'))
   test('without @ → null', () => expect(normalizeEmail('mario.gmail.com')).toBeNull())
+  test.each([['mario@'], ['@gmail.com'], ['mario@gmail'], ['ma rio@gmail.com']])('incomplete %s → null', raw => expect(normalizeEmail(raw)).toBeNull())
   test('empty → null', () => expect(normalizeEmail('   ')).toBeNull())
 })
 
