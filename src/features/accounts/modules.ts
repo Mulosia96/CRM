@@ -1,0 +1,56 @@
+import type { Modules } from '@/db/schema'
+
+export type { Modules }
+
+export type OnboardingAnswers = {
+  businessName: string
+  businessType: string
+  sellsTo: 'people' | 'companies' | 'both'
+  wantsLoyalty: boolean
+}
+
+export type NavKey = 'home' | 'contacts' | 'companies' | 'deals' | 'campaigns' | 'events' | 'loyalty' | 'reports' | 'segments'
+
+export type NavItem = { key: NavKey; label: string; href: string }
+
+/** Parts that can be switched on/off, with the text shown in the settings. */
+export const MODULE_INFO: Record<keyof Modules, { label: string; description: string }> = {
+  loyalty: { label: 'Fedeltà', description: 'Punti, premi e regalo di compleanno per i clienti abituali.' },
+  orders: { label: 'Ordini', description: 'Gli acquisti dei clienti, dal banco o dal sito.' },
+  sales: { label: 'Trattative e preventivi', description: 'Le vendite da seguire passo passo e i preventivi in PDF.' },
+  campaigns: { label: 'Email e campagne', description: 'Email promozionali ai gruppi di clienti, con i risultati.' },
+  events: { label: 'Eventi', description: 'Anniversari, Black Friday, fiere: promozioni con una data.' },
+}
+
+/**
+ * Parts whose screens exist. A part enabled in the settings shows in the menu
+ * only once it is built; later stages add their keys here.
+ */
+export const BUILT_MODULES: ReadonlySet<keyof Modules> = new Set<keyof Modules>([])
+
+export function modulesFromOnboarding(a: OnboardingAnswers): Modules {
+  return {
+    loyalty: a.wantsLoyalty,
+    orders: a.wantsLoyalty || a.sellsTo !== 'companies',
+    sales: a.sellsTo !== 'people',
+    campaigns: true,
+    events: true,
+  }
+}
+
+const MODULE_NAV: { module: keyof Modules; item: NavItem }[] = [
+  { module: 'sales', item: { key: 'deals', label: 'Trattative', href: '/trattative' } },
+  { module: 'campaigns', item: { key: 'campaigns', label: 'Campagne', href: '/campagne' } },
+  { module: 'events', item: { key: 'events', label: 'Eventi', href: '/eventi' } },
+  { module: 'loyalty', item: { key: 'loyalty', label: 'Fedeltà', href: '/fedelta' } },
+]
+
+export function navItems(modules: Modules): NavItem[] {
+  const core: NavItem[] = [
+    { key: 'home', label: 'Inizio', href: '/inizio' },
+    { key: 'contacts', label: 'Contatti', href: '/contatti' },
+    { key: 'companies', label: 'Aziende', href: '/aziende' },
+  ]
+  const optional = MODULE_NAV.filter(m => modules[m.module] && BUILT_MODULES.has(m.module)).map(m => m.item)
+  return [...core, ...optional, { key: 'segments', label: 'Segmenti', href: '/segmenti' }]
+}
