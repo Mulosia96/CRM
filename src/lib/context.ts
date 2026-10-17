@@ -7,7 +7,9 @@ import { accounts, memberships, type Modules } from '@/db/schema'
 import { fail, ok, type ActionResult } from '@/lib/action-result'
 import { createSupabaseServerClient } from '@/lib/supabase/server'
 
-export type Role = 'owner' | 'collaborator'
+import type { Role } from '@/features/members/permissions'
+
+export type { Role }
 export type { Modules }
 
 export type AppContext = {

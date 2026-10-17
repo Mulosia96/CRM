@@ -9,6 +9,7 @@ import { fail, ok, type ActionResult } from '@/lib/action-result'
 import { checkSwitchAccount, getAppContext, getUserId, setAccountCookie } from '@/lib/context'
 import { type Modules, type OnboardingAnswers } from './modules'
 import { createOnboardedAccount } from './onboarding'
+import { requirePermission } from '@/features/members/permissions'
 
 export async function switchAccount(accountId: string): Promise<ActionResult<null>> {
   const userId = await getUserId()
@@ -41,7 +42,8 @@ const modulesInput = z.object({
 
 export async function updateModules(m: Modules): Promise<ActionResult<Modules>> {
   const ctx = await getAppContext()
-  if (ctx.role !== 'owner') return fail('Questa azione è riservata al titolare', 'forbidden')
+  const denied = requirePermission(ctx, 'manage_settings')
+  if (denied) return denied
   const parsed = modulesInput.safeParse(m)
   if (!parsed.success) return fail('Dati non validi', 'invalid')
   await withUserDb(ctx.userId, tx => tx.update(accounts).set({ modules: parsed.data }).where(eq(accounts.id, ctx.account.id)))
