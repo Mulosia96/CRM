@@ -1,6 +1,9 @@
 'use client'
 
 import { DataTable, type DataColumn } from '@/components/data-table/data-table'
+import { TagBadge } from '@/components/tags/tag-badge'
+import type { CustomFieldDef } from '@/features/custom-fields/validate'
+import type { Tag } from '@/features/tags/service'
 import type { ContactRow } from '@/features/contacts/service'
 import { formatDate, formatPhone, personName, SOURCE_LABEL } from '@/lib/format'
 
@@ -18,16 +21,40 @@ const COLUMNS: DataColumn<ContactListRow>[] = [
 
 type Props = {
   rows: ContactListRow[]
+  customDefs?: CustomFieldDef[]
+  tagsById?: Record<string, Tag[]>
   extraColumns?: DataColumn<ContactListRow>[]
   onSelectionChange?: (ids: string[]) => void
   selectionResetKey?: string | number
 }
 
-export function ContactsTable({ rows, extraColumns = [], onSelectionChange, selectionResetKey }: Props) {
+export function ContactsTable({ rows, customDefs = [], tagsById = {}, extraColumns = [], onSelectionChange, selectionResetKey }: Props) {
+  const tagColumn: DataColumn<ContactListRow> = {
+    key: 'tags',
+    label: 'Etichette',
+    value: r => (
+      <span className="flex flex-wrap gap-1">
+        {(tagsById[r.id] ?? []).map(t => (
+          <TagBadge key={t.id} name={t.name} color={t.color} />
+        ))}
+      </span>
+    ),
+  }
+  const customColumns: DataColumn<ContactListRow>[] = customDefs.map(d => ({
+    key: `custom.${d.key}`,
+    label: d.label,
+    defaultVisible: false,
+    value: r => {
+      const v = r.custom[d.key]
+      if (v === null || v === undefined) return ''
+      if (typeof v === 'boolean') return v ? 'Sì' : 'No'
+      return d.type === 'date' ? formatDate(String(v)) : String(v)
+    },
+  }))
   return (
     <DataTable
       storageKey="contacts"
-      columns={[...COLUMNS, ...extraColumns]}
+      columns={[...COLUMNS, tagColumn, ...customColumns, ...extraColumns]}
       rows={rows}
       rowHref={r => `/contatti/${r.id}`}
       emptyText="Nessun contatto da mostrare."

@@ -1,0 +1,122 @@
+import 'server-only'
+import { and, asc, eq, inArray, sql } from 'drizzle-orm'
+import { withUserDb, type Tx } from '@/db/client'
+import { entityTags, tags, type TaggableType } from '@/db/schema'
+import { fail, ok, type ActionResult } from '@/lib/action-result'
+import type { ServiceCtx } from '@/lib/service-ctx'
+
+export const TAG_COLORS = ['slate', 'red', 'amber', 'green', 'teal', 'blue', 'violet', 'pink'] as const
+export type TagColor = (typeof TAG_COLORS)[number]
+export type Tag = { id: string; name: string; color: string }
+
+export async function listTags(tx: Tx, accountId: string): Promise<Tag[]> {
+  return tx
+    .select({ id: tags.id, name: tags.name, color: tags.color })
+    .from(tags)
+    .where(eq(tags.accountId, accountId))
+    .orderBy(asc(sql`lower(${tags.name})`))
+}
+
+function cleanTag(input: { name: string; color: string }): { name: string; color: TagColor } | null {
+  const name = input.name.trim()
+  if (!name) return null
+  const color = (TAG_COLORS as readonly string[]).includes(input.color) ? (input.color as TagColor) : 'slate'
+  return { name, color }
+}
+
+function isUniqueViolation(e: unknown): boolean {
+  const err = e as { code?: string; cause?: { code?: string } }
+  return err?.code === '23505' || err?.cause?.code === '23505'
+}
+
+export async function createTagFor(ctx: ServiceCtx, input: { name: string; color: string }): Promise<ActionResult<Tag>> {
+  const t = cleanTag(input)
+  if (!t) return fail('Scrivi il nome dell’etichetta', 'invalid')
+  try {
+    const [row] = await withUserDb(ctx.userId, tx =>
+      tx.insert(tags).values({ accountId: ctx.accountId, ...t }).returning({ id: tags.id, name: tags.name, color: tags.color }),
+    )
+    return ok(row)
+  } catch (e) {
+    if (isUniqueViolation(e)) return fail('Esiste già un’etichetta con questo nome', 'conflict')
+    throw e
+  }
+}
+
+export async function updateTagFor(ctx: ServiceCtx, id: string, input: { name: string; color: string }): Promise<ActionResult<null>> {
+  const t = cleanTag(input)
+  if (!t) return fail('Scrivi il nome dell’etichetta', 'invalid')
+  try {
+    await withUserDb(ctx.userId, tx => tx.update(tags).set(t).where(and(eq(tags.accountId, ctx.accountId), eq(tags.id, id))))
+    return ok(null)
+  } catch (e) {
+    if (isUniqueViolation(e)) return fail('Esiste già un’etichetta con questo nome', 'conflict')
+    throw e
+  }
+}
+
+export async function deleteTagFor(ctx: ServiceCtx, id: string): Promise<ActionResult<null>> {
+  await withUserDb(ctx.userId, tx => tx.delete(tags).where(and(eq(tags.accountId, ctx.accountId), eq(tags.id, id))))
+  return ok(null)
+}
+
+async function ownTagIds(tx: Tx, accountId: string, tagIds: string[]): Promise<Set<string>> {
+  if (tagIds.length === 0) return new Set()
+  const rows = await tx
+    .select({ id: tags.id })
+    .from(tags)
+    .where(and(eq(tags.accountId, accountId), inArray(tags.id, tagIds)))
+  return new Set(rows.map(r => r.id))
+}
+
+/** Replaces the tags of one person or company. */
+export async function setEntityTagsFor(ctx: ServiceCtx, entityType: TaggableType, entityId: string, tagIds: string[]): Promise<ActionResult<null>> {
+  return withUserDb(ctx.userId, async tx => {
+    const unique = [...new Set(tagIds)]
+    const own = await ownTagIds(tx, ctx.accountId, unique)
+    if (own.size !== unique.length) return fail('Etichetta non trovata', 'not_found')
+    await tx
+      .delete(entityTags)
+      .where(and(eq(entityTags.accountId, ctx.accountId), eq(entityTags.entityType, entityType), eq(entityTags.entityId, entityId)))
+    if (unique.length > 0) {
+      await tx.insert(entityTags).values(unique.map(tagId => ({ accountId: ctx.accountId, tagId, entityType, entityId })))
+    }
+    return ok(null)
+  })
+}
+
+export async function addTagToManyFor(ctx: ServiceCtx, entityType: TaggableType, entityIds: string[], tagId: string): Promise<ActionResult<{ added: number }>> {
+  return withUserDb(ctx.userId, async tx => {
+    const own = await ownTagIds(tx, ctx.accountId, [tagId])
+    if (own.size === 0) return fail('Etichetta non trovata', 'not_found')
+    if (entityIds.length === 0) return ok({ added: 0 })
+    const added = await tx
+      .insert(entityTags)
+      .values(entityIds.map(entityId => ({ accountId: ctx.accountId, tagId, entityType, entityId })))
+      .onConflictDoNothing()
+      .returning({ entityId: entityTags.entityId })
+    return ok({ added: added.length })
+  })
+}
+
+export async function tagsOf(tx: Tx, accountId: string, entityType: TaggableType, entityId: string): Promise<Tag[]> {
+  return tx
+    .select({ id: tags.id, name: tags.name, color: tags.color })
+    .from(entityTags)
+    .innerJoin(tags, eq(tags.id, entityTags.tagId))
+    .where(and(eq(entityTags.accountId, accountId), eq(entityTags.entityType, entityType), eq(entityTags.entityId, entityId)))
+    .orderBy(asc(sql`lower(${tags.name})`))
+}
+
+/** Tags of many rows at once, for list pages. */
+export async function tagsForEntities(tx: Tx, accountId: string, entityType: TaggableType, entityIds: string[]): Promise<Record<string, Tag[]>> {
+  if (entityIds.length === 0) return {}
+  const rows = await tx
+    .select({ entityId: entityTags.entityId, id: tags.id, name: tags.name, color: tags.color })
+    .from(entityTags)
+    .innerJoin(tags, eq(tags.id, entityTags.tagId))
+    .where(and(eq(entityTags.accountId, accountId), eq(entityTags.entityType, entityType), inArray(entityTags.entityId, entityIds)))
+  const out: Record<string, Tag[]> = {}
+  for (const r of rows) (out[r.entityId] ??= []).push({ id: r.id, name: r.name, color: r.color })
+  return out
+}

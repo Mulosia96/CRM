@@ -39,6 +39,7 @@ export const contactInput = z
     }).transform(v => (v ? parseItalianDate(v) : null)),
     address: addressInput.optional().transform(a => a ?? {}),
     notes: optionalText,
+    custom: z.record(z.string(), z.unknown()).optional(),
     force: z.boolean().optional(),
   })
   .refine(c => c.firstName || c.lastName || c.email || c.phone, { message: 'Scrivi almeno nome, cognome, email o telefono' })

@@ -4,6 +4,9 @@ import { CompanyForm } from '@/components/companies/company-form'
 import { Badge } from '@/components/ui/badge'
 import { withUserDb } from '@/db/client'
 import { getCompany, peopleOfCompany } from '@/features/companies/service'
+import { listCustomFields } from '@/features/custom-fields/service'
+import { listTags, tagsOf } from '@/features/tags/service'
+import { TagPicker } from '@/components/tags/tag-picker'
 import { getAppContext } from '@/lib/context'
 import { formatPhone, personName } from '@/lib/format'
 
@@ -16,10 +19,16 @@ export default async function CompanyPage({ params }: PageProps<'/aziende/[id]'>
   const data = await withUserDb(ctx.userId, async tx => {
     const company = await getCompany(tx, ctx.account.id, id)
     if (!company) return null
-    return { company, people: await peopleOfCompany(tx, ctx.account.id, id) }
+    return {
+      company,
+      people: await peopleOfCompany(tx, ctx.account.id, id),
+      defs: await listCustomFields(tx, ctx.account.id, 'company'),
+      allTags: await listTags(tx, ctx.account.id),
+      tags: await tagsOf(tx, ctx.account.id, 'company', id),
+    }
   })
   if (!data) notFound()
-  const { company, people } = data
+  const { company, people, defs, allTags, tags } = data
 
   return (
     <div className="space-y-4 p-4">
@@ -32,6 +41,8 @@ export default async function CompanyPage({ params }: PageProps<'/aziende/[id]'>
       <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <CompanyForm
           companyId={company.id}
+          customDefs={defs}
+          initialCustom={company.custom}
           initial={{
             name: company.name,
             vatNumber: company.vatNumber ?? '',
@@ -48,6 +59,7 @@ export default async function CompanyPage({ params }: PageProps<'/aziende/[id]'>
           }}
         />
         <section className="space-y-3">
+          <TagPicker entityType="company" entityId={company.id} all={allTags} current={tags} />
           <h2 className="font-medium">Persone</h2>
           {people.length === 0 && (
             <p className="text-sm text-muted-foreground">Nessuna persona collegata. Collegale dalla scheda del contatto.</p>

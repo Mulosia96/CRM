@@ -1,0 +1,98 @@
+'use client'
+
+import { useState, useTransition } from 'react'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { COLOR_NAME, TagBadge } from '@/components/tags/tag-badge'
+import { createTag, deleteTag, renameTag } from '@/features/tags/actions'
+import type { Tag } from '@/features/tags/service'
+
+const COLORS = Object.keys(COLOR_NAME)
+
+function ColorSelect({ id, value, onChange }: { id: string; value: string; onChange: (v: string) => void }) {
+  return (
+    <select id={id} aria-label="Colore" className="h-9 rounded-md border bg-background px-2 text-sm" value={value} onChange={e => onChange(e.target.value)}>
+      {COLORS.map(c => (
+        <option key={c} value={c}>
+          {COLOR_NAME[c]}
+        </option>
+      ))}
+    </select>
+  )
+}
+
+export function TagsManager({ tags }: { tags: Tag[] }) {
+  const [name, setName] = useState('')
+  const [color, setColor] = useState('teal')
+  const [error, setError] = useState<string | null>(null)
+  const [pending, startTransition] = useTransition()
+
+  function run(fn: () => Promise<{ ok: boolean; error?: string }>, after?: () => void) {
+    setError(null)
+    startTransition(async () => {
+      const r = await fn()
+      if (!r.ok) setError(r.error ?? 'Errore')
+      else after?.()
+    })
+  }
+
+  return (
+    <div className="space-y-6">
+      <ul className="divide-y rounded-md border">
+        {tags.length === 0 && <li className="p-3 text-sm text-muted-foreground">Ancora nessuna etichetta.</li>}
+        {tags.map(t => (
+          <TagRow key={t.id} tag={t} pending={pending} run={run} />
+        ))}
+      </ul>
+      <form
+        className="flex flex-wrap items-end gap-3 rounded-md border p-4"
+        onSubmit={e => {
+          e.preventDefault()
+          run(() => createTag({ name, color }), () => setName(''))
+        }}
+      >
+        <div className="space-y-2">
+          <Label htmlFor="tag-name">Nuova etichetta</Label>
+          <Input id="tag-name" value={name} onChange={e => setName(e.target.value)} placeholder="es. VIP" required />
+        </div>
+        <ColorSelect id="tag-color" value={color} onChange={setColor} />
+        <Button type="submit" disabled={pending}>
+          Aggiungi
+        </Button>
+      </form>
+      {error && (
+        <p role="alert" className="text-sm text-destructive">
+          {error}
+        </p>
+      )}
+    </div>
+  )
+}
+
+function TagRow({ tag, pending, run }: { tag: Tag; pending: boolean; run: (fn: () => Promise<{ ok: boolean; error?: string }>) => void }) {
+  const [name, setName] = useState(tag.name)
+  const [color, setColor] = useState(tag.color)
+  return (
+    <li className="flex flex-wrap items-center gap-2 p-3">
+      <TagBadge name={name || tag.name} color={color} className="min-w-16 justify-center" />
+      <Input aria-label="Nome dell'etichetta" className="max-w-48" value={name} onChange={e => setName(e.target.value)} />
+      <ColorSelect id={`color-${tag.id}`} value={color} onChange={setColor} />
+      <span className="ml-auto flex gap-1">
+        <Button variant="outline" size="sm" disabled={pending} onClick={() => run(() => renameTag(tag.id, { name, color }))}>
+          Salva
+        </Button>
+        <Button
+          variant="ghost"
+          size="sm"
+          disabled={pending}
+          onClick={() => {
+            if (confirm(`Eliminare l'etichetta "${tag.name}"? Verrà tolta da tutti i contatti e le aziende.`)) run(() => deleteTag(tag.id))
+          }}
+        >
+          Elimina
+        </Button>
+      </span>
+    </li>
+  )
+}

@@ -5,6 +5,7 @@ import { contacts, type Address, type CustomValues } from '@/db/schema'
 import { fail, ok, type ActionResult } from '@/lib/action-result'
 import type { ServiceCtx } from '@/lib/service-ctx'
 import { escapeLike } from '@/lib/sql-helpers'
+import { checkCustomValues } from '@/features/custom-fields/apply'
 import { findDuplicateContacts, type DuplicateMatch } from './duplicates'
 import { contactInput, type ContactInput } from './schema'
 
@@ -99,13 +100,15 @@ export async function createContactFor(
 ): Promise<ActionResult<{ id: string; duplicates: DuplicateMatch[] }>> {
   const parsed = contactInput.safeParse(input)
   if (!parsed.success) return fail(parsed.error.issues[0]?.message ?? 'Dati non validi', 'invalid')
-  const { force, ...data } = parsed.data
+  const { force, custom, ...data } = parsed.data
   return withUserDb(ctx.userId, async tx => {
+    const checked = await checkCustomValues(tx, ctx.accountId, 'contact', custom)
+    if (!checked.ok) return fail(checked.error, 'invalid')
     const duplicates = await findDuplicateContacts(tx, ctx.accountId, data)
     if (duplicates.length > 0 && !force) return fail(DUPLICATE_MESSAGE, 'conflict', duplicates)
     const [row] = await tx
       .insert(contacts)
-      .values({ ...data, accountId: ctx.accountId, source: 'manual', createdBy: ctx.userId })
+      .values({ ...data, custom: checked.values ?? {}, accountId: ctx.accountId, source: 'manual', createdBy: ctx.userId })
       .returning({ id: contacts.id })
     return ok({ id: row.id, duplicates })
   })
@@ -114,13 +117,15 @@ export async function createContactFor(
 export async function updateContactFor(ctx: ServiceCtx, id: string, input: ContactInput): Promise<ActionResult<{ id: string }>> {
   const parsed = contactInput.safeParse(input)
   if (!parsed.success) return fail(parsed.error.issues[0]?.message ?? 'Dati non validi', 'invalid')
-  const { force, ...data } = parsed.data
+  const { force, custom, ...data } = parsed.data
   return withUserDb(ctx.userId, async tx => {
+    const checked = await checkCustomValues(tx, ctx.accountId, 'contact', custom)
+    if (!checked.ok) return fail(checked.error, 'invalid')
     const duplicates = await findDuplicateContacts(tx, ctx.accountId, data, id)
     if (duplicates.length > 0 && !force) return fail(DUPLICATE_MESSAGE, 'conflict', duplicates)
     const updated = await tx
       .update(contacts)
-      .set(data)
+      .set(checked.values === undefined ? data : { ...data, custom: checked.values })
       .where(and(eq(contacts.accountId, ctx.accountId), eq(contacts.id, id), isNull(contacts.deletedAt)))
       .returning({ id: contacts.id })
     return updated.length > 0 ? ok({ id }) : fail('Contatto non trovato', 'not_found')

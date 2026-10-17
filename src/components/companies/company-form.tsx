@@ -6,7 +6,9 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
+import { CustomFieldsInputs, toFormValues } from '@/components/custom-fields/custom-fields-inputs'
 import { createCompany, updateCompany } from '@/features/companies/actions'
+import type { CustomFieldDef, CustomValue } from '@/features/custom-fields/validate'
 import type { CompanyInput } from '@/features/companies/schema'
 
 export type CompanyFormValues = {
@@ -57,13 +59,16 @@ const LABELS: Record<keyof CompanyFormValues, string> = {
 type Props = {
   companyId?: string
   initial: CompanyFormValues
+  customDefs?: CustomFieldDef[]
+  initialCustom?: Record<string, CustomValue>
   children?: React.ReactNode
   extendInput?: (input: CompanyInput) => CompanyInput
 }
 
-export function CompanyForm({ companyId, initial, children, extendInput }: Props) {
+export function CompanyForm({ companyId, initial, customDefs = [], initialCustom = {}, children, extendInput }: Props) {
   const router = useRouter()
   const [values, setValues] = useState(initial)
+  const [custom, setCustom] = useState(() => toFormValues(customDefs, initialCustom))
   const [error, setError] = useState<string | null>(null)
   const [saved, setSaved] = useState(false)
   const [pending, startTransition] = useTransition()
@@ -82,6 +87,7 @@ export function CompanyForm({ companyId, initial, children, extendInput }: Props
         industry: values.industry,
         address: { street: values.street, city: values.city, zip: values.zip, province: values.province },
         notes: values.notes,
+        ...(customDefs.length > 0 ? { custom } : {}),
       }
       const input = extendInput ? extendInput(base) : base
       const result = companyId ? await updateCompany(companyId, input) : await createCompany(input)
@@ -135,6 +141,7 @@ export function CompanyForm({ companyId, initial, children, extendInput }: Props
         <Label htmlFor="company-notes">{LABELS.notes}</Label>
         <Textarea id="company-notes" rows={3} value={values.notes} onChange={e => setValues({ ...values, notes: e.target.value })} />
       </div>
+      <CustomFieldsInputs defs={customDefs} values={custom} onChange={setCustom} />
       {children}
       {error && (
         <p role="alert" className="text-sm text-destructive">

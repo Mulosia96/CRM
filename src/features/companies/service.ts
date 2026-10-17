@@ -6,6 +6,7 @@ import { fail, ok, type ActionResult } from '@/lib/action-result'
 import type { ServiceCtx } from '@/lib/service-ctx'
 import { escapeLike } from '@/lib/sql-helpers'
 import type { ListOptions } from '@/features/contacts/service'
+import { checkCustomValues } from '@/features/custom-fields/apply'
 import { companyInput, type CompanyInput } from './schema'
 
 export type CompanyRow = {
@@ -75,26 +76,32 @@ export async function getCompany(tx: Tx, accountId: string, id: string): Promise
 export async function createCompanyFor(ctx: ServiceCtx, input: CompanyInput): Promise<ActionResult<{ id: string }>> {
   const parsed = companyInput.safeParse(input)
   if (!parsed.success) return fail(parsed.error.issues[0]?.message ?? 'Dati non validi', 'invalid')
-  const [row] = await withUserDb(ctx.userId, tx =>
-    tx
+  const { custom, ...data } = parsed.data
+  return withUserDb(ctx.userId, async tx => {
+    const checked = await checkCustomValues(tx, ctx.accountId, 'company', custom)
+    if (!checked.ok) return fail(checked.error, 'invalid')
+    const [row] = await tx
       .insert(companies)
-      .values({ ...parsed.data, accountId: ctx.accountId, createdBy: ctx.userId })
-      .returning({ id: companies.id }),
-  )
-  return ok({ id: row.id })
+      .values({ ...data, custom: checked.values ?? {}, accountId: ctx.accountId, createdBy: ctx.userId })
+      .returning({ id: companies.id })
+    return ok({ id: row.id })
+  })
 }
 
 export async function updateCompanyFor(ctx: ServiceCtx, id: string, input: CompanyInput): Promise<ActionResult<{ id: string }>> {
   const parsed = companyInput.safeParse(input)
   if (!parsed.success) return fail(parsed.error.issues[0]?.message ?? 'Dati non validi', 'invalid')
-  const updated = await withUserDb(ctx.userId, tx =>
-    tx
+  const { custom, ...data } = parsed.data
+  return withUserDb(ctx.userId, async tx => {
+    const checked = await checkCustomValues(tx, ctx.accountId, 'company', custom)
+    if (!checked.ok) return fail(checked.error, 'invalid')
+    const updated = await tx
       .update(companies)
-      .set(parsed.data)
+      .set(checked.values === undefined ? data : { ...data, custom: checked.values })
       .where(and(eq(companies.accountId, ctx.accountId), eq(companies.id, id), isNull(companies.deletedAt)))
-      .returning({ id: companies.id }),
-  )
-  return updated.length > 0 ? ok({ id }) : fail('Azienda non trovata', 'not_found')
+      .returning({ id: companies.id })
+    return updated.length > 0 ? ok({ id }) : fail('Azienda non trovata', 'not_found')
+  })
 }
 
 /** Links a person to a company; marking it primary clears the previous primary company. */

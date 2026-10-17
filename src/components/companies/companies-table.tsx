@@ -1,6 +1,9 @@
 'use client'
 
 import { DataTable, type DataColumn } from '@/components/data-table/data-table'
+import { TagBadge } from '@/components/tags/tag-badge'
+import type { CustomFieldDef } from '@/features/custom-fields/validate'
+import type { Tag } from '@/features/tags/service'
 import type { CompanyRow } from '@/features/companies/service'
 import { formatDate, formatPhone } from '@/lib/format'
 
@@ -18,16 +21,40 @@ const COLUMNS: DataColumn<CompanyListRow>[] = [
 
 type Props = {
   rows: CompanyListRow[]
+  customDefs?: CustomFieldDef[]
+  tagsById?: Record<string, Tag[]>
   extraColumns?: DataColumn<CompanyListRow>[]
   onSelectionChange?: (ids: string[]) => void
   selectionResetKey?: string | number
 }
 
-export function CompaniesTable({ rows, extraColumns = [], onSelectionChange, selectionResetKey }: Props) {
+export function CompaniesTable({ rows, customDefs = [], tagsById = {}, extraColumns = [], onSelectionChange, selectionResetKey }: Props) {
+  const tagColumn: DataColumn<CompanyListRow> = {
+    key: 'tags',
+    label: 'Etichette',
+    value: r => (
+      <span className="flex flex-wrap gap-1">
+        {(tagsById[r.id] ?? []).map(t => (
+          <TagBadge key={t.id} name={t.name} color={t.color} />
+        ))}
+      </span>
+    ),
+  }
+  const customColumns: DataColumn<CompanyListRow>[] = customDefs.map(d => ({
+    key: `custom.${d.key}`,
+    label: d.label,
+    defaultVisible: false,
+    value: r => {
+      const v = r.custom[d.key]
+      if (v === null || v === undefined) return ''
+      if (typeof v === 'boolean') return v ? 'Sì' : 'No'
+      return d.type === 'date' ? formatDate(String(v)) : String(v)
+    },
+  }))
   return (
     <DataTable
       storageKey="companies"
-      columns={[...COLUMNS, ...extraColumns]}
+      columns={[...COLUMNS, tagColumn, ...customColumns, ...extraColumns]}
       rows={rows}
       rowHref={r => `/aziende/${r.id}`}
       emptyText="Nessuna azienda da mostrare."

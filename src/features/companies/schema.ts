@@ -21,6 +21,7 @@ export const companyInput = z.object({
   email: emailField,
   industry: optionalText,
   notes: optionalText,
+  custom: z.record(z.string(), z.unknown()).optional(),
 })
 
 export type CompanyInput = z.input<typeof companyInput>

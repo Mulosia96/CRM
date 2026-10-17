@@ -7,7 +7,9 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
+import { CustomFieldsInputs, toFormValues } from '@/components/custom-fields/custom-fields-inputs'
 import { createContact, updateContact } from '@/features/contacts/actions'
+import type { CustomFieldDef, CustomValue } from '@/features/custom-fields/validate'
 import type { DuplicateMatch } from '@/features/contacts/duplicates'
 import type { ContactInput } from '@/features/contacts/schema'
 import { personName } from '@/lib/format'
@@ -54,15 +56,18 @@ function toInput(v: ContactFormValues, force: boolean): ContactInput {
 type Props = {
   contactId?: string
   initial: ContactFormValues
+  customDefs?: CustomFieldDef[]
+  initialCustom?: Record<string, CustomValue>
   /** Extra fields (custom fields, consent) rendered inside the form. */
   children?: React.ReactNode
   /** Lets extra fields add their values to the input before saving. */
   extendInput?: (input: ContactInput) => ContactInput
 }
 
-export function ContactForm({ contactId, initial, children, extendInput }: Props) {
+export function ContactForm({ contactId, initial, customDefs = [], initialCustom = {}, children, extendInput }: Props) {
   const router = useRouter()
   const [values, setValues] = useState(initial)
+  const [custom, setCustom] = useState(() => toFormValues(customDefs, initialCustom))
   const [error, setError] = useState<string | null>(null)
   const [saved, setSaved] = useState(false)
   const [duplicates, setDuplicates] = useState<DuplicateMatch[]>([])
@@ -81,7 +86,7 @@ export function ContactForm({ contactId, initial, children, extendInput }: Props
     setError(null)
     setSaved(false)
     startTransition(async () => {
-      const base = toInput(values, force)
+      const base = { ...toInput(values, force), ...(customDefs.length > 0 ? { custom } : {}) }
       const input = extendInput ? extendInput(base) : base
       const result = contactId ? await updateContact(contactId, input) : await createContact(input)
       if (result.ok) {
@@ -149,6 +154,7 @@ export function ContactForm({ contactId, initial, children, extendInput }: Props
         <Label htmlFor="contact-notes">Note</Label>
         <Textarea {...field('notes')} rows={3} />
       </div>
+      <CustomFieldsInputs defs={customDefs} values={custom} onChange={setCustom} />
       {children}
 
       {error && (

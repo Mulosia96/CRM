@@ -59,11 +59,14 @@ export function DataTable<Row extends { id: string }>({
   const [visible, setVisible] = useState<string[]>(defaults)
   const [selected, setSelected] = useState<Set<string>>(new Set())
 
+  // Columns are rebuilt on every render by the parent: depend on their keys, not on the array.
+  const columnKeys = columns.map(c => c.key).join('|')
   useEffect(() => {
     const stored = readStoredColumns(storageKey)
+    const known = columnKeys.split('|')
     // eslint-disable-next-line react-hooks/set-state-in-effect -- localStorage is only readable after mount
-    if (stored) setVisible(stored.filter(k => columns.some(c => c.key === k)))
-  }, [storageKey, columns])
+    if (stored) setVisible(stored.filter(k => known.includes(k)))
+  }, [storageKey, columnKeys])
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- reset when the parent asks
