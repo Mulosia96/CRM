@@ -1,0 +1,154 @@
+'use client'
+
+import { useRouter } from 'next/navigation'
+import { useState, useTransition } from 'react'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { Textarea } from '@/components/ui/textarea'
+import { createCompany, updateCompany } from '@/features/companies/actions'
+import type { CompanyInput } from '@/features/companies/schema'
+
+export type CompanyFormValues = {
+  name: string
+  vatNumber: string
+  taxCode: string
+  email: string
+  phone: string
+  website: string
+  industry: string
+  street: string
+  city: string
+  zip: string
+  province: string
+  notes: string
+}
+
+export const EMPTY_COMPANY: CompanyFormValues = {
+  name: '',
+  vatNumber: '',
+  taxCode: '',
+  email: '',
+  phone: '',
+  website: '',
+  industry: '',
+  street: '',
+  city: '',
+  zip: '',
+  province: '',
+  notes: '',
+}
+
+const LABELS: Record<keyof CompanyFormValues, string> = {
+  name: 'Ragione sociale',
+  vatNumber: 'Partita IVA',
+  taxCode: 'Codice fiscale',
+  email: 'Email',
+  phone: 'Telefono',
+  website: 'Sito web',
+  industry: 'Settore',
+  street: 'Indirizzo',
+  city: 'Città',
+  zip: 'CAP',
+  province: 'Provincia',
+  notes: 'Note',
+}
+
+type Props = {
+  companyId?: string
+  initial: CompanyFormValues
+  children?: React.ReactNode
+  extendInput?: (input: CompanyInput) => CompanyInput
+}
+
+export function CompanyForm({ companyId, initial, children, extendInput }: Props) {
+  const router = useRouter()
+  const [values, setValues] = useState(initial)
+  const [error, setError] = useState<string | null>(null)
+  const [saved, setSaved] = useState(false)
+  const [pending, startTransition] = useTransition()
+
+  function save() {
+    setError(null)
+    setSaved(false)
+    startTransition(async () => {
+      const base: CompanyInput = {
+        name: values.name,
+        vatNumber: values.vatNumber,
+        taxCode: values.taxCode,
+        email: values.email,
+        phone: values.phone,
+        website: values.website,
+        industry: values.industry,
+        address: { street: values.street, city: values.city, zip: values.zip, province: values.province },
+        notes: values.notes,
+      }
+      const input = extendInput ? extendInput(base) : base
+      const result = companyId ? await updateCompany(companyId, input) : await createCompany(input)
+      if (!result.ok) return setError(result.error)
+      if (companyId) {
+        setSaved(true)
+        router.refresh()
+      } else router.push(`/aziende/${result.data.id}`)
+    })
+  }
+
+  const text = (key: keyof CompanyFormValues, props: React.InputHTMLAttributes<HTMLInputElement> = {}) => (
+    <div className="space-y-2">
+      <Label htmlFor={`company-${key}`}>{LABELS[key]}</Label>
+      <Input
+        id={`company-${key}`}
+        value={values[key]}
+        onChange={e => {
+          setSaved(false)
+          setValues({ ...values, [key]: e.target.value })
+        }}
+        {...props}
+      />
+    </div>
+  )
+
+  return (
+    <form
+      className="space-y-4"
+      onSubmit={e => {
+        e.preventDefault()
+        save()
+      }}
+    >
+      <div className="grid gap-4 sm:grid-cols-2">
+        {text('name', { required: true })}
+        {text('vatNumber')}
+        {text('taxCode')}
+        {text('industry')}
+        {text('email', { type: 'email' })}
+        {text('phone', { type: 'tel' })}
+        {text('website')}
+        {text('street')}
+        {text('city')}
+        <div className="grid grid-cols-2 gap-4">
+          {text('zip', { inputMode: 'numeric' })}
+          {text('province', { maxLength: 2 })}
+        </div>
+      </div>
+      <div className="space-y-2">
+        <Label htmlFor="company-notes">{LABELS.notes}</Label>
+        <Textarea id="company-notes" rows={3} value={values.notes} onChange={e => setValues({ ...values, notes: e.target.value })} />
+      </div>
+      {children}
+      {error && (
+        <p role="alert" className="text-sm text-destructive">
+          {error}
+        </p>
+      )}
+      {saved && (
+        <p role="status" className="text-sm text-muted-foreground">
+          Salvato.
+        </p>
+      )}
+      <Button type="submit" disabled={pending}>
+        {pending ? 'Salvo…' : companyId ? 'Salva' : 'Crea azienda'}
+      </Button>
+    </form>
+  )
+}
