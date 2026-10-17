@@ -48,6 +48,16 @@ describe('account isolation (RLS)', () => {
     expect(m).toMatchObject({ userId: a.userId, role: 'owner' })
   })
 
+  test('row policies check membership once per query, not once per row', async () => {
+    // A per-row call such as is_member(account_id) made a 25.000-row list take over a second.
+    const rows = await adminDb.execute<{ tablename: string; policyname: string }>(
+      sql`select tablename, policyname from pg_policies
+          where schemaname = 'public' and tablename <> 'accounts'
+            and (coalesce(qual, '') ~ 'is_(member|owner)\\(' or coalesce(with_check, '') ~ 'is_(member|owner)\\(')`,
+    )
+    expect([...rows]).toEqual([])
+  })
+
   test('every table in public schema has RLS enabled', async () => {
     const rows = await adminDb.execute(sql`select tablename from pg_tables where schemaname='public' and rowsecurity=false`)
     expect([...rows]).toEqual([])

@@ -1,7 +1,7 @@
 import { sql } from 'drizzle-orm'
 import { check, index, jsonb, pgPolicy, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core'
 import { authenticatedRole, authUsers } from 'drizzle-orm/supabase'
-import { memberPolicies } from './_policies'
+import { isMemberOf, isOwnerOf, memberPolicies } from './_policies'
 import { accounts } from './accounts'
 
 export type TimelineEntityType = 'contact' | 'company'
@@ -56,7 +56,7 @@ export const auditLog = pgTable(
   },
   t => [
     index('audit_log_account_idx').on(t.accountId, t.createdAt.desc()),
-    pgPolicy('audit_log_select', { for: 'select', to: authenticatedRole, using: sql`public.is_owner(${t.accountId})` }),
-    pgPolicy('audit_log_insert', { for: 'insert', to: authenticatedRole, withCheck: sql`public.is_member(${t.accountId})` }),
+    pgPolicy('audit_log_select', { for: 'select', to: authenticatedRole, using: isOwnerOf(t.accountId) }),
+    pgPolicy('audit_log_insert', { for: 'insert', to: authenticatedRole, withCheck: isMemberOf(t.accountId) }),
   ],
 ).enableRLS()

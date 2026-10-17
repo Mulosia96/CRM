@@ -85,6 +85,20 @@
       "when": 1792254668570,
       "tag": "0011_purge_uploads",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1792255707064,
+      "tag": "0012_membership_sets",
+      "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1792255735898,
+      "tag": "0013_policies_initplan",
+      "breakpoints": true
     }
   ]
 }
