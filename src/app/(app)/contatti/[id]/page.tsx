@@ -3,6 +3,8 @@ import { notFound } from 'next/navigation'
 import { MessageCircle } from 'lucide-react'
 import { CompanyLinks } from '@/components/contacts/company-links'
 import { ContactForm } from '@/components/contacts/contact-form'
+import { DeleteRecordButton } from '@/components/bulk/delete-record-button'
+import { MergePicker } from '@/components/contacts/merge-picker'
 import { RecordLayout } from '@/components/record-layout'
 import { TagPicker } from '@/components/tags/tag-picker'
 import { Timeline } from '@/components/timeline/timeline'
@@ -46,12 +48,15 @@ export default async function ContactPage({ params }: PageProps<'/contatti/[id]'
           </Link>
           <h1 className="text-2xl font-semibold">{personName(contact) || contact.email || 'Contatto senza nome'}</h1>
         </div>
-        {contact.phone && (
-          <Button variant="outline" size="sm" nativeButton={false} render={<a href={whatsappHref(contact.phone)} target="_blank" rel="noreferrer" />}>
-            <MessageCircle aria-hidden />
-            Scrivi su WhatsApp
-          </Button>
-        )}
+        <div className="flex flex-wrap gap-2">
+          {contact.phone && (
+            <Button variant="outline" size="sm" nativeButton={false} render={<a href={whatsappHref(contact.phone)} target="_blank" rel="noreferrer" />}>
+              <MessageCircle aria-hidden />
+              Scrivi su WhatsApp
+            </Button>
+          )}
+          <DeleteRecordButton type="contact" id={contact.id} listHref="/contatti" />
+        </div>
       </header>
       <RecordLayout
         data={
@@ -87,6 +92,7 @@ export default async function ContactPage({ params }: PageProps<'/contatti/[id]'
           <div className="space-y-6">
             <TagPicker entityType="contact" entityId={contact.id} all={allTags} current={tags} />
             <CompanyLinks contactId={contact.id} links={companies} />
+            <MergePicker keepId={contact.id} />
           </div>
         }
       />

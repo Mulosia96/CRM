@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { CompanyForm } from '@/components/companies/company-form'
+import { DeleteRecordButton } from '@/components/bulk/delete-record-button'
 import { RecordLayout } from '@/components/record-layout'
 import { TagPicker } from '@/components/tags/tag-picker'
 import { Timeline } from '@/components/timeline/timeline'
@@ -36,11 +37,14 @@ export default async function CompanyPage({ params }: PageProps<'/aziende/[id]'>
 
   return (
     <div className="space-y-4 p-4">
-      <header>
-        <Link href="/aziende" className="text-sm text-muted-foreground hover:underline">
-          ← Aziende
-        </Link>
-        <h1 className="text-2xl font-semibold">{company.name}</h1>
+      <header className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <Link href="/aziende" className="text-sm text-muted-foreground hover:underline">
+            ← Aziende
+          </Link>
+          <h1 className="text-2xl font-semibold">{company.name}</h1>
+        </div>
+        <DeleteRecordButton type="company" id={company.id} listHref="/aziende" />
       </header>
       <RecordLayout
         data={
