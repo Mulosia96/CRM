@@ -1,0 +1,55 @@
+import { beforeEach, describe, expect, test } from 'vitest'
+import { eq, sql } from 'drizzle-orm'
+import { withUserDb } from '@/db/client'
+import { adminDb } from '@/db/admin'
+import { accounts, memberships } from '@/db/schema'
+import { createTestAccount, createTestUser, resetDb } from './helpers'
+
+describe('account isolation (RLS)', () => {
+  let a: { userId: string }
+  let b: { userId: string }
+  let accountA: string
+  let accountB: string
+
+  beforeEach(async () => {
+    await resetDb()
+    a = await createTestUser()
+    b = await createTestUser()
+    accountA = (await createTestAccount(a.userId, 'Pizzeria A')).accountId
+    accountB = (await createTestAccount(b.userId, 'Bottega B')).accountId
+  })
+
+  test('user sees only accounts they belong to', async () => {
+    const rows = await withUserDb(a.userId, tx => tx.select().from(accounts))
+    expect(rows.map(r => r.id)).toEqual([accountA])
+  })
+
+  test('user cannot update an account they do not belong to', async () => {
+    await withUserDb(a.userId, tx => tx.update(accounts).set({ name: 'x' }).where(eq(accounts.id, accountB)))
+    const [row] = await adminDb.select().from(accounts).where(eq(accounts.id, accountB))
+    expect(row.name).not.toBe('x')
+  })
+
+  test('collaborator cannot add members', async () => {
+    const c = await createTestUser()
+    await adminDb.insert(memberships).values({ accountId: accountA, userId: c.userId, role: 'collaborator' })
+    const intruder = await createTestUser()
+    await expect(
+      withUserDb(c.userId, tx => tx.insert(memberships).values({ accountId: accountA, userId: intruder.userId, role: 'owner' })),
+    ).rejects.toThrow()
+  })
+
+  test('create_account_with_owner makes caller owner', async () => {
+    const id = await withUserDb(a.userId, async tx => {
+      const res = await tx.execute<{ id: string }>(sql`select public.create_account_with_owner('Nuova attività') as id`)
+      return res[0].id
+    })
+    const [m] = await adminDb.select().from(memberships).where(eq(memberships.accountId, id))
+    expect(m).toMatchObject({ userId: a.userId, role: 'owner' })
+  })
+
+  test('every table in public schema has RLS enabled', async () => {
+    const rows = await adminDb.execute(sql`select tablename from pg_tables where schemaname='public' and rowsecurity=false`)
+    expect([...rows]).toEqual([])
+  })
+})

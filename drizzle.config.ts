@@ -5,7 +5,7 @@ loadEnv({ path: '.env.local' })
 
 export default defineConfig({
   schema: './src/db/schema',
-  out: './supabase/migrations',
+  out: './drizzle',
   dialect: 'postgresql',
   dbCredentials: { url: process.env.DATABASE_URL! },
   entities: { roles: { provider: 'supabase' } },
