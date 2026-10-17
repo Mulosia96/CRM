@@ -1,4 +1,5 @@
 import { BottomBar } from '@/components/app-shell/bottom-bar'
+import { CommandPalette } from '@/components/command-palette'
 import { Sidebar } from '@/components/app-shell/sidebar'
 import { UserMenu } from '@/components/app-shell/user-menu'
 import { navItems } from '@/features/accounts/modules'
@@ -13,7 +14,9 @@ export default async function AppLayout({ children }: LayoutProps<'/'>) {
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b bg-background/95 px-4 backdrop-blur">
           <p className="truncate font-semibold md:hidden">{ctx.account.name}</p>
-          <div id="app-search-slot" className="flex-1" />
+          <div className="flex flex-1 justify-end md:justify-start">
+            <CommandPalette />
+          </div>
           <UserMenu email={ctx.email} />
         </header>
         <main className="flex-1 pb-20 md:pb-0">{children}</main>
