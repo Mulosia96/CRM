@@ -5,7 +5,7 @@
 
 - **Creato:** 2026-10-17
 - **Ultimo aggiornamento:** 2026-10-17
-- **Fase attuale:** 2 — Design **approvato** (2026-10-17). **Piano della tappa 1 scritto**, in attesa di revisione e della scelta del modo di esecuzione. Nessun codice.
+- **Fase attuale:** 3 — Sviluppo della **tappa 1**: completati i task 1–8 di 17 (branch `tappa-1`). Avanzamento dettagliato in `.superpowers/sdd/2026-10-17-tappa-1-fondamenta-contatti/progress.md`. Prossimo: task 9 (cronologia e registro).
 - **Piani di sviluppo:** [`docs/superpowers/plans/2026-10-17-roadmap.md`](docs/superpowers/plans/2026-10-17-roadmap.md) (un piano per tappa). Piano attivo: [`tappa 1`](docs/superpowers/plans/2026-10-17-tappa-1-fondamenta-contatti.md).
 - **Contesto chiaro:** ~95% (raggiunto)
 - **Documento di design:** [`docs/superpowers/specs/2026-10-17-crm-design.md`](docs/superpowers/specs/2026-10-17-crm-design.md). Dove design e questo file non coincidono, vale il design.
@@ -308,3 +308,4 @@ Fonti: [Supabase – guida prezzi 2026](https://www.jetadmin.io/blog/supabase-pr
 - Contesto chiaro al 95%. Claude scrive il documento di design (`docs/superpowers/specs/2026-10-17-crm-design.md`), lo rilegge come lo leggerebbe chi deve costruire e aggiunge le convenzioni mancanti (come nasce un account, IVA esclusa, euro, fuso orario). In attesa di approvazione.
 - Simone approva il design. Si passa al piano di sviluppo: un piano per ogni tappa, a partire dalla tappa 1.
 - Claude scrive la roadmap dei piani (uno per tappa) e il piano dettagliato della tappa 1 (17 task). Backup esterno rimandato alla tappa 2, coda di lavori alla tappa 3 (vedi roadmap).
+- Esecuzione del piano della tappa 1 in sessione: task 1–8 completati (progetto, database con separazione RLS, accesso, prima configurazione, ruoli, struttura dell'app, persone e aziende, campi personalizzati ed etichette). Tutti i test passano. Interrotto per limite di utilizzo.
