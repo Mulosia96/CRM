@@ -1,0 +1,310 @@
+# Progetto CRM — Documento di progetto
+
+> **Questo file è la memoria del progetto.** Ogni sessione di lavoro con Claude parte leggendo questo documento e finisce aggiornandolo.
+> Regola: quello che decide Simone va in "Decisioni"; quello che propone Claude e Simone non ha ancora confermato è marcato **[ipotesi]**.
+
+- **Creato:** 2026-10-17
+- **Ultimo aggiornamento:** 2026-10-17
+- **Fase attuale:** 2 — Design **approvato** (2026-10-17). **Piano della tappa 1 scritto**, in attesa di revisione e della scelta del modo di esecuzione. Nessun codice.
+- **Piani di sviluppo:** [`docs/superpowers/plans/2026-10-17-roadmap.md`](docs/superpowers/plans/2026-10-17-roadmap.md) (un piano per tappa). Piano attivo: [`tappa 1`](docs/superpowers/plans/2026-10-17-tappa-1-fondamenta-contatti.md).
+- **Contesto chiaro:** ~95% (raggiunto)
+- **Documento di design:** [`docs/superpowers/specs/2026-10-17-crm-design.md`](docs/superpowers/specs/2026-10-17-crm-design.md). Dove design e questo file non coincidono, vale il design.
+
+---
+
+## 1. Idea in una frase
+
+Un CRM da vendere ad attività commerciali, insieme ai siti web che Simone realizza oppure da solo, con l'ambizione di coprire quello che fa HubSpot "o anche di più", con un'**IA integrata** che aiuta a gestire il lavoro.
+
+## 2. Chi è Simone (contesto)
+
+- Sviluppa tool per conto proprio, per passione e per vendita.
+- Ha iniziato a realizzare siti web da vendere ad attività commerciali. **Non ne ha ancora venduto nessuno.**
+- Nella divisione dei compiti (da `Portfolio/PIANO.md`): **Claude fa la parte tecnica e creativa, Simone trova i clienti, ci parla e incassa.**
+- **Usa HubSpot per lavoro** e lo conosce bene: è il riferimento principale per come deve funzionare il CRM.
+  - **Cosa gli piace di HubSpot:**
+    1. la gestione dei dati di **persone e aziende** collegate
+    2. i **report con grafici**
+    3. i **segmenti** e la sensazione di "avere tutto sotto controllo"
+    4. come sono strutturate **email e campagne**, con il **monitoraggio** di tutto (aperture, clic, risultati)
+  - **Cosa non gli piace di HubSpot:** a volte è **complicato trovare quello che si cerca**, per esempio il tasto per esportare.
+- Livello tecnico personale: **da chiarire** (le scelte tecniche le fa comunque Claude, §8).
+
+### Progetti collegati (letti il 2026-10-17)
+
+| Progetto | Cartella | Cosa contiene |
+|---|---|---|
+| Sito promozionale di Simone | `C:\Users\Simone\Documents\Portfolio` | Sito statico (HTML/CSS/JS, nessuna build) in `sito/`. Servizi: siti, landing page, correzione bug, automazioni. Piano commerciale in `PIANO.md`: città obiettivo **Reggio Calabria** (B&B, ristoranti, lidi), **Vasto**, **Milano** (professionisti). Prezzi di lancio: sito di una pagina 150–200 €, sito di più pagine 250–400 €, manutenzione 10–15 €/mese. Canali paralleli: Fiverr, Upwork, Malt. |
+| Sito demo pizzeria **SCROK** (Affori, Milano) | `C:\Users\Simone\Documents\Sito web Sckrok` | HTML/CSS/JS vanilla + `server.js` Node **senza dipendenze**, dati in file JSON (`dati/ordini.json`). Ha già: **ordini con ritiro**, **pannello del negozio** in tempo reale, **tessera fedeltà "Morsi"** (1 punto/€, premi), **regalo di compleanno**, installabile sul telefono. Non pubblicato (usa il marchio di un'attività reale). |
+
+**Osservazione importante:** il sito Scrok contiene già dei pezzi di CRM (dati clienti, fedeltà, compleanni, ordini). Il CRM può nascere proprio da qui.
+
+## 3. Prima valutazione di fattibilità (Claude)
+
+- **Clonare tutto HubSpot da soli: non realistico come prima versione.** HubSpot è il lavoro di migliaia di persone in quasi 20 anni (CRM, marketing, vendite, assistenza, CMS, operations, centinaia di integrazioni).
+- **Un CRM che per un certo tipo di cliente sia *meglio* di HubSpot: realistico.** Il vantaggio non sta nel fare tutto, ma nel fare benissimo le cose che servono a quel cliente, a un prezzo e con una semplicità che HubSpot non offre.
+- **Vantaggio già in mano:** Simone vende i siti → il CRM può ricevere in automatico contatti, ordini e iscrizioni alla fedeltà dal sito. HubSpot fa pagare caro questo collegamento e va configurato a mano.
+- **[ipotesi]** Strategia: partire da un nucleo piccolo e solido, poi aggiungere moduli.
+
+## 4. Clienti target
+
+- **Chi compra e usa il CRM (deciso):** le **attività**, cioè titolari e personale. Target: **attività commerciali varie, piccole aziende, botteghe**. Primo caso concreto: la pizzeria Scrok.
+- Nel piano commerciale compaiono già: B&B e case vacanza, ristoranti, pizzerie, lidi, professionisti.
+- **Chi sta *dentro* il CRM come contatto (deciso):** i clienti dell'attività, sia **persone** sia **aziende**, collegate tra loro (stile HubSpot: Contatti + Aziende). Servono entrambi i modi di lavorare, con la stessa importanza:
+  - **fedeltà e marketing** per chi vende a tante persone (pizzeria, bottega)
+  - **trattative e preventivi** per chi vende ad altre aziende o fa lavori su commessa (piccole aziende, artigiani)
+- **Stesso prodotto per tutti i settori (deciso):** pizzeria e idraulico trovano lo stesso CRM, senza versioni o pacchetti per mestiere.
+  - **[ipotesi]** Ogni attività lo adatta a sé con strumenti generici: campi personalizzati, etichette, fasi delle trattative modificabili.
+  - **[ipotesi]** Le parti principali si possono **accendere o spegnere** dalle impostazioni (es. la pizzeria accende la fedeltà, l'idraulico le trattative). Il prodotto resta uno solo, ma ognuno vede solo quello che usa. Aiuta anche l'anti-obiettivo "non si trova niente".
+- **[ipotesi] Prezzo e cliente:** i clienti di Simone pagano 150–700 € per un sito. Un CRM per loro deve probabilmente costare **decine di euro al mese, non centinaia**, e deve essere semplicissimo da usare.
+- Dimensione (persone che userebbero il CRM): **da chiarire**
+- Cosa usano oggi: **da chiarire**
+
+## 5. Obiettivi, non-obiettivi, anti-obiettivi
+
+- **Obiettivi (detti da Simone):** il titolare usa il CRM per:
+  1. salvare i dati dei clienti: contatti, email, classificazioni di vario tipo
+  2. creare report
+  3. usare filtri e dividere i clienti in **segmenti**
+  4. **import ed export** dei dati
+  5. monitorare il **grado di fedeltà**
+  6. mandare **email di marketing e promozionali**
+  7. creare **campagne ed eventi**
+  8. avere un'**IA funzionale** che aiuti nella gestione
+- **Successo a un anno (detto da Simone):** il CRM **vende bene** e ha **buone recensioni**.
+  - **[ipotesi]** Da tradurre in numeri: quante attività paganti, con che incasso mensile. Buone recensioni = prodotto facile da usare e affidabile, quindi semplicità e stabilità contano più del numero di funzioni.
+- **Non-obiettivi:** vedi design §3.
+- **Anti-obiettivi:**
+  - **Un CRM in cui non si trova quello che si cerca.** È il difetto di HubSpot che Simone nota di più (§2). Simone non ha altri anti-obiettivi (2026-10-17). Claude ne ha aggiunti tre tecnici nel design §3.
+- **[ipotesi] Principi di design che ne derivano:**
+  - Le azioni più usate (esporta, importa, filtra, nuova email, nuovo contatto) sono **sempre visibili** nella pagina dove servono, non nascoste in menu.
+  - Una **barra di ricerca unica** trova sia i dati ("Rossi srl") sia le azioni ("esporta clienti").
+  - Si può anche **chiedere all'IA** di fare un'azione, per esempio "esporta i clienti fedeli in Excel".
+  - Regola pratica: ogni azione comune si raggiunge in **al massimo 2 clic**.
+
+## 6. Mappa funzionalità (riferimento HubSpot)
+
+Legenda priorità: **M** = prima versione · **2** = seconda fase · **F** = futuro · **X** = escluso · **?** = da decidere
+**[ipotesi]** = priorità proposta da Claude in base alle risposte, non ancora confermata.
+
+| Area | Funzionalità | Priorità |
+|---|---|---|
+| Contatti | Anagrafica **persone e aziende** collegate, campi personalizzati, tag/classificazioni, import/export | **M** (chiesto) |
+| Contatti | Filtri e segmenti | **M** (chiesto) |
+| Contatti | Storico attività per cliente (ordini, visite, email, note) | M [ipotesi] |
+| Fedeltà | Punti / tessera, livelli, premi, compleanni (esiste già in Scrok) | **M** (chiesto) |
+| Marketing | Email promozionali e newsletter | **M** (chiesto) |
+| Marketing | Campagne ed eventi, con **monitoraggio dei risultati** (aperture, clic, vendite generate) come in HubSpot. Vedi §6c | **M** (chiesto) |
+| Marketing | Moduli e ordini dal sito → clienti nel CRM in automatico | M [ipotesi] |
+| Marketing | Automazioni (se succede X → fai Y, es. "non ordina da 30 giorni → manda sconto") | ? |
+| Reportistica | Report e dashboard **con grafici**, stile HubSpot | **M** (chiesto) |
+| AI | Assistente IA: scrive email, compila dati in massa, aiuta a creare report, divide i clienti in gruppi in automatico (vedi §6b) | **M** nel piano Pro (chiesto) |
+| Comunicazione | WhatsApp / SMS | **2** (deciso; nella prima versione solo il tasto "scrivi su WhatsApp") |
+| Vendite | Pipeline / trattative a colonne (kanban) | **M** (deciso: serve per le piccole aziende) |
+| Vendite | Preventivi e offerte (PDF), catalogo prodotti/servizi | **M** (deciso) |
+| Vendite | Attività, promemoria, calendario, prenotazioni | ? |
+| Assistenza | Ticket / richieste clienti, chat sul sito | ? |
+| Fatturazione | Fatture / pagamenti (in Italia c'è la fatturazione elettronica SDI) | ? |
+| Piattaforma | Più utenti per azienda, ruoli e permessi | ? |
+| Piattaforma | App mobile / uso da telefono | sito ottimizzato per il telefono **M**, app negli store **F** (deciso) |
+| Piattaforma | Integrazioni (Google, Stripe, social, Just Eat...) e API | ? |
+| Legale | GDPR: consensi marketing, diritto all'oblio, registro trattamenti | **M obbligatorio** (senza consenso non si possono mandare email promozionali) |
+
+## 6b. Assistente IA
+
+**Cosa deve fare (detto da Simone):**
+1. **Scrivere email**: bozze di email promozionali, risposte, solleciti per un preventivo.
+2. **Compilare dati in massa**: per esempio incollare un elenco disordinato e farlo diventare una lista di contatti ordinata, completare campi mancanti, trovare doppioni.
+3. **Aiutare a creare report**: il titolare chiede a parole ("quanto ho venduto a ottobre ai clienti nuovi?") e ottiene il report.
+4. **Dividere i clienti in gruppi in automatico**: per esempio "clienti fedeli", "a rischio di non tornare", "spendono molto".
+
+**[ipotesi] Regole proposte da Claude:**
+- L'IA **propone e il titolare conferma**. Nessuna email parte e nessuna modifica di massa viene salvata senza un clic di conferma, con anteprima delle modifiche.
+- Ogni modifica di massa fatta dall'IA si può **annullare**.
+- L'IA lavora solo sui dati dell'attività che la sta usando. Mai dati di altre attività.
+- Ogni uso dell'IA ha un costo, quindi c'è un tetto mensile per piano (vedi §7).
+- Quale servizio IA usare: da decidere nella parte tecnica.
+
+## 6c. Eventi
+
+**Cosa intende Simone (esempi suoi):**
+- **Ricorrenze dell'attività**: l'anniversario, con promozioni particolari.
+- **Date commerciali**: Black Friday e simili.
+- **Eventi dal vivo**: fiere ed eventi di settore.
+
+**[ipotesi] Come funziona un evento nel CRM:**
+- Un evento ha nome, date, tipo (promozione oppure evento dal vivo), note.
+- All'evento si collegano una o più **campagne email** (annuncio, promemoria, "ultimo giorno").
+- All'evento si collegano i **contatti**: invitati, iscritti, presenti.
+- **Fiere:** chi lavora allo stand aggiunge al volo dal telefono i contatti conosciuti. L'IA legge la **foto di un biglietto da visita** e crea persona e azienda. I contatti restano legati alla fiera, e dopo si vede cosa ha prodotto (trattative aperte, vendite).
+- **Risultati** dell'evento in un report: quanti contatti, clic, vendite e trattative generate.
+- **Calendario delle occasioni:** il CRM ricorda in anticipo le date in arrivo (anniversario, Black Friday, Natale) e l'IA propone una bozza di campagna.
+
+## 7. Modello di business
+
+- **Forma di pagamento (indicazione di Simone):** **abbonamento**, mensile o annuale. Simone chiede a Claude una proposta di prezzo.
+
+### Prezzi della concorrenza (ricerca del 2026-10-17, da verificare sui siti ufficiali)
+
+| CRM | Prezzo d'ingresso | Note |
+|---|---|---|
+| HubSpot | gratis, poi ~15–20 $/utente/mese (Starter) | prezzi che salgono molto nei piani superiori |
+| Pipedrive | ~14 €/utente/mese (Lite), ~39–45 €/utente nei piani medi | nessun piano gratuito; add-on a pagamento |
+| Zoho CRM | ~14 €/utente/mese, gratis fino a 3 utenti | |
+| Freshsales | ~9 €/utente/mese | |
+| monday CRM | ~12 €/utente/mese (annuale), 18 € mensile | |
+| Bitrix24 | ~49 $/mese per azienda, 5 utenti inclusi | prezzo per azienda, non per utente |
+
+Ordine di grandezza per le piccole imprese: **20–100 €/mese**. Il pagamento mensile costa di solito il 10–20% in più dell'annuale.
+Fonti: [Clientify – quanto costa un CRM](https://clientify.com/it/blog/crm/quanto-costa-un-crm), [Croclub – prezzi CRM](https://croclub.com/it/dati-e-reportistica/prezzi-crm/), [AIMultiple – CRM pricing](https://aimultiple.com/it/crm-pricing), [Omid Saffari – alternative a HubSpot](https://omidsaffari.com/it/blog/alternative-a-hubspot), [Subger – HubSpot](https://subger.com/it/service/hubspot-crm).
+
+### Proposta approvata da Simone il 2026-10-17
+
+- **Un'unica piattaforma online per tutti i clienti** (SaaS): ogni attività ha il suo spazio separato. Aggiornamenti e backup si fanno una volta sola per tutti.
+- **Prezzo per attività, non per utente.** La concorrenza fa pagare ogni persona che usa il CRM. Una bottega con 3 dipendenti con noi paga sempre lo stesso prezzo. È semplice da spiegare e diventa un argomento di vendita.
+- **Due piani:**
+  - **Base ~19 €/mese:** persone e aziende, gruppi, fedeltà, trattative, preventivi, report, fino a 3 utenti, un numero limitato di email promozionali al mese.
+  - **Pro ~39 €/mese:** automazioni, assistente IA, più email, più utenti.
+  - **Annuale:** 2 mesi gratis (Base 190 €/anno, Pro 390 €/anno).
+- **Attivazione una tantum ~50–150 €:** importare i dati del cliente da Excel o quaderno e una breve spiegazione dal vivo. Si sposa con il servizio che Simone già offre.
+- **Con il sito:** chi compra un sito da Simone riceve il CRM già collegato al sito (moduli, ordini, fedeltà) e 2–3 mesi gratis.
+- **Prezzi di lancio** più bassi per i primi clienti, in cambio di una recensione (come già previsto nel piano dei siti).
+- **Perché i piani hanno dei limiti:** l'invio di email e le richieste all'IA hanno un costo per Simone a ogni utilizzo. I limiti evitano che un cliente costi più di quanto paga.
+
+### Assistenza ai clienti (deciso 2026-10-17)
+
+- **Primo livello: l'IA.** Risponde dentro il CRM alle domande tranquille ("come esporto i contatti?", "come creo un segmento?").
+- **Problemi gravi: Simone, con l'aiuto di Claude.**
+- **[ipotesi] Come funziona in pratica:**
+  - L'IA di assistenza conosce una **guida del CRM** scritta da noi, così risponde in modo corretto e non inventa.
+  - Sono **gravi**: dati spariti o sbagliati, impossibile entrare, email partite per errore, problemi di pagamento, qualsiasi dubbio sulla privacy. In questi casi l'IA **non prova a risolvere**: avvisa il cliente che passa la richiesta a una persona e manda subito una segnalazione a Simone con tutti i dettagli.
+  - Il cliente può sempre scrivere "voglio parlare con una persona".
+  - L'IA di assistenza **non modifica** mai dati, account o pagamenti del cliente.
+  - Tempi di risposta per i casi gravi: da decidere (proposta: entro un giorno lavorativo).
+
+### Ancora da chiarire
+- Pagamenti online degli abbonamenti (es. Stripe) e fatturazione: serve una partita IVA, vedi §7 di `Portfolio/PIANO.md`
+
+## 8. Scelte tecniche
+
+- I siti di Simone sono in **HTML/CSS/JS vanilla senza build**. Scrok usa un server **Node senza dipendenze** con dati in file JSON.
+- **[ipotesi]** Un CRM venduto a più clienti richiede invece un vero database, accessi con password, backup e hosting sempre online. È un salto rispetto ai siti attuali, da discutere.
+- Rapporto con i siti: i siti mandano dati al CRM, che gestisce clienti e fedeltà (§8b).
+- **Chi decide (deciso 2026-10-17):** le scelte tecniche le fa **Claude** e le spiega a Simone in parole semplici. Nel design vanno indicate come "scelta di Claude".
+- **[ipotesi] Direzione di massima** (da dettagliare nel design):
+  - **Applicazione web**: si apre dal browser su PC, tablet e telefono, senza installare niente.
+  - **Database vero** con ogni attività separata dalle altre, **backup automatici** e **server in Europa** (GDPR).
+  - **Servizi esterni** invece di reinventare tutto: invio email, pagamenti degli abbonamenti, IA.
+  - I siti come Scrok **mandano i dati al CRM** (contatti, ordini, iscrizioni alla fedeltà) tramite un collegamento.
+
+## 8b. Scelte di base (proposte da Claude, approvate da Simone il 2026-10-17)
+
+- **Telefono:** nella prima versione nessuna app da scaricare. Il CRM è un sito che funziona bene sul telefono e si può aggiungere alla schermata Home, come già fa Scrok. Un'app vera negli store, se servirà, in una fase successiva.
+- **Lingua:** solo **italiano** all'inizio, con la struttura già pronta per aggiungere altre lingue.
+- **WhatsApp:** **seconda fase**. Mandare promozioni su WhatsApp a molte persone richiede l'API ufficiale di Meta, un'approvazione e un costo per ogni messaggio. Nella prima versione basta un tasto "scrivi su WhatsApp" sul contatto.
+- **Scrok e i siti di Simone:** il CRM diventa **il posto dove vivono clienti e fedeltà**. Il sito manda al CRM contatti, ordini e punti fedeltà. Le regole della fedeltà (punti, premi, compleanni) si gestiscono dal CRM, non più dentro il sito.
+
+## 9. Vincoli
+
+- **Budget (deciso 2026-10-17):** spendere **il minimo possibile** finché non arrivano incassi da reinvestire. Stima di Claude qui sotto.
+
+### Stima dei costi mensili (Claude, 2026-10-17, prezzi da ricontrollare quando si sceglie il fornitore)
+
+**Fase A: sviluppo e prove, nessun dato reale di clienti**
+
+| Voce | Costo | Note |
+|---|---|---|
+| Database | 0 € | piano gratuito (es. Supabase Free: 500 MB, ma si mette in pausa dopo una settimana senza uso e non ha backup giornalieri) |
+| Server dell'applicazione | 0 € | piano gratuito di un hosting |
+| Invio email | 0 € | piano gratuito (es. Brevo: 300 email al giorno) |
+| IA | 0–5 € | si paga solo quello che si usa, per le prove |
+| Dominio | ~1 €/mese | ~10–15 € all'anno |
+| **Totale** | **~1–6 €/mese** | |
+
+**Fase B: dal primo cliente vero (anche gratuito, es. la pizzeria) a ~10 clienti**
+
+| Voce | Costo | Note |
+|---|---|---|
+| Database con backup giornalieri | ~23 €/mese | es. Supabase Pro 25 $/mese, backup conservati 7 giorni. **Obbligatorio appena entrano dati veri** |
+| Server dell'applicazione | 0–10 €/mese | |
+| Invio email | ~8–30 €/mese | dipende da quante email mandano i clienti (es. Brevo Starter da 9 $/mese per 5.000 email) |
+| IA | ~5–20 €/mese | solo per i clienti Pro, con tetto mensile |
+| Pagamenti abbonamenti | nessun canone | il servizio di pagamento trattiene una piccola percentuale su ogni incasso |
+| **Totale** | **~40–80 €/mese** | coperto da **3–4 clienti Base** (19 €) o 2 clienti Pro (39 €) |
+
+**Regola:** si passa dalla fase A alla fase B **il giorno in cui entrano dati di un cliente reale**. Mai dati veri senza backup.
+
+Fonti: [Supabase – guida prezzi 2026](https://www.jetadmin.io/blog/supabase-pricing-2026-guide-to-plans-limits-and-real-world-costs/), [Supabase – piani](https://focusreactive.com/blog/supabase-price/), [Brevo – prezzi 2026](https://www.sendx.io/blog/brevo-pricing-plans-costs-alternatives-2026), [Brevo – piano gratuito e a pagamento](https://dreamlit.ai/blog/brevo-review). I fornitori sono esempi: la scelta finale si fa nel design.
+- Lingua dell'interfaccia: italiano (§8b).
+- Scadenze: **nessuna** (deciso 2026-10-17: "abbiamo tutto il tempo").
+  - **[ipotesi]** Anche senza scadenza conviene uscire a **tappe**: ogni tappa è una versione che funziona davvero e si può mostrare. Così si evita di lavorare per mesi senza mai far provare il prodotto a nessuno.
+
+## 10. Decisioni prese
+
+| Data | Decisione | Motivo |
+|---|---|---|
+| 2026-10-17 | **Documento di design approvato**, comprese le scelte di Claude (design §13) | Approvazione di Simone |
+| 2026-10-17 | Il progetto vive in `C:\Users\Simone\Documents\CRM`, separato da CareerRadar | Richiesta di Simone |
+| 2026-10-17 | Il CRM è uno strumento **per le attività** (lo usano titolari e personale). Target: attività commerciali varie, piccole aziende, botteghe | Risposta di Simone |
+| 2026-10-17 | **IA** con quattro compiti: scrivere email, compilare dati in massa, aiutare nei report, dividere i clienti in gruppi in automatico (§6b) | Richiesta di Simone |
+| 2026-10-17 | **Scelte tecniche delegate a Claude**, che le spiega in parole semplici | Richiesta di Simone |
+| 2026-10-17 | **Nessuna scadenza** | Risposta di Simone |
+| 2026-10-17 | **Anti-obiettivo:** il CRM non deve mai far fatica a trovare le cose (difetto di HubSpot) | Esperienza di Simone con HubSpot |
+| 2026-10-17 | **Stesso CRM per tutti i settori**, nessun pacchetto per mestiere | Risposta di Simone |
+| 2026-10-17 | **Scelte di base:** niente app negli store (sito ottimizzato per telefono), solo italiano all'inizio, WhatsApp in seconda fase, clienti e fedeltà vivono nel CRM e i siti gli mandano i dati (§8b) | Proposta di Claude approvata da Simone |
+| 2026-10-17 | **Budget minimo**: piani gratuiti in sviluppo, servizi a pagamento (con backup) solo quando entrano dati di clienti reali (§9) | Richiesta di Simone |
+| 2026-10-17 | **Assistenza**: l'IA risponde alle domande tranquille, i problemi gravi passano a Simone (con Claude) (§7) | Richiesta di Simone |
+| 2026-10-17 | **Prezzi**: abbonamento per attività (non per utente). Base ~19 €/mese, Pro ~39 €/mese, annuale con 2 mesi gratis, attivazione una tantum 50–150 €, mesi gratis per chi compra il sito, prezzi di lancio per i primi clienti (§7) | Proposta di Claude approvata da Simone |
+| 2026-10-17 | Il CRM gestisce clienti **privati e aziende** (Contatti + Aziende collegati). Servono sia **fedeltà/marketing** sia **trattative/preventivi** | Target misto: botteghe e piccole aziende |
+
+## 11. Domande aperte
+
+**In corso**
+1. Revisione del piano di sviluppo della tappa 1 e scelta di come eseguirlo.
+
+**Da fare (non bloccano il design)**
+2. Nome del prodotto e dominio: servono entro la tappa 3, per il dominio da cui partono le email.
+3. Piano Pro senza automazioni al lancio: prezzo di lancio, oppure automazioni prima del lancio? Si decide alla tappa 7.
+4. Perché un CRM proprio adesso? (curiosità, non cambia il design)
+
+**Risposte già date**
+- ~~Che tipo di attività sono i clienti?~~ → Attività commerciali varie, piccole aziende, botteghe. Il CRM lo usano le attività.
+- ~~Cosa farebbe il titolare con il CRM?~~ → §5 Obiettivi.
+- ~~Clienti privati e aziende, con trattative e preventivi?~~ → Sì, entrambi.
+- ~~Cosa vuol dire successo tra un anno?~~ → Vende bene e ha buone recensioni.
+- ~~Quanto paga un'attività?~~ → Abbonamento, proposta di Claude approvata (§7).
+- ~~Cosa deve fare l'IA?~~ → §6b. Altre funzioni IA si aggiungeranno in seguito.
+- ~~Chi fa assistenza?~~ → L'IA per le cose tranquille, Simone con Claude per i problemi gravi (§7).
+- ~~Budget?~~ → Il minimo finché non ci sono incassi. Stima in §9: ~1–6 €/mese in sviluppo, ~40–80 €/mese con i primi clienti.
+- ~~Telefono, lingua, WhatsApp, Scrok?~~ → Approvate le scelte di Claude (§8b).
+- ~~Cosa sono gli eventi?~~ → Ricorrenze dell'attività, date commerciali come il Black Friday, fiere ed eventi di settore (§6c).
+- ~~Stessa cosa per tutti i settori o versioni per mestiere?~~ → Stessa cosa per tutti (§4).
+- ~~Cosa non ti piace di HubSpot?~~ → È difficile trovare le cose, per esempio il tasto per esportare (§5 Anti-obiettivi).
+- ~~Hai usato altri CRM?~~ → Usa HubSpot per lavoro. Gli piacciono persone/aziende, report con grafici, segmenti, email e campagne monitorate (§2). Non gli piace che sia difficile trovare le cose, che diventa il primo anti-obiettivo (§5).
+- ~~Altri anti-obiettivi?~~ → No.
+- ~~Entro quando mostrarlo a un cliente?~~ → Nessuna scadenza.
+- ~~Chi decide la parte tecnica?~~ → Claude, spiegando le scelte in parole semplici (§8).
+
+## 12. Registro sessioni
+
+### 2026-10-17 — Sessione 1
+- Simone presenta l'idea. Claude crea questo documento e dà una prima valutazione di fattibilità (§3).
+- Progetto spostato in una cartella dedicata: `C:\Users\Simone\Documents\CRM`.
+- Risposte: nessun sito venduto finora, un sito pronto per una pizzeria, un sito che promuove il servizio di Simone, CRM da vendere a realtà diverse.
+- Simone elenca cosa farebbe il titolare con il CRM (§5) e chiede un'IA integrata.
+- Claude legge i progetti Portfolio e Scrok (§2).
+- Chiarito un equivoco: il CRM è **per le attività** (sono loro a usarlo), target misto: attività commerciali, piccole aziende, botteghe (§4).
+- Deciso: clienti privati e aziende, con fedeltà/marketing e anche trattative/preventivi nella prima versione.
+- Successo a un anno: vendere bene e avere buone recensioni.
+- Modello: abbonamento. Claude ha cercato i prezzi della concorrenza e proposto due piani (Base ~19 €, Pro ~39 €), con prezzo per attività e non per utente (§7). Approvato da Simone.
+- IA: scrivere email, compilare dati in massa, aiutare nei report, dividere i clienti in gruppi (§6b). Approvato. Altre funzioni in seguito.
+- Le scelte tecniche le fa Claude (§8).
+- Nessuna scadenza (§9).
+- Simone usa HubSpot per lavoro: gli piacciono persone/aziende, report con grafici, segmenti, email e campagne monitorate (§2).
+- Simone non ha altri anti-obiettivi. Stesso CRM per tutti i settori (§4).
+- Eventi: ricorrenze, Black Friday, fiere (§6c). Scelte di base su telefono, lingua, WhatsApp e Scrok (§8b): approvate.
+- Budget minimo. Stima ~1–6 €/mese in sviluppo e ~40–80 €/mese con i primi clienti (§9). Nel design, con Amazon SES per le email, la fase B scende a ~35–60 €/mese.
+- Assistenza: IA per le cose tranquille, Simone con Claude per i problemi gravi (§7).
+- Contesto chiaro al 95%. Claude scrive il documento di design (`docs/superpowers/specs/2026-10-17-crm-design.md`), lo rilegge come lo leggerebbe chi deve costruire e aggiunge le convenzioni mancanti (come nasce un account, IVA esclusa, euro, fuso orario). In attesa di approvazione.
+- Simone approva il design. Si passa al piano di sviluppo: un piano per ogni tappa, a partire dalla tappa 1.
+- Claude scrive la roadmap dei piani (uno per tappa) e il piano dettagliato della tappa 1 (17 task). Backup esterno rimandato alla tappa 2, coda di lavori alla tappa 3 (vedi roadmap).
