@@ -14,6 +14,7 @@ export type { Modules }
 
 export type AppContext = {
   userId: string
+  email: string
   account: { id: string; name: string; modules: Modules }
   role: Role
   accounts: { id: string; name: string }[]
@@ -52,18 +53,23 @@ export async function checkSwitchAccount(userId: string, accountId: string): Pro
   return found.length > 0 ? ok(null) : fail('Non fai parte di questa attività', 'forbidden')
 }
 
-/** Signed-in user id, verified with Supabase Auth (never trusted from the cookie alone). */
-export async function getUserId(): Promise<string | null> {
+/** Signed-in user, verified with Supabase Auth (never trusted from the cookie alone). */
+export async function getAuthUser(): Promise<{ id: string; email: string } | null> {
   const supabase = await createSupabaseServerClient()
   const {
     data: { user },
   } = await supabase.auth.getUser()
-  return user?.id ?? null
+  return user ? { id: user.id, email: user.email ?? '' } : null
+}
+
+export async function getUserId(): Promise<string | null> {
+  return (await getAuthUser())?.id ?? null
 }
 
 export async function getAppContext(): Promise<AppContext> {
-  const userId = await getUserId()
-  if (!userId) redirect('/accedi')
+  const user = await getAuthUser()
+  if (!user) redirect('/accedi')
+  const userId = user.id
 
   const cookieStore = await cookies()
   const resolved = await resolveAccount(userId, cookieStore.get(ACCOUNT_COOKIE)?.value ?? null)
@@ -78,6 +84,7 @@ export async function getAppContext(): Promise<AppContext> {
   const current = all.find(a => a.id === resolved.accountId)!
   return {
     userId,
+    email: user.email,
     account: current,
     role: resolved.role,
     accounts: all.map(({ id, name }) => ({ id, name })),
