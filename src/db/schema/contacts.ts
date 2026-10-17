@@ -41,6 +41,8 @@ export const contacts = pgTable(
     index('contacts_account_email_idx').on(t.accountId, t.email),
     index('contacts_account_phone_idx').on(t.accountId, t.phone),
     index('contacts_account_deleted_idx').on(t.accountId, t.deletedAt),
+    // Filters on the city compare lower(address->>'city'); this index keeps them fast with 25.000 contacts.
+    index('contacts_account_city_idx').on(t.accountId, sql`lower((${t.address} ->> 'city'))`),
     index('contacts_search_trgm_idx').using('gin', sql`${t.searchText} gin_trgm_ops`),
     ...memberPolicies('contacts', t.accountId),
   ],
@@ -71,6 +73,7 @@ export const companies = pgTable(
   },
   t => [
     index('companies_account_deleted_idx').on(t.accountId, t.deletedAt),
+    index('companies_account_city_idx').on(t.accountId, sql`lower((${t.address} ->> 'city'))`),
     index('companies_account_vat_idx').on(t.accountId, t.vatNumber),
     index('companies_search_trgm_idx').using('gin', sql`${t.searchText} gin_trgm_ops`),
     ...memberPolicies('companies', t.accountId),

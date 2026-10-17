@@ -8,7 +8,13 @@ import type { Tag } from '@/features/tags/service'
 import { BulkBar } from './bulk-bar'
 import { UndoNotice, type Notice } from './undo-notice'
 
-type Common = { customDefs: CustomFieldDef[]; tagsById: Record<string, Tag[]>; allTags: Tag[]; isOwner: boolean }
+type Common = {
+  customDefs: CustomFieldDef[]
+  tagsById: Record<string, Tag[]>
+  allTags: Tag[]
+  staticSegments: { id: string; name: string }[]
+  isOwner: boolean
+}
 
 /** List with row selection, the bulk actions bar and the undo notice. */
 export function SelectableList(props: Common & ({ entityType: 'contact'; rows: ContactListRow[] } | { entityType: 'company'; rows: CompanyListRow[] })) {
@@ -29,6 +35,7 @@ export function SelectableList(props: Common & ({ entityType: 'contact'; rows: C
         selected={selected}
         tags={props.allTags}
         customDefs={props.customDefs}
+        staticSegments={props.staticSegments}
         isOwner={props.isOwner}
         onDone={onDone}
       />

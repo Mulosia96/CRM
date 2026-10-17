@@ -1,0 +1,204 @@
+import { sql, type SQL } from 'drizzle-orm'
+import { companies, contactCompanies, contacts, entityTags, segmentMembers } from '@/db/schema'
+import type { CustomFieldDef } from '@/features/custom-fields/validate'
+import { parseItalianDate } from '@/lib/normalize'
+import { escapeLike } from '@/lib/sql-helpers'
+import { fieldCatalog } from './fields'
+import { isGroup, type FieldSpec, type FilterCondition, type FilterGroup, type ObjectType } from './types'
+
+export class FilterError extends Error {}
+
+export type SegmentLookup = Map<string, { objectType: ObjectType; kind: 'dynamic' | 'static'; definition: FilterGroup | null }>
+
+export type CompileCtx = {
+  objectType: ObjectType
+  accountId: string
+  defs: CustomFieldDef[]
+  /** Segments of the account, needed only for "in_segment" conditions. */
+  segments?: SegmentLookup
+}
+
+const MAX_DEPTH = 3
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+type Table = typeof contacts | typeof companies
+
+/** SQL expression for a catalog field. Field names map to columns here and are never spliced into SQL. */
+function columnOf(table: Table, objectType: ObjectType, spec: FieldSpec): SQL {
+  const f = spec.field
+  if (f.startsWith('custom.')) {
+    const text = sql`(${table.custom} ->> ${f.slice('custom.'.length)})`
+    if (spec.type === 'number') return sql`${text}::numeric`
+    if (spec.type === 'date') return sql`${text}::date`
+    if (spec.type === 'boolean') return sql`${text}::boolean`
+    return text
+  }
+  if (f === 'address.city') return sql`(${table.address} ->> 'city')`
+  if (f === 'address.province') return sql`(${table.address} ->> 'province')`
+  if (f === 'created_at') return sql`(${table.createdAt} at time zone 'Europe/Rome')::date`
+  const columns: Record<string, SQL> =
+    objectType === 'contact'
+      ? {
+          first_name: sql`${contacts.firstName}`,
+          last_name: sql`${contacts.lastName}`,
+          email: sql`${contacts.email}`,
+          phone: sql`${contacts.phone}`,
+          birth_date: sql`${contacts.birthDate}`,
+          source: sql`${contacts.source}`,
+        }
+      : {
+          name: sql`${companies.name}`,
+          vat_number: sql`${companies.vatNumber}`,
+          email: sql`${companies.email}`,
+          phone: sql`${companies.phone}`,
+          industry: sql`${companies.industry}`,
+        }
+  const col = columns[f]
+  if (!col) throw new FilterError(`Campo non filtrabile: ${f}`)
+  return col
+}
+
+function textValue(v: unknown): string {
+  if (typeof v !== 'string' && typeof v !== 'number') throw new FilterError('Scrivi un valore')
+  const s = String(v).trim()
+  if (!s) throw new FilterError('Scrivi un valore')
+  return s
+}
+
+function numberValue(v: unknown): number {
+  if (typeof v === 'number' && Number.isFinite(v)) return v
+  if (typeof v === 'string') {
+    const s = v.trim()
+    const n = Number(s.includes(',') ? s.replace(/\./g, '').replace(',', '.') : s)
+    if (s && Number.isFinite(n)) return n
+  }
+  throw new FilterError('Scrivi un numero')
+}
+
+function dateValue(v: unknown): string {
+  const d = typeof v === 'string' ? parseItalianDate(v) : null
+  if (!d) throw new FilterError('Scrivi una data (gg/mm/aaaa)')
+  return d
+}
+
+function uuidValue(v: unknown): string {
+  if (typeof v !== 'string' || !UUID.test(v)) throw new FilterError('Valore non valido')
+  return v
+}
+
+function compileCondition(c: FilterCondition, ctx: CompileCtx, table: Table, catalog: Map<string, FieldSpec>, visited: Set<string>): SQL {
+  const spec = catalog.get(c.field)
+  if (!spec) throw new FilterError(`Campo non filtrabile: ${c.field}`)
+  if (!spec.ops.includes(c.op)) throw new FilterError(`Operatore non ammesso per ${spec.label}`)
+
+  switch (spec.type) {
+    case 'tags': {
+      const tagId = uuidValue(c.value)
+      const has = sql`exists (select 1 from ${entityTags} where ${entityTags.accountId} = ${ctx.accountId} and ${entityTags.entityType} = ${ctx.objectType} and ${entityTags.entityId} = ${table.id} and ${entityTags.tagId} = ${tagId})`
+      return c.op === 'has_tag' ? has : sql`not ${has}`
+    }
+    case 'company': {
+      const companyId = uuidValue(c.value)
+      return sql`exists (select 1 from ${contactCompanies} where ${contactCompanies.accountId} = ${ctx.accountId} and ${contactCompanies.contactId} = ${table.id} and ${contactCompanies.companyId} = ${companyId})`
+    }
+    case 'segment': {
+      const segmentId = uuidValue(c.value)
+      const seg = ctx.segments?.get(segmentId)
+      if (!seg || seg.objectType !== ctx.objectType) return sql`false`
+      if (seg.kind === 'static') {
+        return sql`${table.id} in (select ${segmentMembers.entityId} from ${segmentMembers} where ${segmentMembers.accountId} = ${ctx.accountId} and ${segmentMembers.segmentId} = ${segmentId})`
+      }
+      if (visited.has(segmentId)) throw new FilterError('Un segmento non può contenere sé stesso')
+      return compileGroup(seg.definition ?? { match: 'all', conditions: [] }, ctx, table, catalog, 1, new Set([...visited, segmentId]))
+    }
+  }
+
+  const col = columnOf(table, ctx.objectType, spec)
+  if (c.op === 'is_empty') return spec.type === 'text' || spec.type === 'select' ? sql`(${col} is null or ${col} = '')` : sql`${col} is null`
+  if (c.op === 'is_not_empty') return spec.type === 'text' || spec.type === 'select' ? sql`(${col} is not null and ${col} <> '')` : sql`${col} is not null`
+
+  switch (spec.type) {
+    case 'text': {
+      const v = textValue(c.value)
+      switch (c.op) {
+        case 'eq':
+          return sql`lower(${col}) = lower(${v})`
+        case 'neq':
+          return sql`(${col} is null or lower(${col}) <> lower(${v}))`
+        case 'contains':
+          return sql`${col} ilike ${'%' + escapeLike(v) + '%'}`
+        case 'not_contains':
+          return sql`(${col} is null or ${col} not ilike ${'%' + escapeLike(v) + '%'})`
+        case 'starts_with':
+          return sql`${col} ilike ${escapeLike(v) + '%'}`
+      }
+      break
+    }
+    case 'select': {
+      const allowed = spec.options ?? []
+      const check = (s: string) => {
+        if (!allowed.includes(s)) throw new FilterError(`Valore non previsto per ${spec.label}`)
+        return s
+      }
+      if (c.op === 'in') {
+        if (!Array.isArray(c.value) || c.value.length === 0) throw new FilterError('Scegli almeno un valore')
+        const values = c.value.map(v => check(textValue(v)))
+        return sql`${col} in (${sql.join(values.map(v => sql`${v}`), sql`, `)})`
+      }
+      const v = check(textValue(c.value))
+      return c.op === 'eq' ? sql`${col} = ${v}` : sql`(${col} is null or ${col} <> ${v})`
+    }
+    case 'boolean': {
+      if (typeof c.value !== 'boolean') throw new FilterError('Scegli sì o no')
+      return sql`${col} = ${c.value}`
+    }
+    case 'number':
+    case 'date': {
+      const value = spec.type === 'number' ? numberValue : (v: unknown) => dateValue(v)
+      const param = (v: unknown) => (spec.type === 'number' ? sql`${value(v)}` : sql`${value(v)}::date`)
+      if (c.op === 'between') {
+        if (!Array.isArray(c.value) || c.value.length !== 2) throw new FilterError('Servono due valori')
+        return sql`${col} between ${param(c.value[0])} and ${param(c.value[1])}`
+      }
+      const p = param(c.value)
+      switch (c.op) {
+        case 'eq':
+          return sql`${col} = ${p}`
+        case 'neq':
+          return sql`(${col} is null or ${col} <> ${p})`
+        case 'gt':
+          return sql`${col} > ${p}`
+        case 'gte':
+          return sql`${col} >= ${p}`
+        case 'lt':
+          return sql`${col} < ${p}`
+        case 'lte':
+          return sql`${col} <= ${p}`
+      }
+    }
+  }
+  throw new FilterError(`Operatore non ammesso per ${spec.label}`)
+}
+
+function compileGroup(
+  group: FilterGroup,
+  ctx: CompileCtx,
+  table: Table,
+  catalog: Map<string, FieldSpec>,
+  depth: number,
+  visited: Set<string>,
+): SQL {
+  if (depth > MAX_DEPTH) throw new FilterError('Troppi gruppi uno dentro l’altro (massimo 3)')
+  if (group.match !== 'all' && group.match !== 'any') throw new FilterError('Gruppo non valido')
+  if (!Array.isArray(group.conditions)) throw new FilterError('Gruppo non valido')
+  if (group.conditions.length === 0) return sql`true`
+  const parts = group.conditions.map(c => (isGroup(c) ? compileGroup(c, ctx, table, catalog, depth + 1, visited) : compileCondition(c, ctx, table, catalog, visited)))
+  return sql`(${sql.join(parts, group.match === 'all' ? sql` and ` : sql` or `)})`
+}
+
+/** Turns a saved filter into a parameterized WHERE fragment for the contacts or companies table. */
+export function compileFilter(def: FilterGroup, ctx: CompileCtx): SQL {
+  const table = ctx.objectType === 'contact' ? contacts : companies
+  const catalog = new Map(fieldCatalog(ctx.objectType, ctx.defs).map(s => [s.field, s]))
+  return compileGroup(def, ctx, table, catalog, 1, new Set())
+}

@@ -1,0 +1,44 @@
+'use client'
+
+import { useState, useTransition } from 'react'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { saveSegment } from '@/features/segments/actions'
+
+export function NewStaticSegment() {
+  const [name, setName] = useState('')
+  const [objectType, setObjectType] = useState<'contact' | 'company'>('contact')
+  const [message, setMessage] = useState<string | null>(null)
+  const [pending, startTransition] = useTransition()
+  return (
+    <form
+      className="flex flex-wrap items-end gap-3 rounded-md border p-4"
+      onSubmit={e => {
+        e.preventDefault()
+        startTransition(async () => {
+          const r = await saveSegment({ name, objectType, kind: 'static', entityIds: [] })
+          setMessage(r.ok ? 'Segmento creato. Aggiungi persone selezionandole negli elenchi.' : r.error)
+          if (r.ok) setName('')
+        })
+      }}
+    >
+      <div className="space-y-2">
+        <Label htmlFor="static-name">Nuovo segmento fisso</Label>
+        <Input id="static-name" value={name} onChange={e => setName(e.target.value)} placeholder="es. Invitati alla cena" required />
+      </div>
+      <select aria-label="Per" className="h-9 rounded-md border bg-background px-2 text-sm" value={objectType} onChange={e => setObjectType(e.target.value as 'contact' | 'company')}>
+        <option value="contact">Persone</option>
+        <option value="company">Aziende</option>
+      </select>
+      <Button type="submit" disabled={pending}>
+        Crea
+      </Button>
+      {message && (
+        <p role="status" className="w-full text-sm">
+          {message}
+        </p>
+      )}
+    </form>
+  )
+}

@@ -64,6 +64,13 @@
       "when": 1792253462485,
       "tag": "0008_purge_expired",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1792253880731,
+      "tag": "0009_segments",
+      "breakpoints": true
     }
   ]
 }
