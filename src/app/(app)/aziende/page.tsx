@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import { ListPage } from '@/components/app-shell/list-page'
+import { ExportMenu } from '@/components/export-menu'
 import { SelectableList } from '@/components/bulk/selectable-list'
 import { ListSearch, Pagination } from '@/components/data-table/list-controls'
 import { FilterBuilder } from '@/components/filter-builder/filter-builder'
@@ -20,6 +21,7 @@ export default async function CompaniesPage({ searchParams }: PageProps<'/aziend
       newHref="/aziende/nuova"
       importHref="/importa?tipo=aziende"
       canExport={can(ctx.role, 'export')}
+      exportControl={<ExportMenu object="company" />}
       filters={
         <div className="space-y-2">
           <ListSearch placeholder="Cerca per nome, partita IVA o email" />

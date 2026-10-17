@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import { ListPage } from '@/components/app-shell/list-page'
+import { ExportMenu } from '@/components/export-menu'
 import { SelectableList } from '@/components/bulk/selectable-list'
 import { ListSearch, Pagination } from '@/components/data-table/list-controls'
 import { FilterBuilder } from '@/components/filter-builder/filter-builder'
@@ -20,6 +21,7 @@ export default async function ContactsPage({ searchParams }: PageProps<'/contatt
       newHref="/contatti/nuovo"
       importHref="/importa?tipo=persone"
       canExport={can(ctx.role, 'export')}
+      exportControl={<ExportMenu object="contact" />}
       filters={
         <div className="space-y-2">
           <ListSearch placeholder="Cerca per nome, email o telefono" />
