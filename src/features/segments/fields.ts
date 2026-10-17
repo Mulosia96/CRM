@@ -16,9 +16,11 @@ export const OPS_BY_TYPE: Record<FieldType, FilterOp[]> = {
   tags: ['has_tag', 'not_has_tag'],
   segment: ['in_segment'],
   company: ['linked_to_company'],
+  consent: ['eq'],
 }
 
 const SOURCES = ['manual', 'import', 'site', 'form', 'event', 'ai']
+const CONSENT_VALUES = ['granted', 'revoked', 'unknown']
 
 function spec(field: string, label: string, type: FieldType, options?: string[]): FieldSpec {
   return { field, label, type, ops: OPS_BY_TYPE[type], ...(options ? { options } : {}) }
@@ -44,6 +46,8 @@ export function fieldCatalog(objectType: ObjectType, defs: CustomFieldDef[]): Fi
           spec('tags', 'Etichette', 'tags'),
           spec('segment', 'Segmento', 'segment'),
           spec('company', 'Azienda', 'company'),
+          spec('consent.email_marketing', 'Consenso email promozionali', 'consent', CONSENT_VALUES),
+          spec('consent.loyalty_profiling', 'Consenso profilazione fedeltà', 'consent', CONSENT_VALUES),
         ]
       : [
           spec('name', 'Ragione sociale', 'text'),

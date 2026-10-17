@@ -30,13 +30,26 @@ export type CompanyData = {
 
 /** One valid row; `row` is the Excel row number (header = 1). `mapped` lists the fields the file provides. */
 export type ImportRow =
-  | { kind: 'contact'; row: number; contact: ContactData; companyName: string | null; vatNumber: string | null; tags: string[]; mapped: string[] }
+  | {
+      kind: 'contact'
+      row: number
+      contact: ContactData
+      companyName: string | null
+      vatNumber: string | null
+      tags: string[]
+      /** true when the file says the person agreed to promotional emails */
+      consentEmail: boolean
+      mapped: string[]
+    }
   | { kind: 'company'; row: number; company: CompanyData; tags: string[]; mapped: string[] }
 
 export type RowError = { row: number; messages: string[] }
 export type FileDuplicate = { rows: number[]; matchedOn: 'email' | 'phone' | 'vat_number' | 'name' }
 
 export type Analysis = { valid: ImportRow[]; errors: RowError[]; duplicatesInFile: FileDuplicate[] }
+
+const YES = new Set(['si', 'sì', 'x', '1', 'true', 'yes', 'ok'])
+const NO = new Set(['no', '0', 'false', 'n'])
 
 function splitTags(raw: string): string[] {
   return [...new Set(raw.split(/[,;]/).map(t => t.trim()).filter(Boolean))]
@@ -90,6 +103,8 @@ export function analyzeRows(kind: ImportKind, headers: string[], rows: string[][
       }
       const birthDate = values.birth_date ? parseItalianDate(values.birth_date) : null
       if (values.birth_date && !birthDate) messages.push('La data di nascita non è valida (gg/mm/aaaa)')
+      const consentRaw = (values.consent_email ?? '').toLowerCase()
+      if (consentRaw && !YES.has(consentRaw) && !NO.has(consentRaw)) messages.push('Consenso email: scrivi sì o no')
       if (!firstName && !lastName && !email && !phone && messages.length === 0) messages.push('Manca un nome, un’email o un telefono')
       if (messages.length > 0) return void errors.push({ row: rowNumber, messages })
       valid.push({
@@ -99,6 +114,7 @@ export function analyzeRows(kind: ImportKind, headers: string[], rows: string[][
         companyName: values.company_name ?? null,
         vatNumber: values.vat_number ? values.vat_number.replace(/\s/g, '').toUpperCase() : null,
         tags,
+        consentEmail: YES.has(consentRaw),
         mapped,
       })
     } else {

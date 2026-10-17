@@ -1,5 +1,5 @@
 import { sql, type SQL } from 'drizzle-orm'
-import { companies, contactCompanies, contacts, entityTags, segmentMembers } from '@/db/schema'
+import { companies, consents, contactCompanies, contacts, entityTags, segmentMembers } from '@/db/schema'
 import type { CustomFieldDef } from '@/features/custom-fields/validate'
 import { parseItalianDate } from '@/lib/normalize'
 import { escapeLike } from '@/lib/sql-helpers'
@@ -100,6 +100,14 @@ function compileCondition(c: FilterCondition, ctx: CompileCtx, table: Table, cat
     case 'company': {
       const companyId = uuidValue(c.value)
       return sql`exists (select 1 from ${contactCompanies} where ${contactCompanies.accountId} = ${ctx.accountId} and ${contactCompanies.contactId} = ${table.id} and ${contactCompanies.companyId} = ${companyId})`
+    }
+    case 'consent': {
+      const purpose = spec.field.slice('consent.'.length)
+      const value = textValue(c.value)
+      if (!(spec.options ?? []).includes(value)) throw new FilterError(`Valore non previsto per ${spec.label}`)
+      // Latest row per person and purpose decides; no row means "unknown".
+      const latest = sql`(select ${consents.status} from ${consents} where ${consents.accountId} = ${ctx.accountId} and ${consents.contactId} = ${table.id} and ${consents.purpose} = ${purpose} order by ${consents.recordedAt} desc limit 1)`
+      return sql`coalesce(${latest}, 'unknown') = ${value}`
     }
     case 'segment': {
       const segmentId = uuidValue(c.value)

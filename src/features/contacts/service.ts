@@ -7,6 +7,7 @@ import type { ServiceCtx } from '@/lib/service-ctx'
 import { escapeLike } from '@/lib/sql-helpers'
 import { checkCustomValues } from '@/features/custom-fields/apply'
 import { recordTimeline } from '@/features/timeline/service'
+import { DEFAULT_NOTICE, recordConsent } from '@/features/gdpr/consents'
 import { findDuplicateContacts, type DuplicateMatch } from './duplicates'
 import { contactInput, type ContactInput } from './schema'
 
@@ -101,7 +102,7 @@ export async function createContactFor(
 ): Promise<ActionResult<{ id: string; duplicates: DuplicateMatch[] }>> {
   const parsed = contactInput.safeParse(input)
   if (!parsed.success) return fail(parsed.error.issues[0]?.message ?? 'Dati non validi', 'invalid')
-  const { force, custom, ...data } = parsed.data
+  const { force, custom, consentEmail, ...data } = parsed.data
   return withUserDb(ctx.userId, async tx => {
     const checked = await checkCustomValues(tx, ctx.accountId, 'contact', custom)
     if (!checked.ok) return fail(checked.error, 'invalid')
@@ -112,6 +113,7 @@ export async function createContactFor(
       .values({ ...data, custom: checked.values ?? {}, accountId: ctx.accountId, source: 'manual', createdBy: ctx.userId })
       .returning({ id: contacts.id })
     await recordTimeline(tx, { accountId: ctx.accountId, entityType: 'contact', entityId: row.id, kind: 'created', actorUserId: ctx.userId })
+    if (consentEmail) await recordConsent(tx, ctx, row.id, 'email_marketing', 'granted', consentEmail.source, DEFAULT_NOTICE.email_marketing)
     return ok({ id: row.id, duplicates })
   })
 }
@@ -119,7 +121,8 @@ export async function createContactFor(
 export async function updateContactFor(ctx: ServiceCtx, id: string, input: ContactInput): Promise<ActionResult<{ id: string }>> {
   const parsed = contactInput.safeParse(input)
   if (!parsed.success) return fail(parsed.error.issues[0]?.message ?? 'Dati non validi', 'invalid')
-  const { force, custom, ...data } = parsed.data
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars -- consent is recorded from the privacy box, not by editing
+  const { force, custom, consentEmail, ...data } = parsed.data
   return withUserDb(ctx.userId, async tx => {
     const checked = await checkCustomValues(tx, ctx.accountId, 'contact', custom)
     if (!checked.ok) return fail(checked.error, 'invalid')

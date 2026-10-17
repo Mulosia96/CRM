@@ -1,7 +1,7 @@
 import 'server-only'
 import { and, eq, isNull } from 'drizzle-orm'
 import { withUserDb } from '@/db/client'
-import { contactCompanies, contacts, entityTags, timelineEvents } from '@/db/schema'
+import { consents, contactCompanies, contacts, entityTags, timelineEvents } from '@/db/schema'
 import { runBulkOperation } from '@/features/bulk-ops/run'
 import { fail, ok, type ActionResult } from '@/lib/action-result'
 import { personName } from '@/lib/format'
@@ -30,6 +30,14 @@ export async function mergeContactsFor(ctx: ServiceCtx, keepId: string, mergeId:
         .where(and(eq(timelineEvents.accountId, ctx.accountId), eq(timelineEvents.entityType, 'contact'), eq(timelineEvents.entityId, mergeId)))
         .returning({ id: timelineEvents.id })
       for (const m of moved) rec.updated('timeline_event', m.id, { entityId: mergeId }, { entityId: keepId })
+
+      // Consent history follows the person.
+      const movedConsents = await tx
+        .update(consents)
+        .set({ contactId: keepId })
+        .where(and(eq(consents.accountId, ctx.accountId), eq(consents.contactId, mergeId)))
+        .returning({ id: consents.id })
+      for (const m of movedConsents) rec.updated('consent', m.id, { contactId: mergeId }, { contactId: keepId })
 
       // Tags the kept contact does not have yet.
       const otherTags = await tx

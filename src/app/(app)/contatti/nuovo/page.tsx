@@ -1,4 +1,4 @@
-import { ContactForm, EMPTY_CONTACT } from '@/components/contacts/contact-form'
+import { NewContactForm } from '@/components/contacts/new-contact-form'
 import { withUserDb } from '@/db/client'
 import { listCustomFields } from '@/features/custom-fields/service'
 import { getAppContext } from '@/lib/context'
@@ -11,7 +11,7 @@ export default async function NewContactPage() {
   return (
     <div className="mx-auto max-w-3xl space-y-4 p-4">
       <h1 className="text-2xl font-semibold">Nuovo contatto</h1>
-      <ContactForm initial={EMPTY_CONTACT} customDefs={defs} />
+      <NewContactForm customDefs={defs} />
     </div>
   )
 }

@@ -1,7 +1,8 @@
 import 'server-only'
 import { and, eq, inArray, isNull, or, sql } from 'drizzle-orm'
 import { withUserDb, type Tx } from '@/db/client'
-import { companies, contactCompanies, contacts, entityTags, importUploads, tags, timelineEvents } from '@/db/schema'
+import { companies, consents, contactCompanies, contacts, entityTags, importUploads, tags, timelineEvents } from '@/db/schema'
+import { DEFAULT_NOTICE } from '@/features/gdpr/consents'
 import { recordAudit } from '@/features/audit/record'
 import { runBulkOperation, type BulkRecorder } from '@/features/bulk-ops/run'
 import { listCustomFields } from '@/features/custom-fields/service'
@@ -310,7 +311,23 @@ export async function runImportFor(
         for (const a of added) rec.created('entity_tag', a.entityId, { tagId: a.tagId, entityType: kind })
       }
 
-      // 6. Timeline: "Arrivato da un import".
+      // 6. Consent to promotional emails declared in the file.
+      const consenting = touched.filter(t => t.row.kind === 'contact' && t.row.consentEmail)
+      for (let i = 0; i < consenting.length; i += CHUNK) {
+        await tx.insert(consents).values(
+          consenting.slice(i, i + CHUNK).map(t => ({
+            accountId: ctx.accountId,
+            contactId: t.id,
+            purpose: 'email_marketing' as const,
+            status: 'granted' as const,
+            source: `Import da ${upload.fileName}`,
+            noticeText: DEFAULT_NOTICE.email_marketing,
+            recordedBy: ctx.userId,
+          })),
+        )
+      }
+
+      // 7. Timeline: "Arrivato da un import".
       for (let i = 0; i < touched.length; i += CHUNK) {
         const events = await tx
           .insert(timelineEvents)

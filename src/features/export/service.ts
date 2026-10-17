@@ -4,6 +4,7 @@ import JSZip from 'jszip'
 import { withUserDb, type Tx } from '@/db/client'
 import {
   companies,
+  consents,
   contactCompanies,
   contacts,
   customFieldDefs,
@@ -158,6 +159,7 @@ Ogni file .csv si apre con Excel (separatore ";", codifica UTF-8).
 - campi-personalizzati.csv: i campi personalizzati e il loro tipo
 - cronologia.csv: note ed eventi registrati sulle schede
 - segmenti.csv: i segmenti con la loro definizione
+- consensi.csv: lo storico dei consensi privacy (dato o revocato, quando, come, con quale testo)
 
 I valori dei campi personalizzati sono nella colonna "Campi personalizzati" in formato JSON.
 `
@@ -234,6 +236,11 @@ export async function buildAccountExportFor(ctx: ServiceCtx): Promise<ActionResu
     zip.file('cronologia.csv', toCsv(['Tipo scheda', 'ID scheda', 'Evento', 'Quando', 'Dettagli'], events.map(e => [e.entityType, e.entityId, e.kind, iso(e.occurredAt), JSON.stringify(e.data)])))
     const segs = await tx.select().from(segments).where(eq(segments.accountId, a))
     zip.file('segmenti.csv', toCsv(['ID', 'Nome', 'Per', 'Tipo', 'Definizione'], segs.map(s => [s.id, s.name, s.objectType, s.kind, JSON.stringify(s.definition)])))
+    const consentRows = await tx.select().from(consents).where(eq(consents.accountId, a)).orderBy(asc(consents.recordedAt))
+    zip.file(
+      'consensi.csv',
+      toCsv(['ID persona', 'Scopo', 'Stato', 'Come', 'Testo dell’informativa', 'Quando'], consentRows.map(c => [c.contactId, c.purpose, c.status, c.source, c.noticeText, iso(c.recordedAt)])),
+    )
     zip.file('LEGGIMI.txt', README)
 
     await recordAudit(tx, { accountId: a, actorUserId: ctx.userId, action: 'account_export', details: { people: people.length, companies: orgs.length } })

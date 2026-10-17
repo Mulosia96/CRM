@@ -18,6 +18,7 @@ export type ContactTarget =
   | 'company_name'
   | 'vat_number'
   | 'tags'
+  | 'consent_email'
 
 export type CompanyTarget =
   | 'name'
@@ -56,6 +57,7 @@ export const TARGET_LABEL: Record<string, string> = {
   website: 'Sito web',
   industry: 'Settore',
   tags: 'Etichette',
+  consent_email: 'Consenso email promozionali (sì/no)',
   ignore: 'Non importare',
 }
 
@@ -105,6 +107,10 @@ const CONTACT: Record<string, MappingTarget> = {
   societa: 'company_name',
   ditta: 'company_name',
   'ragione sociale': 'company_name',
+  'consenso email': 'consent_email',
+  'consenso marketing': 'consent_email',
+  consenso: 'consent_email',
+  newsletter: 'consent_email',
 }
 
 const COMPANY: Record<string, MappingTarget> = {
@@ -144,7 +150,7 @@ export function suggestColumnMapping(headers: string[], defs: CustomFieldDef[], 
 export function targetsFor(kind: ImportKind, defs: CustomFieldDef[]): { value: MappingTarget; label: string }[] {
   const base: MappingTarget[] =
     kind === 'contact'
-      ? ['first_name', 'last_name', 'full_name', 'email', 'phone', 'birth_date', 'address.street', 'address.city', 'address.zip', 'address.province', 'notes', 'company_name', 'vat_number', 'tags']
+      ? ['first_name', 'last_name', 'full_name', 'email', 'phone', 'birth_date', 'address.street', 'address.city', 'address.zip', 'address.province', 'notes', 'company_name', 'vat_number', 'tags', 'consent_email']
       : ['name', 'vat_number', 'tax_code', 'email', 'phone', 'website', 'industry', 'address.street', 'address.city', 'address.zip', 'address.province', 'notes', 'tags']
   return [
     { value: 'ignore', label: TARGET_LABEL.ignore },

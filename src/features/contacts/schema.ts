@@ -40,6 +40,8 @@ export const contactInput = z
     address: addressInput.optional().transform(a => a ?? {}),
     notes: optionalText,
     custom: z.record(z.string(), z.unknown()).optional(),
+    /** New contacts only: consent to promotional emails, with how it was collected. */
+    consentEmail: z.object({ source: z.string().trim().min(1) }).optional(),
     force: z.boolean().optional(),
   })
   .refine(c => c.firstName || c.lastName || c.email || c.phone, { message: 'Scrivi almeno nome, cognome, email o telefono' })

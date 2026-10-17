@@ -21,7 +21,7 @@ export type FilterCondition = { field: string; op: FilterOp; value?: unknown }
 export type FilterGroup = { match: 'all' | 'any'; conditions: (FilterCondition | FilterGroup)[] }
 export type ObjectType = 'contact' | 'company'
 
-export type FieldType = 'text' | 'number' | 'date' | 'select' | 'boolean' | 'tags' | 'segment' | 'company'
+export type FieldType = 'text' | 'number' | 'date' | 'select' | 'boolean' | 'tags' | 'segment' | 'company' | 'consent'
 
 export type FieldSpec = { field: string; label: string; type: FieldType; ops: FilterOp[]; options?: string[] }
 

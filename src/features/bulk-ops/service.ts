@@ -5,6 +5,7 @@ import {
   bulkOperationItems,
   bulkOperations,
   companies,
+  consents,
   contactCompanies,
   contacts,
   entityTags,
@@ -121,6 +122,14 @@ export async function undoBulkOperation(tx: Tx, ctx: ServiceCtx, operationId: st
               eq(contactCompanies.companyId, String(after.companyId)),
             ),
           )
+        break
+      }
+      case 'consent': {
+        const before = item.before ?? {}
+        await tx
+          .update(consents)
+          .set({ contactId: String(before.contactId) })
+          .where(and(eq(consents.accountId, ctx.accountId), eq(consents.id, item.entityId)))
         break
       }
       case 'timeline_event': {

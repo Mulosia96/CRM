@@ -5,6 +5,9 @@ import { CompanyLinks } from '@/components/contacts/company-links'
 import { ContactForm } from '@/components/contacts/contact-form'
 import { DeleteRecordButton } from '@/components/bulk/delete-record-button'
 import { MergePicker } from '@/components/contacts/merge-picker'
+import { ConsentsCard } from '@/components/consents-card'
+import { currentConsents } from '@/features/gdpr/consents'
+import { can } from '@/features/members/permissions'
 import { RecordLayout } from '@/components/record-layout'
 import { TagPicker } from '@/components/tags/tag-picker'
 import { Timeline } from '@/components/timeline/timeline'
@@ -34,10 +37,11 @@ export default async function ContactPage({ params }: PageProps<'/contatti/[id]'
       allTags: await listTags(tx, ctx.account.id),
       tags: await tagsOf(tx, ctx.account.id, 'contact', id),
       timeline: await listTimeline(tx, ctx.account.id, 'contact', id),
+      consents: await currentConsents(tx, ctx.account.id, id),
     }
   })
   if (!data) notFound()
-  const { contact, companies, defs, allTags, tags, timeline } = data
+  const { contact, companies, defs, allTags, tags, timeline, consents } = data
 
   return (
     <div className="space-y-4 p-4">
@@ -92,6 +96,7 @@ export default async function ContactPage({ params }: PageProps<'/contatti/[id]'
           <div className="space-y-6">
             <TagPicker entityType="contact" entityId={contact.id} all={allTags} current={tags} />
             <CompanyLinks contactId={contact.id} links={companies} />
+            <ConsentsCard contactId={contact.id} consents={consents} canErase={can(ctx.role, 'erase_person')} />
             <MergePicker keepId={contact.id} />
           </div>
         }

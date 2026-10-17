@@ -22,6 +22,8 @@ type Props = {
 
 const NO_VALUE: FilterOp[] = ['is_empty', 'is_not_empty']
 
+const CONSENT_LABEL: Record<string, string> = { granted: 'dato', revoked: 'revocato', unknown: 'non indicato' }
+
 function emptyCondition(catalog: FieldSpec[]): FilterCondition {
   const first = catalog[0]
   return { field: first.field, op: first.ops[0], value: '' }
@@ -207,6 +209,17 @@ function ConditionEditor({
         <select aria-label="Valore" className={selectClass} value={condition.value === false ? 'no' : 'sì'} onChange={e => onChange({ ...condition, value: e.target.value === 'sì' })}>
           <option value="sì">sì</option>
           <option value="no">no</option>
+        </select>
+      )
+    } else if (spec.type === 'consent') {
+      valueInput = (
+        <select aria-label="Valore" className={selectClass} value={String(condition.value ?? '')} onChange={e => onChange({ ...condition, value: e.target.value })}>
+          <option value="">Scegli…</option>
+          {(spec.options ?? []).map(o => (
+            <option key={o} value={o}>
+              {CONSENT_LABEL[o] ?? o}
+            </option>
+          ))}
         </select>
       )
     } else if (spec.type === 'select' && condition.op !== 'in') {
