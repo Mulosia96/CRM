@@ -4,6 +4,7 @@ import { withUserDb, type Tx } from '@/db/client'
 import { entityTags, tags, type TaggableType } from '@/db/schema'
 import { fail, ok, type ActionResult } from '@/lib/action-result'
 import type { ServiceCtx } from '@/lib/service-ctx'
+import { recordTimeline } from '@/features/timeline/service'
 
 export const TAG_COLORS = ['slate', 'red', 'amber', 'green', 'teal', 'blue', 'violet', 'pink'] as const
 export type TagColor = (typeof TAG_COLORS)[number]
@@ -75,11 +76,17 @@ export async function setEntityTagsFor(ctx: ServiceCtx, entityType: TaggableType
     const unique = [...new Set(tagIds)]
     const own = await ownTagIds(tx, ctx.accountId, unique)
     if (own.size !== unique.length) return fail('Etichetta non trovata', 'not_found')
+    const before = new Set((await tagsOf(tx, ctx.accountId, entityType, entityId)).map(t => t.id))
+    const added = unique.filter(id => !before.has(id))
     await tx
       .delete(entityTags)
       .where(and(eq(entityTags.accountId, ctx.accountId), eq(entityTags.entityType, entityType), eq(entityTags.entityId, entityId)))
     if (unique.length > 0) {
       await tx.insert(entityTags).values(unique.map(tagId => ({ accountId: ctx.accountId, tagId, entityType, entityId })))
+    }
+    if (added.length > 0) {
+      const names = (await listTags(tx, ctx.accountId)).filter(t => added.includes(t.id)).map(t => t.name)
+      await recordTimeline(tx, { accountId: ctx.accountId, entityType, entityId, kind: 'tag_added', actorUserId: ctx.userId, data: { tags: names } })
     }
     return ok(null)
   })

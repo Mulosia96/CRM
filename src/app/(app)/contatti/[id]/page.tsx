@@ -3,13 +3,16 @@ import { notFound } from 'next/navigation'
 import { MessageCircle } from 'lucide-react'
 import { CompanyLinks } from '@/components/contacts/company-links'
 import { ContactForm } from '@/components/contacts/contact-form'
+import { RecordLayout } from '@/components/record-layout'
+import { TagPicker } from '@/components/tags/tag-picker'
+import { Timeline } from '@/components/timeline/timeline'
 import { Button } from '@/components/ui/button'
 import { withUserDb } from '@/db/client'
 import { companiesOfContact } from '@/features/companies/service'
 import { getContact } from '@/features/contacts/service'
 import { listCustomFields } from '@/features/custom-fields/service'
 import { listTags, tagsOf } from '@/features/tags/service'
-import { TagPicker } from '@/components/tags/tag-picker'
+import { listTimeline } from '@/features/timeline/service'
 import { getAppContext } from '@/lib/context'
 import { formatDate, formatPhone, personName, whatsappHref } from '@/lib/format'
 
@@ -28,10 +31,11 @@ export default async function ContactPage({ params }: PageProps<'/contatti/[id]'
       defs: await listCustomFields(tx, ctx.account.id, 'contact'),
       allTags: await listTags(tx, ctx.account.id),
       tags: await tagsOf(tx, ctx.account.id, 'contact', id),
+      timeline: await listTimeline(tx, ctx.account.id, 'contact', id),
     }
   })
   if (!data) notFound()
-  const { contact, companies, defs, allTags, tags } = data
+  const { contact, companies, defs, allTags, tags, timeline } = data
 
   return (
     <div className="space-y-4 p-4">
@@ -49,29 +53,43 @@ export default async function ContactPage({ params }: PageProps<'/contatti/[id]'
           </Button>
         )}
       </header>
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-        <ContactForm
-          contactId={contact.id}
-          customDefs={defs}
-          initialCustom={contact.custom}
-          initial={{
-            firstName: contact.firstName ?? '',
-            lastName: contact.lastName ?? '',
-            email: contact.email ?? '',
-            phone: formatPhone(contact.phone),
-            birthDate: formatDate(contact.birthDate),
-            street: contact.address.street ?? '',
-            city: contact.address.city ?? '',
-            zip: contact.address.zip ?? '',
-            province: contact.address.province ?? '',
-            notes: contact.notes ?? '',
-          }}
-        />
-        <div className="space-y-6">
-          <TagPicker entityType="contact" entityId={contact.id} all={allTags} current={tags} />
-          <CompanyLinks contactId={contact.id} links={companies} />
-        </div>
-      </div>
+      <RecordLayout
+        data={
+          <ContactForm
+            contactId={contact.id}
+            customDefs={defs}
+            initialCustom={contact.custom}
+            initial={{
+              firstName: contact.firstName ?? '',
+              lastName: contact.lastName ?? '',
+              email: contact.email ?? '',
+              phone: formatPhone(contact.phone),
+              birthDate: formatDate(contact.birthDate),
+              street: contact.address.street ?? '',
+              city: contact.address.city ?? '',
+              zip: contact.address.zip ?? '',
+              province: contact.address.province ?? '',
+              notes: contact.notes ?? '',
+            }}
+          />
+        }
+        timeline={
+          <Timeline
+            entityType="contact"
+            entityId={contact.id}
+            initial={timeline.items.map(i => ({ ...i, occurredAt: i.occurredAt.toISOString() }))}
+            initialCursor={timeline.nextCursor}
+            currentUserId={ctx.userId}
+            isOwner={ctx.role === 'owner'}
+          />
+        }
+        links={
+          <div className="space-y-6">
+            <TagPicker entityType="contact" entityId={contact.id} all={allTags} current={tags} />
+            <CompanyLinks contactId={contact.id} links={companies} />
+          </div>
+        }
+      />
     </div>
   )
 }

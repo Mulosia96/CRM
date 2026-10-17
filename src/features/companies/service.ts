@@ -7,6 +7,7 @@ import type { ServiceCtx } from '@/lib/service-ctx'
 import { escapeLike } from '@/lib/sql-helpers'
 import type { ListOptions } from '@/features/contacts/service'
 import { checkCustomValues } from '@/features/custom-fields/apply'
+import { recordTimeline } from '@/features/timeline/service'
 import { companyInput, type CompanyInput } from './schema'
 
 export type CompanyRow = {
@@ -84,6 +85,7 @@ export async function createCompanyFor(ctx: ServiceCtx, input: CompanyInput): Pr
       .insert(companies)
       .values({ ...data, custom: checked.values ?? {}, accountId: ctx.accountId, createdBy: ctx.userId })
       .returning({ id: companies.id })
+    await recordTimeline(tx, { accountId: ctx.accountId, entityType: 'company', entityId: row.id, kind: 'created', actorUserId: ctx.userId })
     return ok({ id: row.id })
   })
 }
@@ -100,7 +102,9 @@ export async function updateCompanyFor(ctx: ServiceCtx, id: string, input: Compa
       .set(checked.values === undefined ? data : { ...data, custom: checked.values })
       .where(and(eq(companies.accountId, ctx.accountId), eq(companies.id, id), isNull(companies.deletedAt)))
       .returning({ id: companies.id })
-    return updated.length > 0 ? ok({ id }) : fail('Azienda non trovata', 'not_found')
+    if (updated.length === 0) return fail('Azienda non trovata', 'not_found')
+    await recordTimeline(tx, { accountId: ctx.accountId, entityType: 'company', entityId: id, kind: 'updated', actorUserId: ctx.userId })
+    return ok({ id })
   })
 }
 
@@ -136,6 +140,15 @@ export async function linkContactCompanyFor(
         target: [contactCompanies.contactId, contactCompanies.companyId],
         set: { role: cleanRole, isPrimary },
       })
+    const [{ name }] = await tx.select({ name: companies.name }).from(companies).where(eq(companies.id, companyId))
+    await recordTimeline(tx, {
+      accountId: ctx.accountId,
+      entityType: 'contact',
+      entityId: contactId,
+      kind: 'company_linked',
+      actorUserId: ctx.userId,
+      data: { companyId, companyName: name, role: cleanRole, isPrimary },
+    })
     return ok(null)
   })
 }

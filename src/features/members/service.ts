@@ -6,6 +6,7 @@ import { adminDb } from '@/db/admin'
 import { withUserDb } from '@/db/client'
 import { memberships } from '@/db/schema'
 import { fail, ok, type ActionResult } from '@/lib/action-result'
+import { recordAudit } from '@/features/audit/record'
 import { requirePermission, type Role } from './permissions'
 
 export type MemberCtx = { userId: string; accountId: string; role: Role }
@@ -66,9 +67,13 @@ export async function addMember(ctx: MemberCtx, email: string, role: Role): Prom
     user = { id: data.user.id }
   }
 
-  const inserted = await withUserDb(ctx.userId, tx =>
-    tx.insert(memberships).values({ accountId: ctx.accountId, userId: user.id, role }).onConflictDoNothing().returning(),
-  )
+  const inserted = await withUserDb(ctx.userId, async tx => {
+    const rows = await tx.insert(memberships).values({ accountId: ctx.accountId, userId: user.id, role }).onConflictDoNothing().returning()
+    if (rows.length > 0) {
+      await recordAudit(tx, { accountId: ctx.accountId, actorUserId: ctx.userId, action: 'member_invited', details: { email: address, role } })
+    }
+    return rows
+  })
   if (inserted.length === 0) return fail('Questa persona fa già parte dell’attività', 'conflict')
   return ok(null)
 }
@@ -79,12 +84,13 @@ export async function changeMemberRoleFor(ctx: MemberCtx, userId: string, role: 
   if (role === 'collaborator' && (await isOwner(ctx, userId)) && (await ownerCount(ctx)) <= 1) {
     return fail('Serve almeno un titolare: nomina prima un altro titolare', 'conflict')
   }
-  await withUserDb(ctx.userId, tx =>
-    tx
+  await withUserDb(ctx.userId, async tx => {
+    await tx
       .update(memberships)
       .set({ role })
-      .where(and(eq(memberships.accountId, ctx.accountId), eq(memberships.userId, userId))),
-  )
+      .where(and(eq(memberships.accountId, ctx.accountId), eq(memberships.userId, userId)))
+    await recordAudit(tx, { accountId: ctx.accountId, actorUserId: ctx.userId, action: 'member_role_changed', details: { userId, role } })
+  })
   return ok(null)
 }
 
@@ -94,8 +100,9 @@ export async function removeMemberFor(ctx: MemberCtx, userId: string): Promise<A
   if ((await isOwner(ctx, userId)) && (await ownerCount(ctx)) <= 1) {
     return fail('Non puoi togliere l’unico titolare dell’attività', 'conflict')
   }
-  await withUserDb(ctx.userId, tx =>
-    tx.delete(memberships).where(and(eq(memberships.accountId, ctx.accountId), eq(memberships.userId, userId))),
-  )
+  await withUserDb(ctx.userId, async tx => {
+    await tx.delete(memberships).where(and(eq(memberships.accountId, ctx.accountId), eq(memberships.userId, userId)))
+    await recordAudit(tx, { accountId: ctx.accountId, actorUserId: ctx.userId, action: 'member_removed', details: { userId } })
+  })
   return ok(null)
 }

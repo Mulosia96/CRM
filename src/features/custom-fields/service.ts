@@ -5,6 +5,7 @@ import { companies, contacts, customFieldDefs, type CustomObjectType } from '@/d
 import { requirePermission } from '@/features/members/permissions'
 import { fail, ok, type ActionResult } from '@/lib/action-result'
 import type { ServiceCtx } from '@/lib/service-ctx'
+import { recordAudit } from '@/features/audit/record'
 import { fieldKeyFromLabel, type CustomFieldDef, type CustomFieldType } from './validate'
 
 export type CustomFieldRow = CustomFieldDef & { id: string; objectType: CustomObjectType }
@@ -84,6 +85,7 @@ export async function deleteCustomFieldFor(ctx: ServiceCtx, id: string): Promise
         .set({ custom: sql`${table.custom} - ${def.key}::text` })
         .where(and(eq(table.accountId, ctx.accountId), sql`${table.custom} ? ${def.key}::text`))
     }
+    await recordAudit(tx, { accountId: ctx.accountId, actorUserId: ctx.userId, action: 'custom_field_deleted', details: def })
     return ok(def)
   })
 }

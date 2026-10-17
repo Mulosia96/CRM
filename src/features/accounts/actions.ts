@@ -10,6 +10,7 @@ import { checkSwitchAccount, getAppContext, getUserId, setAccountCookie } from '
 import { type Modules, type OnboardingAnswers } from './modules'
 import { createOnboardedAccount } from './onboarding'
 import { requirePermission } from '@/features/members/permissions'
+import { recordAudit } from '@/features/audit/record'
 
 export async function switchAccount(accountId: string): Promise<ActionResult<null>> {
   const userId = await getUserId()
@@ -46,7 +47,10 @@ export async function updateModules(m: Modules): Promise<ActionResult<Modules>> 
   if (denied) return denied
   const parsed = modulesInput.safeParse(m)
   if (!parsed.success) return fail('Dati non validi', 'invalid')
-  await withUserDb(ctx.userId, tx => tx.update(accounts).set({ modules: parsed.data }).where(eq(accounts.id, ctx.account.id)))
+  await withUserDb(ctx.userId, async tx => {
+    await tx.update(accounts).set({ modules: parsed.data }).where(eq(accounts.id, ctx.account.id))
+    await recordAudit(tx, { accountId: ctx.account.id, actorUserId: ctx.userId, action: 'modules_changed', details: parsed.data })
+  })
   revalidatePath('/', 'layout')
   return ok(parsed.data)
 }

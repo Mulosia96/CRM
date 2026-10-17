@@ -1,12 +1,15 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { CompanyForm } from '@/components/companies/company-form'
+import { RecordLayout } from '@/components/record-layout'
+import { TagPicker } from '@/components/tags/tag-picker'
+import { Timeline } from '@/components/timeline/timeline'
 import { Badge } from '@/components/ui/badge'
 import { withUserDb } from '@/db/client'
 import { getCompany, peopleOfCompany } from '@/features/companies/service'
 import { listCustomFields } from '@/features/custom-fields/service'
 import { listTags, tagsOf } from '@/features/tags/service'
-import { TagPicker } from '@/components/tags/tag-picker'
+import { listTimeline } from '@/features/timeline/service'
 import { getAppContext } from '@/lib/context'
 import { formatPhone, personName } from '@/lib/format'
 
@@ -25,10 +28,11 @@ export default async function CompanyPage({ params }: PageProps<'/aziende/[id]'>
       defs: await listCustomFields(tx, ctx.account.id, 'company'),
       allTags: await listTags(tx, ctx.account.id),
       tags: await tagsOf(tx, ctx.account.id, 'company', id),
+      timeline: await listTimeline(tx, ctx.account.id, 'company', id),
     }
   })
   if (!data) notFound()
-  const { company, people, defs, allTags, tags } = data
+  const { company, people, defs, allTags, tags, timeline } = data
 
   return (
     <div className="space-y-4 p-4">
@@ -38,46 +42,59 @@ export default async function CompanyPage({ params }: PageProps<'/aziende/[id]'>
         </Link>
         <h1 className="text-2xl font-semibold">{company.name}</h1>
       </header>
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-        <CompanyForm
-          companyId={company.id}
-          customDefs={defs}
-          initialCustom={company.custom}
-          initial={{
-            name: company.name,
-            vatNumber: company.vatNumber ?? '',
-            taxCode: company.taxCode ?? '',
-            email: company.email ?? '',
-            phone: formatPhone(company.phone),
-            website: company.website ?? '',
-            industry: company.industry ?? '',
-            street: company.address.street ?? '',
-            city: company.address.city ?? '',
-            zip: company.address.zip ?? '',
-            province: company.address.province ?? '',
-            notes: company.notes ?? '',
-          }}
-        />
-        <section className="space-y-3">
-          <TagPicker entityType="company" entityId={company.id} all={allTags} current={tags} />
-          <h2 className="font-medium">Persone</h2>
-          {people.length === 0 && (
-            <p className="text-sm text-muted-foreground">Nessuna persona collegata. Collegale dalla scheda del contatto.</p>
-          )}
-          <ul className="space-y-2">
-            {people.map(p => (
-              <li key={p.contactId} className="rounded-md border p-2">
-                <Link href={`/contatti/${p.contactId}`} className="font-medium hover:underline">
-                  {personName(p) || 'Senza nome'}
-                </Link>
-                {p.role && <span className="text-sm text-muted-foreground"> · {p.role}</span>}{' '}
-                {p.isPrimary && <Badge variant="secondary">Azienda principale</Badge>}
-              </li>
-            ))}
-          </ul>
-          {company.phone && <p className="text-sm text-muted-foreground">Telefono: {formatPhone(company.phone)}</p>}
-        </section>
-      </div>
+      <RecordLayout
+        data={
+          <CompanyForm
+            companyId={company.id}
+            customDefs={defs}
+            initialCustom={company.custom}
+            initial={{
+              name: company.name,
+              vatNumber: company.vatNumber ?? '',
+              taxCode: company.taxCode ?? '',
+              email: company.email ?? '',
+              phone: formatPhone(company.phone),
+              website: company.website ?? '',
+              industry: company.industry ?? '',
+              street: company.address.street ?? '',
+              city: company.address.city ?? '',
+              zip: company.address.zip ?? '',
+              province: company.address.province ?? '',
+              notes: company.notes ?? '',
+            }}
+          />
+        }
+        timeline={
+          <Timeline
+            entityType="company"
+            entityId={company.id}
+            initial={timeline.items.map(i => ({ ...i, occurredAt: i.occurredAt.toISOString() }))}
+            initialCursor={timeline.nextCursor}
+            currentUserId={ctx.userId}
+            isOwner={ctx.role === 'owner'}
+          />
+        }
+        links={
+          <div className="space-y-6">
+            <TagPicker entityType="company" entityId={company.id} all={allTags} current={tags} />
+            <section className="space-y-3">
+              <h2 className="font-medium">Persone</h2>
+              {people.length === 0 && <p className="text-sm text-muted-foreground">Nessuna persona collegata. Collegale dalla scheda del contatto.</p>}
+              <ul className="space-y-2">
+                {people.map(p => (
+                  <li key={p.contactId} className="rounded-md border p-2">
+                    <Link href={`/contatti/${p.contactId}`} className="font-medium hover:underline">
+                      {personName(p) || 'Senza nome'}
+                    </Link>
+                    {p.role && <span className="text-sm text-muted-foreground"> · {p.role}</span>}{' '}
+                    {p.isPrimary && <Badge variant="secondary">Azienda principale</Badge>}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          </div>
+        }
+      />
     </div>
   )
 }

@@ -1,0 +1,160 @@
+'use client'
+
+import { useRouter } from 'next/navigation'
+import { useState, useTransition } from 'react'
+import { Button } from '@/components/ui/button'
+import { Textarea } from '@/components/ui/textarea'
+import type { TimelineEntityType } from '@/db/schema'
+import { addNote, deleteNote, loadMoreTimeline, updateNote } from '@/features/timeline/actions'
+import { formatDateTime } from '@/lib/format'
+
+export type TimelineEntry = {
+  id: string
+  kind: string
+  occurredAt: string
+  actorUserId: string | null
+  data: Record<string, unknown>
+}
+
+function describe(e: TimelineEntry): string {
+  const d = e.data
+  switch (e.kind) {
+    case 'created':
+      return 'Scheda creata'
+    case 'updated':
+      return 'Dati modificati'
+    case 'imported':
+      return 'Arrivato da un import'
+    case 'merged':
+      return 'Unito con un altro contatto'
+    case 'company_linked':
+      return `Collegato a ${String(d.companyName ?? 'un’azienda')}${d.role ? ` come ${String(d.role)}` : ''}`
+    case 'tag_added':
+      return `Etichette aggiunte: ${(d.tags as string[] | undefined)?.join(', ') ?? ''}`
+    case 'consent_changed':
+      return `Consenso ${d.status === 'granted' ? 'dato' : 'revocato'}: ${String(d.purposeLabel ?? d.purpose ?? '')}`
+    default:
+      return e.kind
+  }
+}
+
+type Props = {
+  entityType: TimelineEntityType
+  entityId: string
+  initial: TimelineEntry[]
+  initialCursor: string | null
+  currentUserId: string
+  isOwner: boolean
+}
+
+export function Timeline({ entityType, entityId, initial, initialCursor, currentUserId, isOwner }: Props) {
+  const router = useRouter()
+  const [extra, setExtra] = useState<TimelineEntry[]>([])
+  const [cursor, setCursor] = useState(initialCursor)
+  const [text, setText] = useState('')
+  const [editing, setEditing] = useState<{ id: string; text: string } | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const [pending, startTransition] = useTransition()
+
+  const items = [...initial, ...extra.filter(x => !initial.some(i => i.id === x.id))]
+
+  function run(fn: () => Promise<{ ok: boolean; error?: string }>, after?: () => void) {
+    setError(null)
+    startTransition(async () => {
+      const r = await fn()
+      if (!r.ok) return setError(r.error ?? 'Errore')
+      after?.()
+      router.refresh()
+    })
+  }
+
+  return (
+    <section className="space-y-3">
+      <h2 className="font-medium">Cronologia</h2>
+      <form
+        className="space-y-2"
+        onSubmit={e => {
+          e.preventDefault()
+          run(() => addNote(entityType, entityId, text), () => setText(''))
+        }}
+      >
+        <Textarea aria-label="Nuova nota" placeholder="Scrivi una nota…" rows={2} value={text} onChange={e => setText(e.target.value)} />
+        <Button type="submit" size="sm" disabled={pending || !text.trim()}>
+          Aggiungi nota
+        </Button>
+      </form>
+      {error && (
+        <p role="alert" className="text-sm text-destructive">
+          {error}
+        </p>
+      )}
+      <ol className="space-y-3 border-l pl-4">
+        {items.map(e => {
+          const canEdit = e.kind === 'note' && (e.actorUserId === currentUserId || isOwner)
+          return (
+            <li key={e.id} className="relative">
+              <span className="absolute top-1.5 -left-[21px] size-2.5 rounded-full bg-primary" aria-hidden />
+              <p className="text-xs text-muted-foreground">{formatDateTime(e.occurredAt)}</p>
+              {e.kind === 'note' ? (
+                editing?.id === e.id ? (
+                  <div className="space-y-2">
+                    <Textarea aria-label="Modifica nota" value={editing.text} onChange={ev => setEditing({ id: e.id, text: ev.target.value })} />
+                    <div className="flex gap-2">
+                      <Button size="sm" disabled={pending} onClick={() => run(() => updateNote(e.id, editing.text), () => setEditing(null))}>
+                        Salva
+                      </Button>
+                      <Button size="sm" variant="ghost" onClick={() => setEditing(null)}>
+                        Annulla
+                      </Button>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="rounded-md bg-muted/50 p-2">
+                    <p className="text-sm whitespace-pre-wrap">{String(e.data.text ?? '')}</p>
+                    {canEdit && (
+                      <div className="mt-1 flex gap-1">
+                        <Button variant="ghost" size="sm" onClick={() => setEditing({ id: e.id, text: String(e.data.text ?? '') })}>
+                          Modifica
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          disabled={pending}
+                          onClick={() => {
+                            if (confirm('Eliminare questa nota?')) run(() => deleteNote(e.id))
+                          }}
+                        >
+                          Elimina
+                        </Button>
+                      </div>
+                    )}
+                  </div>
+                )
+              ) : (
+                <p className="text-sm">{describe(e)}</p>
+              )}
+            </li>
+          )
+        })}
+      </ol>
+      {cursor && (
+        <Button
+          variant="outline"
+          size="sm"
+          disabled={pending}
+          onClick={() =>
+            startTransition(async () => {
+              const r = await loadMoreTimeline(entityType, entityId, cursor)
+              if (r.ok) {
+                setExtra(prev => [...prev, ...r.data.items])
+                setCursor(r.data.nextCursor)
+              }
+            })
+          }
+        >
+          Carica altri
+        </Button>
+      )}
+    </section>
+  )
+}

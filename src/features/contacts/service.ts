@@ -6,6 +6,7 @@ import { fail, ok, type ActionResult } from '@/lib/action-result'
 import type { ServiceCtx } from '@/lib/service-ctx'
 import { escapeLike } from '@/lib/sql-helpers'
 import { checkCustomValues } from '@/features/custom-fields/apply'
+import { recordTimeline } from '@/features/timeline/service'
 import { findDuplicateContacts, type DuplicateMatch } from './duplicates'
 import { contactInput, type ContactInput } from './schema'
 
@@ -110,6 +111,7 @@ export async function createContactFor(
       .insert(contacts)
       .values({ ...data, custom: checked.values ?? {}, accountId: ctx.accountId, source: 'manual', createdBy: ctx.userId })
       .returning({ id: contacts.id })
+    await recordTimeline(tx, { accountId: ctx.accountId, entityType: 'contact', entityId: row.id, kind: 'created', actorUserId: ctx.userId })
     return ok({ id: row.id, duplicates })
   })
 }
@@ -128,6 +130,8 @@ export async function updateContactFor(ctx: ServiceCtx, id: string, input: Conta
       .set(checked.values === undefined ? data : { ...data, custom: checked.values })
       .where(and(eq(contacts.accountId, ctx.accountId), eq(contacts.id, id), isNull(contacts.deletedAt)))
       .returning({ id: contacts.id })
-    return updated.length > 0 ? ok({ id }) : fail('Contatto non trovato', 'not_found')
+    if (updated.length === 0) return fail('Contatto non trovato', 'not_found')
+    await recordTimeline(tx, { accountId: ctx.accountId, entityType: 'contact', entityId: id, kind: 'updated', actorUserId: ctx.userId })
+    return ok({ id })
   })
 }
