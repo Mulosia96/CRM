@@ -39,3 +39,20 @@ export async function createAccount(
 export async function addMembership(accountId: string, userId: string, role: 'owner' | 'collaborator') {
   await db()`insert into public.memberships (account_id, user_id, role) values (${accountId}, ${userId}, ${role})`
 }
+
+export async function addContact(accountId: string, c: { firstName: string; phone?: string; city?: string }): Promise<string> {
+  const address = c.city ? { city: c.city } : {}
+  const [row] = await db()`
+    insert into public.contacts (account_id, first_name, phone, address)
+    values (${accountId}, ${c.firstName}, ${c.phone ?? null}, ${db().json(address)})
+    returning id`
+  return row.id
+}
+
+export async function addTag(accountId: string, name: string, contactIds: string[] = []): Promise<string> {
+  const [tag] = await db()`insert into public.tags (account_id, name, color) values (${accountId}, ${name}, 'amber') returning id`
+  for (const id of contactIds) {
+    await db()`insert into public.entity_tags (account_id, tag_id, entity_type, entity_id) values (${accountId}, ${tag.id}, 'contact', ${id})`
+  }
+  return tag.id
+}

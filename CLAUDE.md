@@ -3,7 +3,7 @@
 - Leggi sempre `PROGETTO.md` all'inizio di ogni sessione: è la memoria del progetto.
 - A fine sessione aggiorna `PROGETTO.md` (decisioni, domande aperte, registro sessioni, % contesto chiaro, data ultimo aggiornamento).
 - Lingua di lavoro: italiano.
-- Fase attuale: sviluppo della tappa 1 (design approvato il 2026-10-17).
+- Fase attuale: tappa 1 completata; prossimo passo il piano della tappa 2.
 
 ## Sviluppo
 
