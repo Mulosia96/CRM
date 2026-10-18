@@ -1,7 +1,8 @@
 import { expect, login, test } from './fixtures'
 import { addMembership, createAccount, createUser } from './seed'
 
-test('owner sets 2 points per euro and a reward; the cash desk uses them', async ({ page, loggedInOwner: _ }) => {
+test('owner sets 2 points per euro and a reward; the cash desk uses them', async ({ page, loggedInOwner }) => {
+  void loggedInOwner // logs in the owner
   await page.goto('/impostazioni/fedelta')
   await page.getByLabel('Punti per ogni euro').fill('2')
   await expect(page.getByText('Una spesa di 12,50 € dà 25 punti')).toBeVisible()
