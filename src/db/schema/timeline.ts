@@ -5,7 +5,19 @@ import { isMemberOf, isOwnerOf, memberPolicies } from './_policies'
 import { accounts } from './accounts'
 
 export type TimelineEntityType = 'contact' | 'company'
-export type TimelineKind = 'note' | 'created' | 'updated' | 'imported' | 'merged' | 'consent_changed' | 'company_linked' | 'tag_added'
+export type TimelineKind =
+  | 'note'
+  | 'created'
+  | 'updated'
+  | 'imported'
+  | 'merged'
+  | 'consent_changed'
+  | 'company_linked'
+  | 'tag_added'
+  | 'order'
+  | 'points'
+  | 'loyalty_joined'
+  | 'form'
 
 export const timelineEvents = pgTable(
   'timeline_events',
