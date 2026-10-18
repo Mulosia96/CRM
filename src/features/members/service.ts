@@ -62,7 +62,9 @@ export async function addMember(ctx: MemberCtx, email: string, role: Role): Prom
     const admin = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, {
       auth: { persistSession: false, autoRefreshToken: false },
     })
-    const { data, error } = await admin.auth.admin.inviteUserByEmail(address)
+    const site = process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, '')
+    // The email template links to /auth/confirm; redirectTo is the fallback for templates that use it.
+    const { data, error } = await admin.auth.admin.inviteUserByEmail(address, site ? { redirectTo: `${site}/password/nuova` } : undefined)
     if (error || !data.user) return fail('Non è stato possibile mandare l’invito. Riprova tra poco.')
     user = { id: data.user.id }
   }

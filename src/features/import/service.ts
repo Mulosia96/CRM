@@ -1,5 +1,5 @@
 import 'server-only'
-import { and, eq, inArray, isNull, or, sql } from 'drizzle-orm'
+import { and, desc, eq, inArray, isNull, or, sql } from 'drizzle-orm'
 import { withUserDb, type Tx } from '@/db/client'
 import { companies, consents, contactCompanies, contacts, entityTags, importUploads, tags, timelineEvents } from '@/db/schema'
 import { DEFAULT_NOTICE } from '@/features/gdpr/consents'
@@ -311,8 +311,20 @@ export async function runImportFor(
         for (const a of added) rec.created('entity_tag', a.entityId, { tagId: a.tagId, entityType: kind })
       }
 
-      // 6. Consent to promotional emails declared in the file.
-      const consenting = touched.filter(t => t.row.kind === 'contact' && t.row.consentEmail)
+      // 6. Consent to promotional emails declared in the file. A revocation recorded in the CRM
+      //    wins over an old spreadsheet: those people are not re-subscribed.
+      let consenting = touched.filter(t => t.row.kind === 'contact' && t.row.consentEmail)
+      const revoked = new Set<string>()
+      for (let i = 0; i < consenting.length; i += CHUNK) {
+        const ids = consenting.slice(i, i + CHUNK).map(t => t.id)
+        const latest = await tx
+          .selectDistinctOn([consents.contactId], { contactId: consents.contactId, status: consents.status })
+          .from(consents)
+          .where(and(eq(consents.accountId, ctx.accountId), eq(consents.purpose, 'email_marketing'), inArray(consents.contactId, ids)))
+          .orderBy(consents.contactId, desc(consents.recordedAt))
+        for (const l of latest) if (l.status === 'revoked') revoked.add(l.contactId)
+      }
+      consenting = consenting.filter(t => !revoked.has(t.id))
       for (let i = 0; i < consenting.length; i += CHUNK) {
         await tx.insert(consents).values(
           consenting.slice(i, i + CHUNK).map(t => ({

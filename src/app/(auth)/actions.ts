@@ -1,8 +1,8 @@
 'use server'
 
-import { headers } from 'next/headers'
 import { redirect } from 'next/navigation'
 import { z } from 'zod'
+import { siteUrl } from '@/lib/site-url'
 import { createSupabaseServerClient } from '@/lib/supabase/server'
 
 export type AuthFormState = { error?: string; message?: string }
@@ -14,10 +14,7 @@ const credentials = z.object({
 
 const emailOnly = z.object({ email: credentials.shape.email })
 
-async function origin(): Promise<string> {
-  const h = await headers()
-  return h.get('origin') ?? `http://${h.get('host')}`
-}
+const origin = siteUrl
 
 function firstError(e: z.ZodError): string {
   return e.issues[0]?.message ?? 'Dati non validi'

@@ -10,7 +10,8 @@ export type HomeStats = {
   newContactsThisMonth: number
   bySource: { source: string; count: number }[]
   withEmailConsent: number
-  segments: { id: string; name: string; count: number }[]
+  /** count is null when the segment's definition no longer works */
+  segments: { id: string; name: string; count: number | null }[]
 }
 
 /** Numbers for the home page of stage 1 (the full dashboard comes in stage 5). Trash excluded, months in Rome time. */

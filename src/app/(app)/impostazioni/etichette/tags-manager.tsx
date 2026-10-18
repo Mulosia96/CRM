@@ -22,7 +22,7 @@ function ColorSelect({ id, value, onChange }: { id: string; value: string; onCha
   )
 }
 
-export function TagsManager({ tags }: { tags: Tag[] }) {
+export function TagsManager({ tags, canManage }: { tags: Tag[]; canManage: boolean }) {
   const [name, setName] = useState('')
   const [color, setColor] = useState('teal')
   const [error, setError] = useState<string | null>(null)
@@ -42,7 +42,7 @@ export function TagsManager({ tags }: { tags: Tag[] }) {
       <ul className="divide-y rounded-md border">
         {tags.length === 0 && <li className="p-3 text-sm text-muted-foreground">Ancora nessuna etichetta.</li>}
         {tags.map(t => (
-          <TagRow key={t.id} tag={t} pending={pending} run={run} />
+          <TagRow key={t.id} tag={t} pending={pending} run={run} canManage={canManage} />
         ))}
       </ul>
       <form
@@ -61,6 +61,7 @@ export function TagsManager({ tags }: { tags: Tag[] }) {
           Aggiungi
         </Button>
       </form>
+      {!canManage && <p className="text-sm text-muted-foreground">Solo il titolare può rinominare o eliminare le etichette.</p>}
       {error && (
         <p role="alert" className="text-sm text-destructive">
           {error}
@@ -70,29 +71,43 @@ export function TagsManager({ tags }: { tags: Tag[] }) {
   )
 }
 
-function TagRow({ tag, pending, run }: { tag: Tag; pending: boolean; run: (fn: () => Promise<{ ok: boolean; error?: string }>) => void }) {
+function TagRow({
+  tag,
+  pending,
+  run,
+  canManage,
+}: {
+  tag: Tag
+  pending: boolean
+  run: (fn: () => Promise<{ ok: boolean; error?: string }>) => void
+  canManage: boolean
+}) {
   const [name, setName] = useState(tag.name)
   const [color, setColor] = useState(tag.color)
   return (
     <li className="flex flex-wrap items-center gap-2 p-3">
       <TagBadge name={name || tag.name} color={color} className="min-w-16 justify-center" />
-      <Input aria-label="Nome dell'etichetta" className="max-w-48" value={name} onChange={e => setName(e.target.value)} />
-      <ColorSelect id={`color-${tag.id}`} value={color} onChange={setColor} />
-      <span className="ml-auto flex gap-1">
-        <Button variant="outline" size="sm" disabled={pending} onClick={() => run(() => renameTag(tag.id, { name, color }))}>
-          Salva
-        </Button>
-        <Button
-          variant="ghost"
-          size="sm"
-          disabled={pending}
-          onClick={() => {
-            if (confirm(`Eliminare l'etichetta "${tag.name}"? Verrà tolta da tutti i contatti e le aziende.`)) run(() => deleteTag(tag.id))
-          }}
-        >
-          Elimina
-        </Button>
-      </span>
+      {!canManage ? null : (
+        <>
+          <Input aria-label="Nome dell'etichetta" className="max-w-48" value={name} onChange={e => setName(e.target.value)} />
+          <ColorSelect id={`color-${tag.id}`} value={color} onChange={setColor} />
+          <span className="ml-auto flex gap-1">
+            <Button variant="outline" size="sm" disabled={pending} onClick={() => run(() => renameTag(tag.id, { name, color }))}>
+              Salva
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              disabled={pending}
+              onClick={() => {
+                if (confirm(`Eliminare l'etichetta "${tag.name}"? Verrà tolta da tutti i contatti e le aziende.`)) run(() => deleteTag(tag.id))
+              }}
+            >
+              Elimina
+            </Button>
+          </span>
+        </>
+      )}
     </li>
   )
 }

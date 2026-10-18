@@ -47,7 +47,13 @@ export default async function SegmentPage({ params }: PageProps<'/segmenti/[id]'
       <h1 className="text-2xl font-semibold">{seg.name}</h1>
       <p>
         {seg.kind === 'dynamic' ? 'Segmento dinamico: si aggiorna da solo.' : 'Segmento fisso: contiene chi ci aggiungi tu.'}{' '}
-        <strong>{count}</strong> {seg.objectType === 'contact' ? 'persone' : 'aziende'} ora.
+        {count === null ? (
+          <strong>Da correggere: usa un campo personalizzato o un valore che non esiste più. Eliminalo e ricrealo dai filtri.</strong>
+        ) : (
+          <>
+            <strong>{count}</strong> {seg.objectType === 'contact' ? 'persone' : 'aziende'} ora.
+          </>
+        )}
       </p>
       {seg.kind === 'dynamic' && seg.definition && (
         <p className="rounded-md bg-muted p-3 text-sm">Chi entra: {describeGroup(seg.definition, label, valueLabel)}</p>

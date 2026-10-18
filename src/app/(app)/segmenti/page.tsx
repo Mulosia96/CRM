@@ -31,7 +31,9 @@ export default async function SegmentsPage() {
             </Link>
             <Badge variant="secondary">{s.kind === 'dynamic' ? 'Dinamico' : 'Fisso'}</Badge>
             <span className="text-sm text-muted-foreground">
-              {s.count} {s.objectType === 'contact' ? (s.count === 1 ? 'persona' : 'persone') : s.count === 1 ? 'azienda' : 'aziende'}
+              {s.count === null
+                ? 'Da correggere: usa un campo o un valore che non esiste più'
+                : `${s.count} ${s.objectType === 'contact' ? (s.count === 1 ? 'persona' : 'persone') : s.count === 1 ? 'azienda' : 'aziende'}`}
             </span>
             <Link href={`/${s.objectType === 'contact' ? 'contatti' : 'aziende'}?segmento=${s.id}`} className="text-sm underline">
               Apri elenco

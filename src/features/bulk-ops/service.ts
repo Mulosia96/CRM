@@ -9,6 +9,7 @@ import {
   contactCompanies,
   contacts,
   entityTags,
+  segmentMembers,
   tags,
   timelineEvents,
   type BulkKind,
@@ -56,6 +57,130 @@ async function hardDeleteRecord(tx: Tx, accountId: string, type: RecordType, id:
 
 export type UndoResult = { restored: number; skipped: { entityId: string; reason: 'modified_after' | 'already_gone' }[] }
 
+type Item = typeof bulkOperationItems.$inferSelect
+
+/** The record an item belongs to. When a record is skipped, every item that belongs to it is skipped too. */
+function ownerOf(item: Item): string {
+  switch (item.entityType) {
+    case 'timeline_event':
+      return String((item.after ?? item.before ?? {}).entityId ?? '')
+    case 'consent':
+      return String((item.after ?? {}).contactId ?? '')
+    default:
+      // records themselves, entity_tag (entityId = tagged record), contact_company (entityId = contact)
+      return item.entityId
+  }
+}
+
+const CHUNK = 1000
+
+function chunks<T>(list: T[]): T[][] {
+  const out: T[][] = []
+  for (let i = 0; i < list.length; i += CHUNK) out.push(list.slice(i, i + CHUNK))
+  return out
+}
+
+/**
+ * Records created by the operation that received something afterwards (a note, a consent,
+ * a tag or company link not made by the operation, a static segment): deleting them would
+ * destroy the user's later work, so they count as modified.
+ */
+async function laterWork(tx: Tx, accountId: string, opCreatedAt: Date, type: RecordType, ids: string[], items: Item[], keptContacts: Set<string>): Promise<Set<string>> {
+  const touched = new Set<string>()
+  if (ids.length === 0) return touched
+  const opEvents = new Set(items.filter(i => i.entityType === 'timeline_event').map(i => i.entityId))
+  const opTags = new Set(items.filter(i => i.entityType === 'entity_tag').map(i => `${i.entityId}|${String(i.after?.tagId)}`))
+  const opLinks = new Set(items.filter(i => i.entityType === 'contact_company').map(i => `${i.entityId}|${String(i.after?.companyId)}`))
+
+  for (const part of chunks(ids)) {
+    const events = await tx
+      .select({ id: timelineEvents.id, entityId: timelineEvents.entityId })
+      .from(timelineEvents)
+      .where(and(eq(timelineEvents.accountId, accountId), eq(timelineEvents.entityType, type), inArray(timelineEvents.entityId, part)))
+    for (const e of events) if (!opEvents.has(e.id)) touched.add(e.entityId)
+
+    const tagRows = await tx
+      .select({ entityId: entityTags.entityId, tagId: entityTags.tagId })
+      .from(entityTags)
+      .where(and(eq(entityTags.accountId, accountId), eq(entityTags.entityType, type), inArray(entityTags.entityId, part)))
+    for (const t of tagRows) if (!opTags.has(`${t.entityId}|${t.tagId}`)) touched.add(t.entityId)
+
+    const members = await tx
+      .select({ entityId: segmentMembers.entityId })
+      .from(segmentMembers)
+      .where(and(eq(segmentMembers.accountId, accountId), inArray(segmentMembers.entityId, part)))
+    for (const m of members) touched.add(m.entityId)
+
+    if (type === 'contact') {
+      const links = await tx
+        .select({ contactId: contactCompanies.contactId, companyId: contactCompanies.companyId })
+        .from(contactCompanies)
+        .where(and(eq(contactCompanies.accountId, accountId), inArray(contactCompanies.contactId, part)))
+      for (const l of links) if (!opLinks.has(`${l.contactId}|${l.companyId}`)) touched.add(l.contactId)
+      const later = await tx
+        .select({ contactId: consents.contactId })
+        .from(consents)
+        .where(and(eq(consents.accountId, accountId), inArray(consents.contactId, part), gt(consents.recordedAt, opCreatedAt)))
+      for (const c of later) touched.add(c.contactId)
+    } else {
+      // A company stays if someone still points at it after the undo: a link not made by the
+      // operation, or a link of a person the undo leaves in place.
+      const links = await tx
+        .select({ contactId: contactCompanies.contactId, companyId: contactCompanies.companyId })
+        .from(contactCompanies)
+        .where(and(eq(contactCompanies.accountId, accountId), inArray(contactCompanies.companyId, part)))
+      for (const l of links) {
+        if (!opLinks.has(`${l.contactId}|${l.companyId}`) || keptContacts.has(l.contactId)) touched.add(l.companyId)
+      }
+    }
+  }
+  return touched
+}
+
+type Status = 'apply' | 'modified_after' | 'already_gone'
+
+/** Decides, record by record, whether the undo may touch it. */
+async function decide(tx: Tx, ctx: ServiceCtx, op: { createdAt: Date }, items: Item[]): Promise<Map<string, Status>> {
+  const status = new Map<string, Status>()
+  const keptContacts = new Set<string>()
+  for (const type of ['contact', 'company'] as const) {
+    const recordItems = items.filter(i => i.entityType === type)
+    if (recordItems.length === 0) continue
+    const table = tableOf(type)
+    const current = new Map<string, { updatedAt: Date; deletedAt: Date | null }>()
+    for (const part of chunks(recordItems.map(i => i.entityId))) {
+      const rows = await tx
+        .select({ id: table.id, updatedAt: table.updatedAt, deletedAt: table.deletedAt })
+        .from(table)
+        .where(and(eq(table.accountId, ctx.accountId), inArray(table.id, part)))
+      for (const r of rows) current.set(r.id, r)
+    }
+    const created = recordItems.filter(i => !i.before && current.has(i.entityId)).map(i => i.entityId)
+    const touched = await laterWork(tx, ctx.accountId, op.createdAt, type, created, items, keptContacts)
+    for (const item of recordItems) {
+      const row = current.get(item.entityId)
+      let s: Status
+      if (!row) s = 'already_gone'
+      else if (item.after) {
+        const editedSince = row.updatedAt.getTime() > new Date(String(item.after.updatedAt)).getTime()
+        s = editedSince || (!item.before && touched.has(item.entityId)) ? 'modified_after' : 'apply'
+      } else s = row.deletedAt === null ? 'modified_after' : 'apply' // deleted by the operation, but restored since
+      // The same record can appear twice (e.g. created, then updated): the strictest answer wins.
+      const prev = status.get(item.entityId)
+      if (!prev || prev === 'apply') status.set(item.entityId, s)
+      if (type === 'contact' && s !== 'apply' && row) keptContacts.add(item.entityId)
+    }
+  }
+  return status
+}
+
+async function recordExists(tx: Tx, accountId: string, id: string): Promise<boolean> {
+  const [c] = await tx.select({ id: contacts.id }).from(contacts).where(and(eq(contacts.accountId, accountId), eq(contacts.id, id)))
+  if (c) return true
+  const [o] = await tx.select({ id: companies.id }).from(companies).where(and(eq(companies.accountId, accountId), eq(companies.id, id)))
+  return !!o
+}
+
 export async function undoBulkOperation(tx: Tx, ctx: ServiceCtx, operationId: string): Promise<ActionResult<UndoResult>> {
   const [op] = await tx
     .select()
@@ -69,34 +194,29 @@ export async function undoBulkOperation(tx: Tx, ctx: ServiceCtx, operationId: st
   if (op.createdBy !== ctx.userId && ctx.role !== 'owner') return fail('Puoi annullare solo le tue operazioni', 'forbidden')
 
   const items = await tx.select().from(bulkOperationItems).where(eq(bulkOperationItems.operationId, op.id)).orderBy(desc(bulkOperationItems.seq))
+  const status = await decide(tx, ctx, op, items)
+  const skippedOwners = new Set([...status].filter(([, s]) => s !== 'apply').map(([id]) => id))
   const result: UndoResult = { restored: 0, skipped: [] }
+  const reported = new Set<string>()
 
   for (const item of items) {
-    switch (item.entityType) {
-      case 'contact':
-      case 'company': {
-        const type = item.entityType as RecordType
-        const table = tableOf(type)
-        const [current] = await tx
-          .select({ updatedAt: table.updatedAt, deletedAt: table.deletedAt })
-          .from(table)
-          .where(and(eq(table.accountId, ctx.accountId), eq(table.id, item.entityId)))
-        if (!current) {
-          result.skipped.push({ entityId: item.entityId, reason: 'already_gone' })
-          break
-        }
-        const changedSince = item.after
-          ? current.updatedAt.getTime() > new Date(String(item.after.updatedAt)).getTime()
-          : current.deletedAt === null // deleted by the operation, but restored or edited since
-        if (changedSince) {
-          result.skipped.push({ entityId: item.entityId, reason: 'modified_after' })
-          break
-        }
-        if (!item.before) await hardDeleteRecord(tx, ctx.accountId, type, item.entityId)
-        else await tx.update(table).set(restorableValues(type, item.before)).where(eq(table.id, item.entityId))
-        result.restored++
-        break
+    if (item.entityType === 'contact' || item.entityType === 'company') {
+      const type = item.entityType as RecordType
+      const s = status.get(item.entityId)!
+      if (s !== 'apply') {
+        if (!reported.has(item.entityId)) result.skipped.push({ entityId: item.entityId, reason: s })
+        reported.add(item.entityId)
+        continue
       }
+      const table = tableOf(type)
+      if (!item.before) await hardDeleteRecord(tx, ctx.accountId, type, item.entityId)
+      else await tx.update(table).set(restorableValues(type, item.before)).where(eq(table.id, item.entityId))
+      result.restored++
+      continue
+    }
+
+    if (skippedOwners.has(ownerOf(item))) continue
+    switch (item.entityType) {
       case 'entity_tag': {
         const after = item.after ?? {}
         await tx
@@ -125,11 +245,10 @@ export async function undoBulkOperation(tx: Tx, ctx: ServiceCtx, operationId: st
         break
       }
       case 'consent': {
-        const before = item.before ?? {}
-        await tx
-          .update(consents)
-          .set({ contactId: String(before.contactId) })
-          .where(and(eq(consents.accountId, ctx.accountId), eq(consents.id, item.entityId)))
+        const back = String((item.before ?? {}).contactId)
+        // The person it came from may have been removed for good since: the consent stays where it is.
+        if (!(await recordExists(tx, ctx.accountId, back))) break
+        await tx.update(consents).set({ contactId: back }).where(and(eq(consents.accountId, ctx.accountId), eq(consents.id, item.entityId)))
         break
       }
       case 'timeline_event': {
@@ -137,10 +256,11 @@ export async function undoBulkOperation(tx: Tx, ctx: ServiceCtx, operationId: st
           await tx.delete(timelineEvents).where(and(eq(timelineEvents.accountId, ctx.accountId), eq(timelineEvents.id, item.entityId)))
           break
         }
-        const before = item.before
+        const back = String(item.before.entityId)
+        if (!(await recordExists(tx, ctx.accountId, back))) break
         await tx
           .update(timelineEvents)
-          .set({ entityId: String(before.entityId) })
+          .set({ entityId: back })
           .where(and(eq(timelineEvents.accountId, ctx.accountId), eq(timelineEvents.id, item.entityId)))
         break
       }

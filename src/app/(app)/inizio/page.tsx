@@ -97,7 +97,7 @@ export default async function HomePage() {
                     <li key={seg.id}>
                       <Link href={`/segmenti/${seg.id}`} className="flex justify-between p-3 text-sm hover:bg-accent">
                         <span>{seg.name}</span>
-                        <span className="font-medium">{seg.count.toLocaleString('it-IT')}</span>
+                        <span className="font-medium">{seg.count === null ? 'da correggere' : seg.count.toLocaleString('it-IT')}</span>
                       </Link>
                     </li>
                   ))}

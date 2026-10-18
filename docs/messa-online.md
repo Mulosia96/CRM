@@ -31,12 +31,15 @@ Servono tre account intestati a te: **GitHub** (per il codice), **Supabase** (da
 5. In *Authentication → URL Configuration*:
    - **Site URL**: l'indirizzo che Render darà al servizio (punto 3.3), per esempio `https://crm-xxxx.onrender.com`
    - **Redirect URLs**: aggiungi `https://crm-xxxx.onrender.com/**`
-6. In *Authentication → Emails* per ora vanno bene le email di Supabase (hanno un limite di poche email all'ora). Un servizio di invio vero arriva con la tappa 3.
+6. In *Authentication → Emails → Invite user* sostituisci il link del modello con:
+   `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=invite&next=/password/nuova`
+   (è il modello di `supabase/templates/invite.html`: senza questo, chi viene invitato non riesce a entrare).
+7. Per il resto vanno bene le email di Supabase (hanno un limite di poche email all'ora). Un servizio di invio vero arriva con la tappa 3.
 
 ## 3. Il server su Render (Francoforte)
 
 1. Su render.com scegli **New → Blueprint** e collega il repository GitHub. Render legge `render.yaml` e propone il servizio `crm` a Francoforte, piano gratuito.
-2. Inserisci le quattro variabili d'ambiente copiate da Supabase.
+2. Inserisci le quattro variabili d'ambiente copiate da Supabase, più `NEXT_PUBLIC_SITE_URL` con l'indirizzo del sito su Render (lo vedi al punto 3.3; all'inizio puoi rimetterlo dopo il primo avvio).
 3. Avvia. Alla fine Render mostra l'indirizzo del sito (`https://crm-xxxx.onrender.com`): rimettilo nel punto 2.5 se non l'avevi ancora.
 4. Il piano gratuito "si addormenta" dopo un po' di inattività: la prima apertura può richiedere circa un minuto. Per i clienti veri si passa al piano a pagamento (fase B).
 

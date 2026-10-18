@@ -59,14 +59,24 @@ export async function segmentWhere(tx: Tx, accountId: string, segmentId: string)
   )
 }
 
-export async function countSegment(tx: Tx, accountId: string, segmentId: string): Promise<number> {
+/**
+ * Number of people or companies in a segment, or null when its definition no longer works
+ * (for example it uses a custom field that was deleted): pages show "da correggere" instead of failing.
+ */
+export async function countSegment(tx: Tx, accountId: string, segmentId: string): Promise<number | null> {
   const [seg] = await tx
     .select({ objectType: segments.objectType })
     .from(segments)
     .where(and(eq(segments.accountId, accountId), eq(segments.id, segmentId)))
   if (!seg) return 0
   const table = seg.objectType === 'contact' ? contacts : companies
-  const where = await segmentWhere(tx, accountId, segmentId)
+  let where: SQL
+  try {
+    where = await segmentWhere(tx, accountId, segmentId)
+  } catch (e) {
+    if (e instanceof FilterError) return null
+    throw e
+  }
   const [{ n }] = await tx
     .select({ n: count() })
     .from(table)
