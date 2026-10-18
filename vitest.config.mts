@@ -4,7 +4,11 @@ import { config as loadEnv } from 'dotenv'
 
 loadEnv({ path: '.env.local' })
 
-const alias = { '@': path.resolve(__dirname, 'src') }
+const alias = {
+  '@': path.resolve(import.meta.dirname, 'src'),
+  // 'server-only' throws outside React Server Components; tests run server code directly
+  'server-only': path.resolve(import.meta.dirname, 'tests/stubs/server-only.ts'),
+}
 
 export default defineConfig({
   resolve: { alias },

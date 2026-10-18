@@ -1,0 +1,65 @@
+import type { CustomFieldDef } from '@/features/custom-fields/validate'
+import type { FieldSpec, FieldType, FilterOp, ObjectType } from './types'
+
+const TEXT_OPS: FilterOp[] = ['eq', 'neq', 'contains', 'not_contains', 'starts_with', 'is_empty', 'is_not_empty']
+const NUMBER_OPS: FilterOp[] = ['eq', 'neq', 'gt', 'gte', 'lt', 'lte', 'between', 'is_empty', 'is_not_empty']
+const DATE_OPS: FilterOp[] = ['eq', 'gt', 'gte', 'lt', 'lte', 'between', 'is_empty', 'is_not_empty']
+const SELECT_OPS: FilterOp[] = ['eq', 'neq', 'in', 'is_empty', 'is_not_empty']
+const BOOLEAN_OPS: FilterOp[] = ['eq', 'is_empty', 'is_not_empty']
+
+export const OPS_BY_TYPE: Record<FieldType, FilterOp[]> = {
+  text: TEXT_OPS,
+  number: NUMBER_OPS,
+  date: DATE_OPS,
+  select: SELECT_OPS,
+  boolean: BOOLEAN_OPS,
+  tags: ['has_tag', 'not_has_tag'],
+  segment: ['in_segment'],
+  company: ['linked_to_company'],
+  consent: ['eq'],
+}
+
+const SOURCES = ['manual', 'import', 'site', 'form', 'event', 'ai']
+const CONSENT_VALUES = ['granted', 'revoked', 'unknown']
+
+function spec(field: string, label: string, type: FieldType, options?: string[]): FieldSpec {
+  return { field, label, type, ops: OPS_BY_TYPE[type], ...(options ? { options } : {}) }
+}
+
+/**
+ * Fields a filter may use. Anything not in this list is rejected by compileFilter.
+ * Later stages add behaviour fields (orders, points, campaigns).
+ */
+export function fieldCatalog(objectType: ObjectType, defs: CustomFieldDef[]): FieldSpec[] {
+  const base =
+    objectType === 'contact'
+      ? [
+          spec('first_name', 'Nome', 'text'),
+          spec('last_name', 'Cognome', 'text'),
+          spec('email', 'Email', 'text'),
+          spec('phone', 'Telefono', 'text'),
+          spec('birth_date', 'Data di nascita', 'date'),
+          spec('address.city', 'Città', 'text'),
+          spec('address.province', 'Provincia', 'text'),
+          spec('source', 'Origine', 'select', SOURCES),
+          spec('created_at', 'Creato il', 'date'),
+          spec('tags', 'Etichette', 'tags'),
+          spec('segment', 'Segmento', 'segment'),
+          spec('company', 'Azienda', 'company'),
+          spec('consent.email_marketing', 'Consenso email promozionali', 'consent', CONSENT_VALUES),
+          spec('consent.loyalty_profiling', 'Consenso profilazione fedeltà', 'consent', CONSENT_VALUES),
+        ]
+      : [
+          spec('name', 'Ragione sociale', 'text'),
+          spec('vat_number', 'Partita IVA', 'text'),
+          spec('email', 'Email', 'text'),
+          spec('phone', 'Telefono', 'text'),
+          spec('industry', 'Settore', 'text'),
+          spec('address.city', 'Città', 'text'),
+          spec('address.province', 'Provincia', 'text'),
+          spec('created_at', 'Creata il', 'date'),
+          spec('tags', 'Etichette', 'tags'),
+          spec('segment', 'Segmento', 'segment'),
+        ]
+  return [...base, ...defs.map(d => spec(`custom.${d.key}`, d.label, d.type, d.type === 'select' ? d.options : undefined))]
+}

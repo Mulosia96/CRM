@@ -1,0 +1,76 @@
+import Link from 'next/link'
+import { withUserDb } from '@/db/client'
+import type { AuditAction } from '@/db/schema'
+import { listAudit } from '@/features/audit/record'
+import { listMembers } from '@/features/members/service'
+import { getAppContext } from '@/lib/context'
+import { formatDateTime } from '@/lib/format'
+
+export const metadata = { title: 'Registro delle attività' }
+
+const ACTION_LABEL: Record<AuditAction, string> = {
+  export: 'Esportazione',
+  bulk_delete: 'Eliminazione multipla',
+  bulk_update: 'Modifica multipla',
+  import: 'Import',
+  undo: 'Annullamento',
+  erase_person: 'Eliminazione definitiva di una persona',
+  export_person: 'Esportazione dei dati di una persona',
+  member_invited: 'Invito di un utente',
+  member_role_changed: 'Cambio di ruolo',
+  member_removed: 'Rimozione di un utente',
+  modules_changed: 'Parti del CRM cambiate',
+  custom_field_deleted: 'Campo personalizzato eliminato',
+  account_export: 'Esportazione completa dei dati',
+}
+
+export default async function AuditPage({ searchParams }: PageProps<'/impostazioni/registro'>) {
+  const ctx = await getAppContext()
+  const { azione } = await searchParams
+  const action = typeof azione === 'string' && azione in ACTION_LABEL ? (azione as AuditAction) : undefined
+
+  if (ctx.role !== 'owner') {
+    return (
+      <div className="mx-auto max-w-3xl p-4">
+        <h1 className="text-2xl font-semibold">Registro delle attività</h1>
+        <p className="text-muted-foreground">Solo il titolare può vedere il registro.</p>
+      </div>
+    )
+  }
+
+  const [entries, members] = await Promise.all([
+    withUserDb(ctx.userId, tx => listAudit(tx, ctx.account.id, { action })),
+    listMembers({ userId: ctx.userId, accountId: ctx.account.id, role: ctx.role }),
+  ])
+  const emailOf = new Map(members.map(m => [m.userId, m.email]))
+
+  return (
+    <div className="mx-auto max-w-3xl space-y-4 p-4">
+      <div>
+        <h1 className="text-2xl font-semibold">Registro delle attività</h1>
+        <p className="text-muted-foreground">Chi ha esportato, eliminato o cambiato qualcosa di importante. Le voci non si possono modificare.</p>
+      </div>
+      <nav aria-label="Filtra per azione" className="flex flex-wrap gap-2 text-sm">
+        <Link href="/impostazioni/registro" className={!action ? 'font-medium underline' : 'text-muted-foreground'}>
+          Tutto
+        </Link>
+        {(Object.keys(ACTION_LABEL) as AuditAction[]).map(a => (
+          <Link key={a} href={`/impostazioni/registro?azione=${a}`} className={action === a ? 'font-medium underline' : 'text-muted-foreground'}>
+            {ACTION_LABEL[a]}
+          </Link>
+        ))}
+      </nav>
+      <ul className="divide-y rounded-md border">
+        {entries.length === 0 && <li className="p-3 text-sm text-muted-foreground">Nessuna voce.</li>}
+        {entries.map(e => (
+          <li key={e.id} className="p-3">
+            <p className="font-medium">{ACTION_LABEL[e.action] ?? e.action}</p>
+            <p className="text-sm text-muted-foreground">
+              {formatDateTime(e.createdAt)} · {e.actorUserId ? (emailOf.get(e.actorUserId) ?? 'utente non più presente') : 'sistema'}
+            </p>
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+}

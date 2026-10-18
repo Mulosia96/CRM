@@ -1,0 +1,54 @@
+import 'server-only'
+import { and, asc, eq } from 'drizzle-orm'
+import { withUserDb } from '@/db/client'
+import { consents, timelineEvents } from '@/db/schema'
+import { recordAudit } from '@/features/audit/record'
+import { companiesOfContact } from '@/features/companies/service'
+import { getContact } from '@/features/contacts/service'
+import { tagsOf } from '@/features/tags/service'
+import { fail, ok, type ActionResult } from '@/lib/action-result'
+import type { ServiceCtx } from '@/lib/service-ctx'
+
+/** Right of access (design §5.17): everything the CRM knows about one person, as JSON. */
+export async function exportPersonFor(ctx: ServiceCtx, contactId: string): Promise<ActionResult<{ filename: string; json: string }>> {
+  return withUserDb(ctx.userId, async tx => {
+    const c = await getContact(tx, ctx.accountId, contactId)
+    if (!c) return fail('Contatto non trovato', 'not_found')
+    const [tagRows, companyRows, events, consentRows] = await Promise.all([
+      tagsOf(tx, ctx.accountId, 'contact', contactId),
+      companiesOfContact(tx, ctx.accountId, contactId),
+      tx
+        .select()
+        .from(timelineEvents)
+        .where(and(eq(timelineEvents.accountId, ctx.accountId), eq(timelineEvents.entityType, 'contact'), eq(timelineEvents.entityId, contactId)))
+        .orderBy(asc(timelineEvents.occurredAt)),
+      tx
+        .select()
+        .from(consents)
+        .where(and(eq(consents.accountId, ctx.accountId), eq(consents.contactId, contactId)))
+        .orderBy(asc(consents.recordedAt)),
+    ])
+    const data = {
+      esportatoIl: new Date().toISOString(),
+      persona: {
+        nome: c.firstName,
+        cognome: c.lastName,
+        email: c.email,
+        telefono: c.phone,
+        dataDiNascita: c.birthDate,
+        indirizzo: c.address,
+        note: c.notes,
+        origine: c.source,
+        campiPersonalizzati: c.custom,
+        creatoIl: c.createdAt.toISOString(),
+      },
+      etichette: tagRows.map(t => t.name),
+      aziende: companyRows.map(l => ({ nome: l.name, ruolo: l.role, principale: l.isPrimary })),
+      cronologia: events.map(e => ({ tipo: e.kind, quando: e.occurredAt.toISOString(), dettagli: e.data })),
+      consensi: consentRows.map(r => ({ scopo: r.purpose, stato: r.status, origine: r.source, informativa: r.noticeText, quando: r.recordedAt.toISOString() })),
+    }
+    await recordAudit(tx, { accountId: ctx.accountId, actorUserId: ctx.userId, action: 'export_person', entityType: 'contact', entityId: contactId })
+    const slug = [c.firstName, c.lastName].filter(Boolean).join('-').toLowerCase().replace(/[^a-z0-9-]+/g, '') || 'contatto'
+    return ok({ filename: `dati-persona-${slug}.json`, json: JSON.stringify(data, null, 2) })
+  })
+}

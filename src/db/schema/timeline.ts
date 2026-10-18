@@ -1,0 +1,62 @@
+import { sql } from 'drizzle-orm'
+import { check, index, jsonb, pgPolicy, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core'
+import { authenticatedRole, authUsers } from 'drizzle-orm/supabase'
+import { isMemberOf, isOwnerOf, memberPolicies } from './_policies'
+import { accounts } from './accounts'
+
+export type TimelineEntityType = 'contact' | 'company'
+export type TimelineKind = 'note' | 'created' | 'updated' | 'imported' | 'merged' | 'consent_changed' | 'company_linked' | 'tag_added'
+
+export const timelineEvents = pgTable(
+  'timeline_events',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    accountId: uuid('account_id').notNull().references(() => accounts.id, { onDelete: 'cascade' }),
+    entityType: text('entity_type').$type<TimelineEntityType>().notNull(),
+    entityId: uuid('entity_id').notNull(),
+    kind: text('kind').$type<TimelineKind>().notNull(),
+    occurredAt: timestamp('occurred_at', { withTimezone: true }).notNull().defaultNow(),
+    actorUserId: uuid('actor_user_id').references(() => authUsers.id, { onDelete: 'set null' }),
+    data: jsonb('data').$type<Record<string, unknown>>().notNull().default(sql`'{}'::jsonb`),
+  },
+  t => [
+    check('timeline_events_entity_type_check', sql`${t.entityType} in ('contact','company')`),
+    index('timeline_events_entity_idx').on(t.accountId, t.entityType, t.entityId, t.occurredAt.desc()),
+    ...memberPolicies('timeline_events', t.accountId),
+  ],
+).enableRLS()
+
+export type AuditAction =
+  | 'export'
+  | 'bulk_delete'
+  | 'bulk_update'
+  | 'import'
+  | 'undo'
+  | 'erase_person'
+  | 'export_person'
+  | 'member_invited'
+  | 'member_role_changed'
+  | 'member_removed'
+  | 'modules_changed'
+  | 'custom_field_deleted'
+  | 'account_export'
+
+/** Sensitive operations. Owners read it; members can only append; nobody edits or deletes. */
+export const auditLog = pgTable(
+  'audit_log',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    accountId: uuid('account_id').notNull().references(() => accounts.id, { onDelete: 'cascade' }),
+    actorUserId: uuid('actor_user_id').references(() => authUsers.id, { onDelete: 'set null' }),
+    action: text('action').$type<AuditAction>().notNull(),
+    entityType: text('entity_type'),
+    entityId: uuid('entity_id'),
+    details: jsonb('details').$type<Record<string, unknown>>().notNull().default(sql`'{}'::jsonb`),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  t => [
+    index('audit_log_account_idx').on(t.accountId, t.createdAt.desc()),
+    pgPolicy('audit_log_select', { for: 'select', to: authenticatedRole, using: isOwnerOf(t.accountId) }),
+    pgPolicy('audit_log_insert', { for: 'insert', to: authenticatedRole, withCheck: isMemberOf(t.accountId) }),
+  ],
+).enableRLS()

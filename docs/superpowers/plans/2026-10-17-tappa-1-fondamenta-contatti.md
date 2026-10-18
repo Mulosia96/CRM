@@ -74,6 +74,8 @@ tests/e2e/                                test Playwright
 
 **Rotte:** `/accedi`, `/registrati`, `/auth/callback`, `/benvenuto`, `/inizio`, `/contatti`, `/contatti/[id]`, `/aziende`, `/aziende/[id]`, `/segmenti`, `/segmenti/[id]`, `/importa`, `/cestino`, `/impostazioni`, `/impostazioni/parti`, `/impostazioni/utenti`, `/impostazioni/campi`, `/impostazioni/etichette`, `/impostazioni/registro`, `/impostazioni/esporta`.
 
+**Migrazioni:** cartella `drizzle/` (vedi ruling Task 2 nel ledger).
+
 **Comandi** (definiti in Task 1): `npm run dev`, `npm run test` (unit), `npm run test:int` (integrazione), `npm run test:e2e`, `npm run db:generate`, `npm run db:migrate`, `npm run db:reset`, `npm run lint`, `npm run typecheck`.
 
 ---

@@ -1,0 +1,54 @@
+# Messa online della tappa 1 (fase A: prove, senza dati reali)
+
+Questa guida porta il CRM su internet **per provarlo**. Nella fase A non devono entrare dati di clienti veri.
+
+> **Prima di inserire i dati di un cliente reale** (anche la pizzeria in prova gratuita) serve la **fase B**: database a pagamento con backup giornalieri, più la copia settimanale e una prova di ripristino (tappa 2). Vedi `PROGETTO.md` §9.
+
+Servono tre account intestati a te: **GitHub** (per il codice), **Supabase** (database e login) e **Render** (il server). Tutti hanno un piano gratuito.
+
+## 1. Il codice su GitHub
+
+1. Crea un repository **privato** su GitHub, per esempio `crm`.
+2. Dalla cartella del progetto:
+   ```bash
+   git remote add origin https://github.com/<tuo-utente>/crm.git
+   git push -u origin main tappa-1
+   ```
+
+## 2. Il database su Supabase (in Europa)
+
+1. Su supabase.com crea un nuovo progetto. **Regione: Central EU (Frankfurt)**. Salva in un posto sicuro la password del database che ti chiede.
+2. In *Project Settings → API* copia:
+   - **Project URL** → sarà `NEXT_PUBLIC_SUPABASE_URL`
+   - chiave **anon / publishable** → sarà `NEXT_PUBLIC_SUPABASE_ANON_KEY`
+   - chiave **service_role / secret** → sarà `SUPABASE_SERVICE_ROLE_KEY` (non va mai mostrata a nessuno)
+3. In *Project Settings → Database → Connection string* copia la stringa **Session pooler** (porta 5432) con la tua password → sarà `DATABASE_URL`.
+4. Crea le tabelle: dalla cartella del progetto, sul tuo PC, esegui una volta (la stringa è quella del punto 3):
+   ```bash
+   DATABASE_URL="postgresql://..." npx drizzle-kit migrate
+   ```
+   Le migrazioni attivano anche `pg_cron`, che pulisce il cestino ogni notte. Se Supabase rifiuta `pg_cron`, attivalo da *Database → Extensions* e riesegui il comando.
+5. In *Authentication → URL Configuration*:
+   - **Site URL**: l'indirizzo che Render darà al servizio (punto 3.3), per esempio `https://crm-xxxx.onrender.com`
+   - **Redirect URLs**: aggiungi `https://crm-xxxx.onrender.com/**`
+6. In *Authentication → Emails → Invite user* sostituisci il link del modello con:
+   `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=invite&next=/password/nuova`
+   (è il modello di `supabase/templates/invite.html`: senza questo, chi viene invitato non riesce a entrare).
+7. Per il resto vanno bene le email di Supabase (hanno un limite di poche email all'ora). Un servizio di invio vero arriva con la tappa 3.
+
+## 3. Il server su Render (Francoforte)
+
+1. Su render.com scegli **New → Blueprint** e collega il repository GitHub. Render legge `render.yaml` e propone il servizio `crm` a Francoforte, piano gratuito.
+2. Inserisci le quattro variabili d'ambiente copiate da Supabase, più `NEXT_PUBLIC_SITE_URL` con l'indirizzo del sito su Render (lo vedi al punto 3.3; all'inizio puoi rimetterlo dopo il primo avvio).
+3. Avvia. Alla fine Render mostra l'indirizzo del sito (`https://crm-xxxx.onrender.com`): rimettilo nel punto 2.5 se non l'avevi ancora.
+4. Il piano gratuito "si addormenta" dopo un po' di inattività: la prima apertura può richiedere circa un minuto. Per i clienti veri si passa al piano a pagamento (fase B).
+
+## 4. Prova
+
+Apri l'indirizzo, crea un account con una tua email, rispondi alle tre domande e prova import, filtri, segmenti ed export con dati inventati.
+
+## Cosa NON fare in fase A
+
+- Non importare i clienti di un'attività reale.
+- Non condividere la chiave `service_role`.
+- Non usare il marchio di attività reali senza il loro consenso.
