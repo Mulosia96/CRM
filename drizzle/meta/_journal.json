@@ -148,6 +148,20 @@
       "when": 1792318302568,
       "tag": "0020_orders_extras",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1792318592565,
+      "tag": "0021_loyalty",
+      "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1792318596928,
+      "tag": "0022_loyalty_grants",
+      "breakpoints": true
     }
   ]
 }

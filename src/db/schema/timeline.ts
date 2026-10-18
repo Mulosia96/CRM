@@ -1,7 +1,7 @@
 import { sql } from 'drizzle-orm'
 import { check, index, jsonb, pgPolicy, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core'
 import { authenticatedRole, authUsers } from 'drizzle-orm/supabase'
-import { isMemberOf, isOwnerOf, memberPolicies } from './_policies'
+import { isMemberOf, isOwnerOf, memberPolicies, sitePolicies } from './_policies'
 import { accounts } from './accounts'
 
 export type TimelineEntityType = 'contact' | 'company'
@@ -35,6 +35,7 @@ export const timelineEvents = pgTable(
     check('timeline_events_entity_type_check', sql`${t.entityType} in ('contact','company')`),
     index('timeline_events_entity_idx').on(t.accountId, t.entityType, t.entityId, t.occurredAt.desc()),
     ...memberPolicies('timeline_events', t.accountId),
+    ...sitePolicies('timeline_events', t.accountId, ['insert']),
   ],
 ).enableRLS()
 

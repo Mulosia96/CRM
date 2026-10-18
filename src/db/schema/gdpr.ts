@@ -1,7 +1,7 @@
 import { sql } from 'drizzle-orm'
 import { check, index, pgPolicy, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core'
 import { authenticatedRole, authUsers } from 'drizzle-orm/supabase'
-import { isMemberOf, isOwnerOf } from './_policies'
+import { isMemberOf, isOwnerOf, sitePolicies } from './_policies'
 import { accounts } from './accounts'
 import { contacts } from './contacts'
 
@@ -34,6 +34,7 @@ export const consents = pgTable(
     pgPolicy('consents_select', { for: 'select', to: authenticatedRole, using: isMemberOf(t.accountId) }),
     pgPolicy('consents_insert', { for: 'insert', to: authenticatedRole, withCheck: isMemberOf(t.accountId) }),
     pgPolicy('consents_update', { for: 'update', to: authenticatedRole, using: isMemberOf(t.accountId), withCheck: isMemberOf(t.accountId) }),
+    ...sitePolicies('consents', t.accountId, ['select', 'insert']),
   ],
 ).enableRLS()
 
