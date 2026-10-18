@@ -1,4 +1,9 @@
 import { beforeEach, expect, test } from 'vitest'
+import { eq } from 'drizzle-orm'
+import { adminDb } from '@/db/admin'
+import { loyaltyCards, orders } from '@/db/schema'
+import { cardStatus, enrollFor } from '@/features/loyalty/service'
+import { placeOrderFor } from '@/features/orders/with-loyalty'
 import { withUserDb } from '@/db/client'
 import { undoBulkOperationFor } from '@/features/bulk-ops/service'
 import { mergeContactsFor } from '@/features/contacts/merge'
@@ -55,4 +60,32 @@ test('undo merge restores both contacts', async () => {
 
 test('merging a contact with itself is refused', async () => {
   expect(await mergeContactsFor(ctx, keep, keep)).toMatchObject({ ok: false, code: 'invalid' })
+})
+
+test('merge moves orders, points and card; undo moves them back', async () => {
+  await enrollFor(ctx, other, 'Raccolto di persona')
+  const placed = await placeOrderFor(ctx, { contactId: other, channel: 'banco', totalCents: 3000, status: 'completed' })
+  if (!placed.ok) throw new Error(placed.error)
+  const points = (id: string) => withUserDb(ctx.userId, tx => cardStatus(tx, ctx.accountId, id))
+
+  const r = await mergeContactsFor(ctx, keep, other)
+  if (!r.ok) throw new Error(r.error)
+  expect((await adminDb.select().from(orders).where(eq(orders.id, placed.data.id)))[0].contactId).toBe(keep)
+  expect(await points(keep)).toMatchObject({ enrolled: true, points: 30 })
+
+  expect(await undoBulkOperationFor(ctx, r.data.operationId)).toMatchObject({ ok: true })
+  expect((await adminDb.select().from(orders).where(eq(orders.id, placed.data.id)))[0].contactId).toBe(other)
+  expect(await points(other)).toMatchObject({ enrolled: true, points: 30 })
+  expect(await points(keep)).toMatchObject({ enrolled: false, points: 0 })
+})
+
+test('merge keeps the card of the kept person and adds the points of the other', async () => {
+  await enrollFor(ctx, keep, 'Raccolto di persona')
+  await enrollFor(ctx, other, 'Raccolto di persona')
+  await placeOrderFor(ctx, { contactId: keep, channel: 'banco', totalCents: 1000, status: 'completed' })
+  await placeOrderFor(ctx, { contactId: other, channel: 'banco', totalCents: 2000, status: 'completed' })
+  const r = await mergeContactsFor(ctx, keep, other)
+  if (!r.ok) throw new Error(r.error)
+  expect(await withUserDb(ctx.userId, tx => cardStatus(tx, ctx.accountId, keep))).toMatchObject({ points: 30 })
+  expect(await adminDb.select().from(loyaltyCards).where(eq(loyaltyCards.contactId, keep))).toHaveLength(1)
 })

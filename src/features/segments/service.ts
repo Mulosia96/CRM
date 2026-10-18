@@ -5,6 +5,7 @@ import { companies, contacts, segmentMembers, segments } from '@/db/schema'
 import { listCustomFields } from '@/features/custom-fields/service'
 import { fail, ok, type ActionResult } from '@/lib/action-result'
 import type { ServiceCtx } from '@/lib/service-ctx'
+import { getProgram } from '@/features/loyalty/program'
 import { compileFilter, FilterError, type SegmentLookup } from './compile'
 import type { FilterGroup, ObjectType } from './types'
 
@@ -45,6 +46,7 @@ export async function filterWhere(tx: Tx, accountId: string, objectType: ObjectT
     accountId,
     defs: await listCustomFields(tx, accountId, objectType),
     segments: await segmentLookup(tx, accountId),
+    loyalty: await getProgram(tx, accountId),
   })
 }
 
@@ -55,7 +57,7 @@ export async function segmentWhere(tx: Tx, accountId: string, segmentId: string)
   if (!seg) return sql`false`
   return compileFilter(
     { match: 'all', conditions: [{ field: 'segment', op: 'in_segment', value: segmentId }] },
-    { objectType: seg.objectType, accountId, defs: await listCustomFields(tx, accountId, seg.objectType), segments: lookup },
+    { objectType: seg.objectType, accountId, defs: await listCustomFields(tx, accountId, seg.objectType), segments: lookup, loyalty: await getProgram(tx, accountId) },
   )
 }
 

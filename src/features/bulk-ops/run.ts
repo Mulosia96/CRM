@@ -6,7 +6,16 @@ import { bulkOperationItems, bulkOperations, type BulkKind } from '@/db/schema'
 export type { BulkKind }
 
 /** Record or relation touched by an operation (see bulk_operation_items). */
-export type BulkEntityType = 'contact' | 'company' | 'entity_tag' | 'contact_company' | 'timeline_event' | 'consent'
+export type BulkEntityType =
+  | 'contact'
+  | 'company'
+  | 'entity_tag'
+  | 'contact_company'
+  | 'timeline_event'
+  | 'consent'
+  | 'order'
+  | 'loyalty_entry'
+  | 'loyalty_card'
 
 type Snapshot = Record<string, unknown>
 

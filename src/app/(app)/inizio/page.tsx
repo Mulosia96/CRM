@@ -3,15 +3,16 @@ import { Building2, Tag, Upload, UserPlus, Users } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { withUserDb } from '@/db/client'
 import { homeStats } from '@/features/home/stats'
+import { formatEuro } from '@/lib/money'
 import { getAppContext } from '@/lib/context'
 import { SOURCE_LABEL } from '@/lib/format'
 
 export const metadata = { title: 'Inizio' }
 
-function Stat({ label, value, href }: { label: string; value: number; href?: string }) {
+function Stat({ label, value, href }: { label: string; value: number | string; href?: string }) {
   const body = (
     <>
-      <span className="block text-3xl font-semibold">{value.toLocaleString('it-IT')}</span>
+      <span className="block text-3xl font-semibold">{typeof value === 'number' ? value.toLocaleString('it-IT') : value}</span>
       <span className="text-sm text-muted-foreground">{label}</span>
     </>
   )
@@ -61,6 +62,8 @@ export default async function HomePage() {
             <Stat label="Aziende" value={s.companies} href="/aziende" />
             <Stat label="Nuove persone questo mese" value={s.newContactsThisMonth} />
             <Stat label="Con consenso alle email" value={s.withEmailConsent} />
+            {ctx.account.modules.orders && <Stat label="Vendite di questo mese" value={formatEuro(s.salesThisMonthCents)} href="/ordini" />}
+            {ctx.account.modules.loyalty && <Stat label="Iscritti alla fedeltà" value={s.loyaltyMembers} href="/fedelta" />}
           </section>
 
           <div className="grid gap-6 lg:grid-cols-2">

@@ -23,7 +23,7 @@ export type ObjectType = 'contact' | 'company'
 
 export type FieldType = 'text' | 'number' | 'date' | 'select' | 'boolean' | 'tags' | 'segment' | 'company' | 'consent'
 
-export type FieldSpec = { field: string; label: string; type: FieldType; ops: FilterOp[]; options?: string[] }
+export type FieldSpec = { field: string; label: string; type: FieldType; ops: FilterOp[]; options?: string[]; optionLabels?: Record<string, string> }
 
 export const OP_LABEL: Record<FilterOp, string> = {
   eq: 'è',

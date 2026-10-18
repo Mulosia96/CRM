@@ -56,7 +56,10 @@ export async function loadListPage<T extends ObjectType>(
       defs,
       tagsById: await tagsForEntities(tx, accountId, objectType, list.rows.map(r => r.id)),
       allTags: await listTags(tx, accountId),
-      catalog: fieldCatalog(objectType, defs),
+      // Behaviour fields only when that part of the CRM is on (saved filters keep working anyway).
+      catalog: fieldCatalog(objectType, defs).filter(
+        f => !(f.field.startsWith('orders.') && !ctx.account.modules.orders) && !(f.field.startsWith('loyalty.') && !ctx.account.modules.loyalty),
+      ),
       segments: segments.map(s => ({ id: s.id, name: s.name, kind: s.kind })),
       companies: companyChoices,
       filter,

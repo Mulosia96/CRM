@@ -2,7 +2,7 @@ import 'server-only'
 import { createHash } from 'node:crypto'
 import { and, eq, inArray, or, sql } from 'drizzle-orm'
 import { withUserDb, type Tx } from '@/db/client'
-import { bulkOperationItems, contacts, entityTags, erasureLog, segmentMembers, timelineEvents } from '@/db/schema'
+import { bulkOperationItems, contacts, entityTags, erasureLog, orders, segmentMembers, timelineEvents } from '@/db/schema'
 import { recordAudit } from '@/features/audit/record'
 import { requirePermission } from '@/features/members/permissions'
 import { fail, ok, type ActionResult } from '@/lib/action-result'
@@ -53,7 +53,13 @@ async function eraseOne(tx: Tx, ctx: ServiceCtx, contactId: string) {
         ),
       ),
     )
-  // Consents and company links go with the person (foreign keys on delete cascade).
+  // Orders stay for the business's totals, without the person: contact_id becomes null with the
+  // delete (foreign key), and the notes, which may hold an address or a name, are emptied now.
+  await tx
+    .update(orders)
+    .set({ notes: null })
+    .where(and(eq(orders.accountId, ctx.accountId), eq(orders.contactId, contactId)))
+  // Consents, company links, the points card and its movements go with the person (on delete cascade).
   await tx.delete(contacts).where(and(eq(contacts.accountId, ctx.accountId), eq(contacts.id, contactId)))
   const reference = createHash('sha256').update(contactId).digest('hex')
   await tx.insert(erasureLog).values({ accountId: ctx.accountId, erasedBy: ctx.userId, reference })

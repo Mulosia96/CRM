@@ -1,6 +1,7 @@
 import { sql, type SQL } from 'drizzle-orm'
-import { companies, consents, contactCompanies, contacts, entityTags, segmentMembers } from '@/db/schema'
+import { companies, consents, contactCompanies, contacts, entityTags, loyaltyCards, loyaltyLedger, orders, segmentMembers } from '@/db/schema'
 import type { CustomFieldDef } from '@/features/custom-fields/validate'
+import { DEFAULT_PROGRAM, LEVEL_ORDER, type LoyaltyProgram } from '@/features/loyalty/rules'
 import { parseItalianDate } from '@/lib/normalize'
 import { escapeLike } from '@/lib/sql-helpers'
 import { fieldCatalog } from './fields'
@@ -16,6 +17,8 @@ export type CompileCtx = {
   defs: CustomFieldDef[]
   /** Segments of the account, needed only for "in_segment" conditions. */
   segments?: SegmentLookup
+  /** Level thresholds for "loyalty.level" (the defaults when missing). */
+  loyalty?: LoyaltyProgram
 }
 
 const MAX_DEPTH = 3
@@ -23,9 +26,46 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 type Table = typeof contacts | typeof companies
 
+/** Completed orders of the person; with `recent`, only those of the last 12 months. */
+function completedOrders(ctx: CompileCtx, recent: boolean): SQL {
+  const base = sql`${orders.accountId} = ${ctx.accountId} and ${orders.contactId} = ${contacts.id} and ${orders.status} = 'completed'`
+  return recent ? sql`${base} and ${orders.orderedAt} >= now() - interval '12 months'` : base
+}
+
+/** Behaviour of a person (orders, points card), computed per row with the indexes on orders and ledger. */
+function behaviourOf(field: string, ctx: CompileCtx): SQL | null {
+  const card = sql`exists (select 1 from ${loyaltyCards} where ${loyaltyCards.accountId} = ${ctx.accountId} and ${loyaltyCards.contactId} = ${contacts.id})`
+  switch (field) {
+    case 'orders.last_date':
+      return sql`(select (max(${orders.orderedAt}) at time zone 'Europe/Rome')::date from ${orders} where ${completedOrders(ctx, false)})`
+    case 'orders.count_12m':
+      return sql`(select count(*) from ${orders} where ${completedOrders(ctx, true)})`
+    case 'orders.total_12m':
+      return sql`(select coalesce(sum(${orders.paidCents}), 0) / 100.0 from ${orders} where ${completedOrders(ctx, true)})`
+    case 'loyalty.enrolled':
+      return card
+    case 'loyalty.points':
+      return sql`(select coalesce(sum(${loyaltyLedger.delta}), 0) from ${loyaltyLedger} where ${loyaltyLedger.accountId} = ${ctx.accountId} and ${loyaltyLedger.contactId} = ${contacts.id})`
+    case 'loyalty.level': {
+      // Same rule as levelFor: the highest level reached by orders OR spending; no card, no level.
+      const p = ctx.loyalty ?? DEFAULT_PROGRAM
+      const levels = (LEVEL_ORDER.slice(1) as (keyof LoyaltyProgram['levels'])[]).reverse()
+      const whens = levels.map(
+        k => sql`when count(*) >= ${p.levels[k].minOrders} or coalesce(sum(${orders.paidCents}), 0) >= ${p.levels[k].minSpentCents} then ${k}`,
+      )
+      return sql`case when ${card} then (select case ${sql.join(whens, sql` `)} else 'nuovo' end from ${orders} where ${completedOrders(ctx, true)}) end`
+    }
+  }
+  return null
+}
+
 /** SQL expression for a catalog field. Field names map to columns here and are never spliced into SQL. */
-function columnOf(table: Table, objectType: ObjectType, spec: FieldSpec): SQL {
+function columnOf(table: Table, objectType: ObjectType, spec: FieldSpec, ctx: CompileCtx): SQL {
   const f = spec.field
+  if (objectType === 'contact') {
+    const behaviour = behaviourOf(f, ctx)
+    if (behaviour) return behaviour
+  }
   if (f.startsWith('custom.')) {
     const text = sql`(${table.custom} ->> ${f.slice('custom.'.length)})`
     if (spec.type === 'number') return sql`${text}::numeric`
@@ -121,7 +161,7 @@ function compileCondition(c: FilterCondition, ctx: CompileCtx, table: Table, cat
     }
   }
 
-  const col = columnOf(table, ctx.objectType, spec)
+  const col = columnOf(table, ctx.objectType, spec, ctx)
   if (c.op === 'is_empty') return spec.type === 'text' || spec.type === 'select' ? sql`(${col} is null or ${col} = '')` : sql`${col} is null`
   if (c.op === 'is_not_empty') return spec.type === 'text' || spec.type === 'select' ? sql`(${col} is not null and ${col} <> '')` : sql`${col} is not null`
 
