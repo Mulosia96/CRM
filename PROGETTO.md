@@ -5,7 +5,8 @@
 
 - **Creato:** 2026-10-17
 - **Ultimo aggiornamento:** 2026-10-17 (fine tappa 1)
-- **Fase attuale:** 3 — **Tappa 1 completata e revisionata** (branch `tappa-1`, 2026-10-18): revisione indipendente fatta, 1 problema critico e 7 importanti corretti con test. In attesa della decisione su unione nel ramo principale. Prossimo: piano della tappa 2 (siti e fedeltà).
+- **Fase attuale:** 3 — **Tappa 1 completata, revisionata e unita in `main`** (2026-10-18). Prossimo: piano della tappa 2 (siti e fedeltà).
+- **Codice:** repository privato https://github.com/Mulosia96/crm (ramo `main`). Pull Request della tappa 1: https://github.com/Mulosia96/crm/pull/1
 - **Piani di sviluppo:** [`docs/superpowers/plans/2026-10-17-roadmap.md`](docs/superpowers/plans/2026-10-17-roadmap.md) (un piano per tappa). Piano attivo: [`tappa 1`](docs/superpowers/plans/2026-10-17-tappa-1-fondamenta-contatti.md).
 - **Contesto chiaro:** ~95% (raggiunto)
 - **Documento di design:** [`docs/superpowers/specs/2026-10-17-crm-design.md`](docs/superpowers/specs/2026-10-17-crm-design.md). Dove design e questo file non coincidono, vale il design.
@@ -317,3 +318,4 @@ Fonti: [Supabase – guida prezzi 2026](https://www.jetadmin.io/blog/supabase-pr
 - Revisione finale indipendente del branch `tappa-1`: giudizio "pronto con correzioni". Corretti con test: annullamento di un import che cancellava il lavoro fatto dopo (critico); segmenti rotti dopo l'eliminazione di un campo; invito di nuovi collaboratori che non funzionava; annullamento di un'unione dopo lo svuotamento del cestino; import "aggiorna" con righe doppie; oblio che lasciava i doppioni uniti; import che riattivava consensi revocati; collaboratori che potevano eliminare etichette.
 - Test: 97 unitari, 102 di integrazione, 19 end-to-end, tutti verdi; build riuscita. 8 problemi minori rimandati (elenco in `docs/superpowers/plans/2026-10-17-tappa-1-registro-esecuzione.md`).
 - In locale Studio e Analytics di Supabase sono disattivati (bloccavano l'avvio).
+- Creato il repository privato GitHub `Mulosia96/crm`, aperta la Pull Request #1 e unita `tappa-1` in `main` (test verdi sul risultato dell'unione).
