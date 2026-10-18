@@ -24,6 +24,8 @@ export const orders = pgTable(
     totalCents: integer('total_cents').notNull(),
     paidCents: integer('paid_cents').notNull(),
     pointsExpected: integer('points_expected').notNull().default(0),
+    /** Part of points_expected that is the welcome bonus: credited only if the person has not had it yet. */
+    pointsWelcome: integer('points_welcome').notNull().default(0),
     orderedAt: timestamp('ordered_at', { withTimezone: true }).notNull().defaultNow(),
     completedAt: timestamp('completed_at', { withTimezone: true }),
     cancelledAt: timestamp('cancelled_at', { withTimezone: true }),

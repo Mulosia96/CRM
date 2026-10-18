@@ -162,6 +162,13 @@
       "when": 1792318596928,
       "tag": "0022_loyalty_grants",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1792318915162,
+      "tag": "0023_orders_points_welcome",
+      "breakpoints": true
     }
   ]
 }
