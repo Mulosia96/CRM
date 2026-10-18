@@ -5,7 +5,7 @@
 
 - **Creato:** 2026-10-17
 - **Ultimo aggiornamento:** 2026-10-17 (fine tappa 1)
-- **Fase attuale:** 3 — **Tappa 1 completata** (branch `tappa-1`, 2026-10-17): in attesa della revisione finale del codice e della decisione su unione nel ramo principale e messa online di prova. Prossimo: piano della tappa 2 (siti e fedeltà).
+- **Fase attuale:** 3 — **Tappa 1 completata e revisionata** (branch `tappa-1`, 2026-10-18): revisione indipendente fatta, 1 problema critico e 7 importanti corretti con test. In attesa della decisione su unione nel ramo principale. Prossimo: piano della tappa 2 (siti e fedeltà).
 - **Piani di sviluppo:** [`docs/superpowers/plans/2026-10-17-roadmap.md`](docs/superpowers/plans/2026-10-17-roadmap.md) (un piano per tappa). Piano attivo: [`tappa 1`](docs/superpowers/plans/2026-10-17-tappa-1-fondamenta-contatti.md).
 - **Contesto chiaro:** ~95% (raggiunto)
 - **Documento di design:** [`docs/superpowers/specs/2026-10-17-crm-design.md`](docs/superpowers/specs/2026-10-17-crm-design.md). Dove design e questo file non coincidono, vale il design.
@@ -312,3 +312,8 @@ Fonti: [Supabase – guida prezzi 2026](https://www.jetadmin.io/blog/supabase-pr
 - Tappa 1 completata (17 task): persone e aziende collegate, campi personalizzati, etichette, cronologia e note, ricerca unica (Ctrl+K), filtri e segmenti dinamici/fissi, import CSV/Excel con anteprima e annullamento, export CSV/Excel e zip dell'account, cestino e annullamento di massa, unione doppioni, consensi GDPR, oblio, export della persona, ruoli titolare/collaboratore, pagina iniziale. Test: 97 unitari, 93 di integrazione, 18 end-to-end, tutti verdi; build di produzione riuscita.
 - Correzioni importanti emerse dai test: email incomplete come "mario@" accettate (corretto); regole di sicurezza del database che rallentavano gli elenchi grandi (da ~650 ms a ~55 ms con 25.000 contatti).
 - Preparati `render.yaml` e `docs/messa-online.md` (messa online di prova, fase A, senza dati reali). Niente pubblicato.
+
+### 2026-10-18 — Sessione 2
+- Revisione finale indipendente del branch `tappa-1`: giudizio "pronto con correzioni". Corretti con test: annullamento di un import che cancellava il lavoro fatto dopo (critico); segmenti rotti dopo l'eliminazione di un campo; invito di nuovi collaboratori che non funzionava; annullamento di un'unione dopo lo svuotamento del cestino; import "aggiorna" con righe doppie; oblio che lasciava i doppioni uniti; import che riattivava consensi revocati; collaboratori che potevano eliminare etichette.
+- Test: 97 unitari, 102 di integrazione, 19 end-to-end, tutti verdi; build riuscita. 8 problemi minori rimandati (elenco in `docs/superpowers/plans/2026-10-17-tappa-1-registro-esecuzione.md`).
+- In locale Studio e Analytics di Supabase sono disattivati (bloccavano l'avvio).
