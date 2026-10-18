@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache'
 import type { ActionResult } from '@/lib/action-result'
 import { currentServiceCtx } from '@/lib/service-ctx'
+import { createDeskCustomerFor, deskCustomerFor, type DeskCustomer, type NewDeskCustomer } from './desk'
 import { saveProgramFor } from './program'
 import type { LoyaltyProgram } from './rules'
 import {
@@ -70,6 +71,16 @@ export async function updateReward(id: string, input: { name: string; cost: numb
 
 export async function reorderRewards(ids: string[]): Promise<ActionResult<null>> {
   const r = await reorderRewardsFor(await currentServiceCtx(), ids)
+  refresh()
+  return r
+}
+
+export async function getDeskCustomer(contactId: string): Promise<ActionResult<DeskCustomer>> {
+  return deskCustomerFor(await currentServiceCtx(), contactId)
+}
+
+export async function createDeskCustomer(input: NewDeskCustomer): Promise<ActionResult<{ id: string }>> {
+  const r = await createDeskCustomerFor(await currentServiceCtx(), input)
   refresh()
   return r
 }

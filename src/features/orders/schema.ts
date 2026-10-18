@@ -9,6 +9,8 @@ export const CHANNEL_LABEL: Record<(typeof CHANNELS)[number], string> = {
   altro: 'Altro',
 }
 
+export const ORDER_STATUS_LABEL = { pending: 'Da ritirare', completed: 'Completato', cancelled: 'Annullato' } as const
+
 export const orderLineInput = z.object({
   name: z.string().trim().min(1, 'Ogni riga ha bisogno di un nome').max(200),
   quantity: z.number().int().min(1, 'La quantità deve essere almeno 1').max(999),

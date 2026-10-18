@@ -1,5 +1,5 @@
 import 'server-only'
-import { and, asc, count, desc, eq, gte, lt, sum, type SQL } from 'drizzle-orm'
+import { and, asc, count, desc, eq, gte, lt, sql, sum, type SQL } from 'drizzle-orm'
 import { withUserDb, type Tx } from '@/db/client'
 import { companies, contacts, orderLines, orders, type OrderChannel, type OrderStatus } from '@/db/schema'
 import { recordTimeline } from '@/features/timeline/service'
@@ -22,6 +22,8 @@ export type OrderRow = {
   completedAt: Date | null
   cancelledAt: Date | null
   notes: string | null
+  /** Name of the person (or company) the order belongs to, for lists. */
+  customer: string | null
 }
 
 export type OrderLineRow = { id: string; name: string; quantity: number; unitPriceCents: number; isReward: boolean }
@@ -40,6 +42,7 @@ const columns = {
   completedAt: orders.completedAt,
   cancelledAt: orders.cancelledAt,
   notes: orders.notes,
+  customer: sql<string | null>`coalesce(nullif(trim(concat_ws(' ', ${contacts.firstName}, ${contacts.lastName})), ''), ${contacts.email}, ${contacts.phone}, ${companies.name})`,
 }
 
 /** Validated order, ready to insert: totals computed from the lines when there are lines. */
@@ -182,6 +185,8 @@ export async function listOrders(tx: Tx, accountId: string, opts: OrderListOptio
   const rows = await tx
     .select(columns)
     .from(orders)
+    .leftJoin(contacts, eq(contacts.id, orders.contactId))
+    .leftJoin(companies, eq(companies.id, orders.companyId))
     .where(where)
     .orderBy(desc(orders.orderedAt), asc(orders.id))
     .limit(opts.pageSize)
@@ -198,6 +203,8 @@ export async function getOrder(tx: Tx, accountId: string, id: string): Promise<(
   const [o] = await tx
     .select(columns)
     .from(orders)
+    .leftJoin(contacts, eq(contacts.id, orders.contactId))
+    .leftJoin(companies, eq(companies.id, orders.companyId))
     .where(and(eq(orders.accountId, accountId), eq(orders.id, id)))
   if (!o) return null
   const lines = await tx

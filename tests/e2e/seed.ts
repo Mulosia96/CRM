@@ -56,3 +56,16 @@ export async function addTag(accountId: string, name: string, contactIds: string
   }
   return tag.id
 }
+
+export async function addReward(accountId: string, name: string, cost: number): Promise<string> {
+  const [row] = await db()`insert into public.loyalty_rewards (account_id, name, cost) values (${accountId}, ${name}, ${cost}) returning id`
+  return row.id
+}
+
+export async function addOrder(accountId: string, o: { contactId?: string; totalCents: number; status?: 'pending' | 'completed' }): Promise<string> {
+  const [row] = await db()`
+    insert into public.orders (account_id, contact_id, channel, status, total_cents, paid_cents, ordered_at, completed_at)
+    values (${accountId}, ${o.contactId ?? null}, 'banco', ${o.status ?? 'completed'}, ${o.totalCents}, ${o.totalCents}, now(), now())
+    returning id`
+  return row.id
+}

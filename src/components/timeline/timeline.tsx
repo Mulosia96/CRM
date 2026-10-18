@@ -33,6 +33,16 @@ function describe(e: TimelineEntry): string {
       return `Etichette aggiunte: ${(d.tags as string[] | undefined)?.join(', ') ?? ''}`
     case 'consent_changed':
       return `Consenso ${d.status === 'granted' ? 'dato' : 'revocato'}: ${String(d.purposeLabel ?? d.purpose ?? '')}`
+    case 'order':
+      return `Ordine di ${String(d.total ?? '')}${d.status === 'pending' ? ' (da ritirare)' : ''}${d.source === 'sito' ? ' dal sito' : ''}`
+    case 'points': {
+      const delta = Number(d.delta ?? 0)
+      return `${String(d.label ?? 'Movimento punti')} (${delta > 0 ? '+' : ''}${delta} punti)`
+    }
+    case 'loyalty_joined':
+      return 'Iscritto alla raccolta punti'
+    case 'form':
+      return `Ha compilato il modulo${d.formName ? ` “${String(d.formName)}”` : ''} sul sito`
     default:
       return e.kind
   }

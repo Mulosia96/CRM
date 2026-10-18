@@ -8,6 +8,8 @@ import { MergePicker } from '@/components/contacts/merge-picker'
 import { ConsentsCard } from '@/components/consents-card'
 import { currentConsents } from '@/features/gdpr/consents'
 import { can } from '@/features/members/permissions'
+import { LoyaltyBox } from '@/components/loyalty/loyalty-box'
+import { OrdersBox } from '@/components/orders/orders-box'
 import { RecordLayout } from '@/components/record-layout'
 import { TagPicker } from '@/components/tags/tag-picker'
 import { Timeline } from '@/components/timeline/timeline'
@@ -16,6 +18,9 @@ import { withUserDb } from '@/db/client'
 import { companiesOfContact } from '@/features/companies/service'
 import { getContact } from '@/features/contacts/service'
 import { listCustomFields } from '@/features/custom-fields/service'
+import { movementLabel } from '@/features/loyalty/desk'
+import { cardStatus, ledgerOf } from '@/features/loyalty/service'
+import { listOrders } from '@/features/orders/service'
 import { listTags, tagsOf } from '@/features/tags/service'
 import { listTimeline } from '@/features/timeline/service'
 import { getAppContext } from '@/lib/context'
@@ -38,10 +43,14 @@ export default async function ContactPage({ params }: PageProps<'/contatti/[id]'
       tags: await tagsOf(tx, ctx.account.id, 'contact', id),
       timeline: await listTimeline(tx, ctx.account.id, 'contact', id),
       consents: await currentConsents(tx, ctx.account.id, id),
+      loyalty: ctx.account.modules.loyalty
+        ? { status: await cardStatus(tx, ctx.account.id, id), history: await ledgerOf(tx, ctx.account.id, id, 10) }
+        : null,
+      orders: ctx.account.modules.orders ? await listOrders(tx, ctx.account.id, { contactId: id, page: 1, pageSize: 5 }) : null,
     }
   })
   if (!data) notFound()
-  const { contact, companies, defs, allTags, tags, timeline, consents } = data
+  const { contact, companies, defs, allTags, tags, timeline, consents, loyalty, orders } = data
 
   return (
     <div className="space-y-4 p-4">
@@ -94,6 +103,15 @@ export default async function ContactPage({ params }: PageProps<'/contatti/[id]'
         }
         links={
           <div className="space-y-6">
+            {loyalty && (
+              <LoyaltyBox
+                contactId={contact.id}
+                status={loyalty.status}
+                history={loyalty.history.map(m => ({ id: m.id, delta: m.delta, label: movementLabel(m), createdAt: m.createdAt.toISOString() }))}
+                isOwner={ctx.role === 'owner'}
+              />
+            )}
+            {orders && <OrdersBox orders={orders.rows} total={orders.total} newHref={`/ordini/nuovo?contatto=${contact.id}`} />}
             <TagPicker entityType="contact" entityId={contact.id} all={allTags} current={tags} />
             <CompanyLinks contactId={contact.id} links={companies} />
             <ConsentsCard contactId={contact.id} consents={consents} canErase={can(ctx.role, 'erase_person')} />
