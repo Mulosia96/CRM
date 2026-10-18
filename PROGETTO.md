@@ -5,7 +5,7 @@
 
 - **Creato:** 2026-10-17
 - **Ultimo aggiornamento:** 2026-10-17 (fine tappa 1)
-- **Fase attuale:** 3 — **Tappa 1 completata, revisionata e unita in `main`** (2026-10-18). Prossimo: piano della tappa 2 (siti e fedeltà).
+- **Fase attuale:** 3 — **Tappa 1 completata, revisionata e unita in `main`** (2026-10-18). Piano della tappa 2 (siti e fedeltà) scritto: `docs/superpowers/plans/2026-10-18-tappa-2-siti-fedelta.md`, 14 task, in attesa di revisione.
 - **Codice:** repository privato https://github.com/Mulosia96/crm (ramo `main`). Pull Request della tappa 1: https://github.com/Mulosia96/crm/pull/1
 - **Piani di sviluppo:** [`docs/superpowers/plans/2026-10-17-roadmap.md`](docs/superpowers/plans/2026-10-17-roadmap.md) (un piano per tappa). Piano attivo: [`tappa 1`](docs/superpowers/plans/2026-10-17-tappa-1-fondamenta-contatti.md).
 - **Contesto chiaro:** ~95% (raggiunto)
@@ -319,3 +319,4 @@ Fonti: [Supabase – guida prezzi 2026](https://www.jetadmin.io/blog/supabase-pr
 - Test: 97 unitari, 102 di integrazione, 19 end-to-end, tutti verdi; build riuscita. 8 problemi minori rimandati (elenco in `docs/superpowers/plans/2026-10-17-tappa-1-registro-esecuzione.md`).
 - In locale Studio e Analytics di Supabase sono disattivati (bloccavano l'avvio).
 - Creato il repository privato GitHub `Mulosia96/crm`, aperta la Pull Request #1 e unita `tappa-1` in `main` (test verdi sul risultato dell'unione).
+- Scritto il piano della tappa 2: ruolo database dedicato ai siti e chiavi revocabili, ordini in centesimi, regole fedeltà come Scrok ma configurabili (punti per euro, benvenuto, giorni moltiplicati, premi, compleanno, livelli), cassa da telefono, API v1 per i siti, modulo da incollare, filtri su ordini e fedeltà, Scrok collegato (facoltativo, la demo offline resta uguale), backup settimanale esterno con prova di ripristino. Rimandati: bonus durante gli eventi e collegamento moduli-campagne (tappa 3), scadenza dei punti (manca una regola).
