@@ -9,6 +9,7 @@ const SECTIONS: { href: string; title: string; text: string; module?: 'loyalty' 
   { href: '/impostazioni/campi', title: 'Campi personalizzati', text: 'Aggiungi le informazioni che servono al tuo lavoro.' },
   { href: '/impostazioni/etichette', title: 'Etichette', text: 'Le etichette colorate per classificare clienti e aziende.' },
   { href: '/impostazioni/fedelta', title: 'Fedeltà', text: 'Punti per euro, premi, regalo di compleanno e livelli.', module: 'loyalty' },
+  { href: '/impostazioni/moduli', title: 'Moduli per il sito', text: 'Un modulo di contatto da incollare nel tuo sito: chi lo compila arriva tra i contatti.' },
   { href: '/impostazioni/siti', title: 'Siti collegati', text: 'Le chiavi con cui i tuoi siti mandano clienti, ordini e punti al CRM.' },
   { href: '/impostazioni/registro', title: 'Registro delle attività', text: 'Chi ha esportato, eliminato o cambiato qualcosa di importante.' },
   { href: '/impostazioni/esporta', title: 'Esporta tutti i dati', text: 'Scarica una copia completa dei dati della tua attività.' },

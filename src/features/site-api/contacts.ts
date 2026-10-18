@@ -12,7 +12,7 @@ import { firstIssue, upsertContactBody, type CleanPerson } from './schemas'
 export type Site = { accountId: string; keyId: string }
 
 /** Sites act without a user: no author on what they write, the timeline says "sito". */
-export const siteCtx = (site: Site): TxCtx => ({ accountId: site.accountId, userId: null })
+export const siteCtx = (site: Pick<Site, 'accountId'>): TxCtx => ({ accountId: site.accountId, userId: null })
 
 export const SITE_SOURCE = 'Sito'
 
@@ -46,7 +46,7 @@ export async function findPerson(tx: Tx, accountId: string, q: { email?: string;
  * The person a site talks about: found by email or phone, otherwise created with source "site".
  * When found, only empty fields are filled in: what the business wrote is never overwritten.
  */
-export async function findOrCreatePerson(tx: Tx, site: Site, p: CleanPerson): Promise<{ contactId: string; created: boolean }> {
+export async function findOrCreatePerson(tx: Tx, site: Pick<Site, 'accountId'>, p: CleanPerson, source: 'site' | 'form' = 'site'): Promise<{ contactId: string; created: boolean }> {
   const { firstName, lastName } = names(p)
   const found = await findPerson(tx, site.accountId, p)
   if (found) {
@@ -71,14 +71,14 @@ export async function findOrCreatePerson(tx: Tx, site: Site, p: CleanPerson): Pr
   }
   const [row] = await tx
     .insert(contacts)
-    .values({ accountId: site.accountId, firstName, lastName, email: p.email ?? null, phone: p.phone ?? null, source: 'site', createdBy: null })
+    .values({ accountId: site.accountId, firstName, lastName, email: p.email ?? null, phone: p.phone ?? null, source, createdBy: null })
     .returning({ id: contacts.id })
   await recordTimeline(tx, { accountId: site.accountId, entityType: 'contact', entityId: row.id, kind: 'created', actorUserId: null, data: { source: 'sito' } })
   return { contactId: row.id, created: true }
 }
 
 /** A consent given on the site is recorded once; a revocation already on file is never overwritten (as in the import). */
-export async function grantFromSite(tx: Tx, site: Site, contactId: string, purpose: ConsentPurpose, noticeText?: string) {
+export async function grantFromSite(tx: Tx, site: Pick<Site, 'accountId'>, contactId: string, purpose: ConsentPurpose, noticeText?: string, source = SITE_SOURCE) {
   const [latest] = await tx
     .select({ status: consents.status })
     .from(consents)
@@ -86,7 +86,7 @@ export async function grantFromSite(tx: Tx, site: Site, contactId: string, purpo
     .orderBy(desc(consents.recordedAt))
     .limit(1)
   if (latest) return
-  await recordConsent(tx, siteCtx(site), contactId, purpose, 'granted', SITE_SOURCE, noticeText || DEFAULT_NOTICE[purpose])
+  await recordConsent(tx, siteCtx(site), contactId, purpose, 'granted', source, noticeText || DEFAULT_NOTICE[purpose])
 }
 
 export async function siteUpsertContact(site: Site, body: unknown): Promise<ActionResult<{ contactId: string; created: boolean }>> {

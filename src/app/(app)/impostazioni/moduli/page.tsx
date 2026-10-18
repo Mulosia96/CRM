@@ -1,0 +1,58 @@
+import { headers } from 'next/headers'
+import { withUserDb } from '@/db/client'
+import { can } from '@/features/members/permissions'
+import { listForms } from '@/features/sites/forms'
+import { listTags } from '@/features/tags/service'
+import { getAppContext } from '@/lib/context'
+import { EMPTY_FORM, FormEditor, Snippet } from './form-editor'
+
+export const metadata = { title: 'Moduli per il sito' }
+
+async function crmOrigin(): Promise<string> {
+  if (process.env.NEXT_PUBLIC_SITE_URL) return process.env.NEXT_PUBLIC_SITE_URL.replace(/\/$/, '')
+  const h = await headers()
+  return `${h.get('x-forwarded-proto') ?? 'http'}://${h.get('host')}`
+}
+
+export default async function FormsPage() {
+  const ctx = await getAppContext()
+  const { forms, tags } = await withUserDb(ctx.userId, async tx => ({ forms: await listForms(tx, ctx.account.id), tags: await listTags(tx, ctx.account.id) }))
+  const canManage = can(ctx.role, 'manage_settings')
+  const origin = await crmOrigin()
+  const tagOptions = tags.map(t => ({ id: t.id, name: t.name }))
+
+  return (
+    <div className="mx-auto max-w-3xl space-y-8 p-4">
+      <div>
+        <h1 className="text-2xl font-semibold">Moduli per il sito</h1>
+        <p className="text-muted-foreground">
+          Un modulo di contatto da incollare in qualsiasi sito: chi lo compila arriva tra i contatti, con l’etichetta che scegli e il consenso registrato.
+        </p>
+      </div>
+
+      {forms.map(f => (
+        <section key={f.id} className="space-y-4 rounded-lg border p-4">
+          <h2 className="text-lg font-semibold">
+            {f.name}
+            {!f.active && <span className="ml-2 text-sm font-normal text-muted-foreground">(disattivato)</span>}
+          </h2>
+          <Snippet code={`<div data-crm-form="${f.id}"></div><script src="${origin}/f/${f.id}" async></script>`} />
+          <details>
+            <summary className="cursor-pointer text-sm font-medium">{canManage ? 'Modifica' : 'Impostazioni del modulo'}</summary>
+            <div className="pt-4">
+              <FormEditor initial={{ ...f, consentText: f.consentText ?? '', tagId: f.tagId ?? '' }} tags={tagOptions} canManage={canManage} />
+            </div>
+          </details>
+        </section>
+      ))}
+
+      {canManage && (
+        <section className="space-y-4 rounded-lg border p-4">
+          <h2 className="text-lg font-semibold">Nuovo modulo</h2>
+          <FormEditor initial={EMPTY_FORM} tags={tagOptions} canManage />
+        </section>
+      )}
+      {!canManage && forms.length === 0 && <p className="text-sm text-muted-foreground">Nessun modulo: solo il titolare può crearne uno.</p>}
+    </div>
+  )
+}

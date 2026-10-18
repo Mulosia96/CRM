@@ -7,16 +7,16 @@ import type { Site } from './contacts'
 const MAX_BODY_BYTES = 100 * 1024
 const PER_MINUTE = 120
 
-type ApiCode = ActionErrorCode | 'unauthorized' | 'rate_limited'
+export type ApiCode = ActionErrorCode | 'unauthorized' | 'rate_limited'
 
-const STATUS: Record<ApiCode, number> = { unauthorized: 401, forbidden: 403, not_found: 404, invalid: 400, conflict: 409, rate_limited: 429 }
+export const STATUS: Record<ApiCode, number> = { unauthorized: 401, forbidden: 403, not_found: 404, invalid: 400, conflict: 409, rate_limited: 429 }
 
-function error(message: string, code: ApiCode, status = STATUS[code]): Response {
-  return Response.json({ error: message, code }, { status })
+export function error(message: string, code: ApiCode, status = STATUS[code], headers?: HeadersInit): Response {
+  return Response.json({ error: message, code }, { status, headers })
 }
 
 /** JSON body, at most 100 KB. Undefined for requests without a body (GET). */
-async function readBody(request: Request): Promise<{ body: unknown } | Response> {
+export async function readBody(request: Request): Promise<{ body: unknown } | Response> {
   if (request.method === 'GET' || request.method === 'HEAD') return { body: undefined }
   const declared = Number(request.headers.get('content-length') ?? 0)
   if (declared > MAX_BODY_BYTES) return error('La richiesta è troppo grande (massimo 100 KB)', 'invalid', 413)
