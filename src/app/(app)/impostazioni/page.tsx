@@ -7,6 +7,7 @@ const SECTIONS = [
   { href: '/impostazioni/utenti', title: 'Utenti', text: 'Invita collaboratori e scegli il loro ruolo.' },
   { href: '/impostazioni/campi', title: 'Campi personalizzati', text: 'Aggiungi le informazioni che servono al tuo lavoro.' },
   { href: '/impostazioni/etichette', title: 'Etichette', text: 'Le etichette colorate per classificare clienti e aziende.' },
+  { href: '/impostazioni/siti', title: 'Siti collegati', text: 'Le chiavi con cui i tuoi siti mandano clienti, ordini e punti al CRM.' },
   { href: '/impostazioni/registro', title: 'Registro delle attività', text: 'Chi ha esportato, eliminato o cambiato qualcosa di importante.' },
   { href: '/impostazioni/esporta', title: 'Esporta tutti i dati', text: 'Scarica una copia completa dei dati della tua attività.' },
 ]

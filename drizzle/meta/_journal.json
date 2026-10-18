@@ -113,6 +113,27 @@
       "when": 1792255962253,
       "tag": "0015_consents_columns",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1792317879331,
+      "tag": "0016_site_role",
+      "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1792317912764,
+      "tag": "0017_site_keys",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1792317921970,
+      "tag": "0018_site_grants_contacts",
+      "breakpoints": true
     }
   ]
 }

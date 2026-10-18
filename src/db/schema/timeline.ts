@@ -40,6 +40,8 @@ export type AuditAction =
   | 'modules_changed'
   | 'custom_field_deleted'
   | 'account_export'
+  | 'site_key_created'
+  | 'site_key_revoked'
 
 /** Sensitive operations. Owners read it; members can only append; nobody edits or deletes. */
 export const auditLog = pgTable(

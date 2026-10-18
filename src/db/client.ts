@@ -21,3 +21,16 @@ export async function withUserDb<T>(userId: string, fn: (tx: Tx) => Promise<T>):
     return fn(tx)
   })
 }
+
+/**
+ * Runs `fn` in a transaction for a request of a connected site, with the `crm_site` role:
+ * RLS allows only the rows of `accountId` (the account of the verified site key), and the
+ * role has privileges only on the tables the site API needs.
+ */
+export async function withSiteDb<T>(accountId: string, fn: (tx: Tx) => Promise<T>): Promise<T> {
+  return db.transaction(async tx => {
+    await tx.execute(sql`set local role crm_site`)
+    await tx.execute(sql`select set_config('app.site_account', ${accountId}, true)`)
+    return fn(tx)
+  })
+}

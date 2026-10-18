@@ -1,6 +1,9 @@
 import { sql, type SQL } from 'drizzle-orm'
-import { pgPolicy, type AnyPgColumn } from 'drizzle-orm/pg-core'
+import { pgPolicy, pgRole, type AnyPgColumn } from 'drizzle-orm/pg-core'
 import { authenticatedRole } from 'drizzle-orm/supabase'
+
+/** Role used by requests of connected sites (created in migration 0016_site_role). */
+export const siteRole = pgRole('crm_site').existing()
 
 /**
  * "This row belongs to one of my accounts". The subquery runs once per query;
@@ -18,4 +21,19 @@ export function memberPolicies(table: string, accountId: AnyPgColumn) {
     pgPolicy(`${table}_update`, { for: 'update', to: authenticatedRole, using: member, withCheck: member }),
     pgPolicy(`${table}_delete`, { for: 'delete', to: authenticatedRole, using: member }),
   ]
+}
+
+/**
+ * RLS for requests of connected sites: only rows of the account of the site key.
+ * Table privileges for crm_site are granted separately, in SQL migrations.
+ */
+export function sitePolicies(table: string, accountId: AnyPgColumn, ops: ('select' | 'insert' | 'update')[]) {
+  const own = sql`${accountId} = (select public.site_account_id())`
+  return ops.map(op =>
+    op === 'insert'
+      ? pgPolicy(`${table}_site_insert`, { for: 'insert', to: siteRole, withCheck: own })
+      : op === 'update'
+        ? pgPolicy(`${table}_site_update`, { for: 'update', to: siteRole, using: own, withCheck: own })
+        : pgPolicy(`${table}_site_select`, { for: 'select', to: siteRole, using: own }),
+  )
 }

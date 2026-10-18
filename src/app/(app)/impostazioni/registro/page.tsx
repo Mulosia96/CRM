@@ -22,6 +22,8 @@ const ACTION_LABEL: Record<AuditAction, string> = {
   modules_changed: 'Parti del CRM cambiate',
   custom_field_deleted: 'Campo personalizzato eliminato',
   account_export: 'Esportazione completa dei dati',
+  site_key_created: 'Nuova chiave per un sito',
+  site_key_revoked: 'Chiave di un sito revocata',
 }
 
 export default async function AuditPage({ searchParams }: PageProps<'/impostazioni/registro'>) {
