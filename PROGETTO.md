@@ -5,7 +5,7 @@
 
 - **Creato:** 2026-10-17
 - **Ultimo aggiornamento:** 2026-10-19 (fine sviluppo tappa 2)
-- **Fase attuale:** 3 — Tappa 1 unita in `main` (2026-10-18). **Tappa 2 (siti e fedeltà) sviluppata e revisionata** sul ramo `tappa-2` (2026-10-19): 14 task, revisione finale indipendente con correzioni fatte; in attesa della scelta di Simone sull'unione in `main`. Prossimo passo: piano della tappa 3 (email, campagne ed eventi).
+- **Fase attuale:** 3 — Tappa 1 unita in `main` (2026-10-18). **Tappa 2 (siti e fedeltà) completata, revisionata e unita in `main` in locale** (2026-10-19; test verdi sul risultato). `main` locale non è ancora su GitHub (19 commit avanti). Prossimo passo: piano della tappa 3 (email, campagne ed eventi).
 - **Codice:** repository privato https://github.com/Mulosia96/crm (ramo `main`). Pull Request della tappa 1: https://github.com/Mulosia96/crm/pull/1
 - **Piani di sviluppo:** [`docs/superpowers/plans/2026-10-17-roadmap.md`](docs/superpowers/plans/2026-10-17-roadmap.md) (un piano per tappa). Piano attivo: [`tappa 2`](docs/superpowers/plans/2026-10-18-tappa-2-siti-fedelta.md).
 - **Contesto chiaro:** ~95% (raggiunto)
@@ -330,4 +330,5 @@ Fonti: [Supabase – guida prezzi 2026](https://www.jetadmin.io/blog/supabase-pr
 - Test: 145 unitari, 191 di integrazione, 57 end-to-end (desktop e telefono), build riuscita. Decisioni prese durante l'esecuzione in `docs/superpowers/plans/2026-10-18-tappa-2-registro-esecuzione.md`.
 - Revisione finale indipendente: "pronta con correzioni", nessun problema critico. Corretti con test: chiavi dei siti, premi, regole fedeltà e moduli ora scrivibili **solo dal titolare anche nel database**; il messaggio scritto nel modulo del sito ora si vede nella cronologia; limite anti-spam del modulo non più aggirabile; lo stato dei punti dato ai siti non comprende più data del compleanno, spesa e numero di ordini; backup con i **permessi** e prova di ripristino che li controlla (guida al ripristino riscritta); corpo delle richieste letto a pezzi. 10 problemi minori rimandati (elenco nel registro di esecuzione). Nella guida di messa online: **spegnere la Data API di Supabase** (il CRM non la usa).
 - Test dopo le correzioni: 148 unitari, 196 di integrazione, 57 end-to-end, build riuscita.
+- Unita `tappa-2` in `main` in locale (scelta di Simone), con le stesse suite verdi sul risultato; ramo `tappa-2` eliminato. Non fatto il push su GitHub.
 - **Prima del primo cliente reale** (fase B, `docs/messa-online.md`): Supabase Pro, archivio dei backup, segreti su GitHub e **una prova di ripristino riuscita**.
