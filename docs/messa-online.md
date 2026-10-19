@@ -34,7 +34,8 @@ Servono tre account intestati a te: **GitHub** (per il codice), **Supabase** (da
 6. In *Authentication → Emails → Invite user* sostituisci il link del modello con:
    `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=invite&next=/password/nuova`
    (è il modello di `supabase/templates/invite.html`: senza questo, chi viene invitato non riesce a entrare).
-7. Per il resto vanno bene le email di Supabase (hanno un limite di poche email all'ora). Un servizio di invio vero arriva con la tappa 3.
+7. **Spegni la Data API**: *Project Settings → Data API* → disattiva *Enable Data API* (oppure togli `public` dagli *Exposed schemas*). Il CRM usa Supabase solo per i login e parla con il database direttamente: la Data API non serve, e lasciarla accesa permetterebbe a un utente esperto di scrivere nelle tabelle saltando i controlli dell'app (per esempio aggiungere punti).
+8. Per il resto vanno bene le email di Supabase (hanno un limite di poche email all'ora). Un servizio di invio vero arriva con la tappa 3.
 
 ## 3. Il server su Render (Francoforte)
 
@@ -46,6 +47,16 @@ Servono tre account intestati a te: **GitHub** (per il codice), **Supabase** (da
 ## 4. Prova
 
 Apri l'indirizzo, crea un account con una tua email, rispondi alle tre domande e prova import, filtri, segmenti ed export con dati inventati.
+
+## Fase B: prima del primo cliente reale
+
+Il giorno in cui entrano i dati di un'attività vera (anche in prova gratuita), **prima** di importarli:
+
+1. **Supabase Pro** (circa 25 $/mese): backup giornalieri tenuti 7 giorni. *Organization → Billing*.
+2. **Render a pagamento** (piano Starter): il server non si addormenta più.
+3. **Copia settimanale esterna**: archivio in UE e segreti su GitHub come in `docs/backup.md`, poi un primo backup a mano (*Actions → Backup settimanale → Run workflow*).
+4. **Prova di ripristino** una volta, come in `docs/backup.md`: solo quando stampa "Ripristino riuscito" si possono inserire dati veri. Annota la data in `PROGETTO.md`.
+5. Se l'attività ha un sito collegato: `NEXT_PUBLIC_SITE_URL` deve essere l'indirizzo vero del CRM (serve per i moduli da incollare), e la chiave del sito va **solo** nel server del sito.
 
 ## Cosa NON fare in fase A
 

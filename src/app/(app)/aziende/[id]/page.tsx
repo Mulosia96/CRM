@@ -9,6 +9,8 @@ import { Badge } from '@/components/ui/badge'
 import { withUserDb } from '@/db/client'
 import { getCompany, peopleOfCompany } from '@/features/companies/service'
 import { listCustomFields } from '@/features/custom-fields/service'
+import { listOrders } from '@/features/orders/service'
+import { OrdersBox } from '@/components/orders/orders-box'
 import { listTags, tagsOf } from '@/features/tags/service'
 import { listTimeline } from '@/features/timeline/service'
 import { getAppContext } from '@/lib/context'
@@ -30,10 +32,11 @@ export default async function CompanyPage({ params }: PageProps<'/aziende/[id]'>
       allTags: await listTags(tx, ctx.account.id),
       tags: await tagsOf(tx, ctx.account.id, 'company', id),
       timeline: await listTimeline(tx, ctx.account.id, 'company', id),
+      orders: ctx.account.modules.orders ? await listOrders(tx, ctx.account.id, { companyId: id, page: 1, pageSize: 5 }) : null,
     }
   })
   if (!data) notFound()
-  const { company, people, defs, allTags, tags, timeline } = data
+  const { company, people, defs, allTags, tags, timeline, orders } = data
 
   return (
     <div className="space-y-4 p-4">
@@ -80,6 +83,7 @@ export default async function CompanyPage({ params }: PageProps<'/aziende/[id]'>
         }
         links={
           <div className="space-y-6">
+            {orders && <OrdersBox orders={orders.rows} total={orders.total} />}
             <TagPicker entityType="company" entityId={company.id} all={allTags} current={tags} />
             <section className="space-y-3">
               <h2 className="font-medium">Persone</h2>

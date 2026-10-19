@@ -33,6 +33,16 @@ function describe(e: TimelineEntry): string {
       return `Etichette aggiunte: ${(d.tags as string[] | undefined)?.join(', ') ?? ''}`
     case 'consent_changed':
       return `Consenso ${d.status === 'granted' ? 'dato' : 'revocato'}: ${String(d.purposeLabel ?? d.purpose ?? '')}`
+    case 'order':
+      return `Ordine di ${String(d.total ?? '')}${d.status === 'pending' ? ' (da ritirare)' : ''}${d.source === 'sito' ? ' dal sito' : ''}`
+    case 'points': {
+      const delta = Number(d.delta ?? 0)
+      return `${String(d.label ?? 'Movimento punti')} (${delta > 0 ? '+' : ''}${delta} punti)`
+    }
+    case 'loyalty_joined':
+      return 'Iscritto alla raccolta punti'
+    case 'form':
+      return `Ha compilato il modulo${d.formName ? ` “${String(d.formName)}”` : ''} sul sito`
     default:
       return e.kind
   }
@@ -131,7 +141,12 @@ export function Timeline({ entityType, entityId, initial, initialCursor, current
                   </div>
                 )
               ) : (
-                <p className="text-sm">{describe(e)}</p>
+                <>
+                  <p className="text-sm">{describe(e)}</p>
+                  {e.kind === 'form' && typeof e.data.message === 'string' && e.data.message && (
+                    <p className="mt-1 rounded-md bg-muted p-2 text-sm whitespace-pre-wrap">{e.data.message}</p>
+                  )}
+                </>
               )}
             </li>
           )

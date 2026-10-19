@@ -1,6 +1,6 @@
 import { sql } from 'drizzle-orm'
 import { check, index, integer, pgTable, primaryKey, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core'
-import { memberPolicies } from './_policies'
+import { memberPolicies, sitePolicies } from './_policies'
 import { accounts } from './accounts'
 
 export type CustomObjectType = 'contact' | 'company' | 'deal'
@@ -53,5 +53,6 @@ export const entityTags = pgTable(
     check('entity_tags_entity_type_check', sql`${t.entityType} in ('contact','company')`),
     index('entity_tags_entity_idx').on(t.accountId, t.entityType, t.entityId),
     ...memberPolicies('entity_tags', t.accountId),
+    ...sitePolicies('entity_tags', t.accountId, ['select', 'insert']),
   ],
 ).enableRLS()

@@ -1,7 +1,7 @@
 import { sql, type SQL } from 'drizzle-orm'
 import { boolean, check, date, index, jsonb, pgTable, primaryKey, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core'
 import { authUsers } from 'drizzle-orm/supabase'
-import { memberPolicies } from './_policies'
+import { memberPolicies, sitePolicies } from './_policies'
 import { accounts } from './accounts'
 
 export type Address = { street?: string; city?: string; zip?: string; province?: string; country?: string }
@@ -45,6 +45,7 @@ export const contacts = pgTable(
     index('contacts_account_city_idx').on(t.accountId, sql`lower((${t.address} ->> 'city'))`),
     index('contacts_search_trgm_idx').using('gin', sql`${t.searchText} gin_trgm_ops`),
     ...memberPolicies('contacts', t.accountId),
+    ...sitePolicies('contacts', t.accountId, ['select', 'insert', 'update']),
   ],
 ).enableRLS()
 

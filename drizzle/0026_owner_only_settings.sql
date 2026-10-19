@@ -1,0 +1,12 @@
+ALTER POLICY "forms_insert" ON "forms" TO authenticated WITH CHECK ("forms"."account_id" in (select public.owner_account_ids()));--> statement-breakpoint
+ALTER POLICY "forms_update" ON "forms" TO authenticated USING ("forms"."account_id" in (select public.owner_account_ids())) WITH CHECK ("forms"."account_id" in (select public.owner_account_ids()));--> statement-breakpoint
+ALTER POLICY "forms_delete" ON "forms" TO authenticated USING ("forms"."account_id" in (select public.owner_account_ids()));--> statement-breakpoint
+ALTER POLICY "site_keys_insert" ON "site_keys" TO authenticated WITH CHECK ("site_keys"."account_id" in (select public.owner_account_ids()));--> statement-breakpoint
+ALTER POLICY "site_keys_update" ON "site_keys" TO authenticated USING ("site_keys"."account_id" in (select public.owner_account_ids())) WITH CHECK ("site_keys"."account_id" in (select public.owner_account_ids()));--> statement-breakpoint
+ALTER POLICY "site_keys_delete" ON "site_keys" TO authenticated USING ("site_keys"."account_id" in (select public.owner_account_ids()));--> statement-breakpoint
+ALTER POLICY "loyalty_programs_insert" ON "loyalty_programs" TO authenticated WITH CHECK ("loyalty_programs"."account_id" in (select public.owner_account_ids()));--> statement-breakpoint
+ALTER POLICY "loyalty_programs_update" ON "loyalty_programs" TO authenticated USING ("loyalty_programs"."account_id" in (select public.owner_account_ids())) WITH CHECK ("loyalty_programs"."account_id" in (select public.owner_account_ids()));--> statement-breakpoint
+ALTER POLICY "loyalty_programs_delete" ON "loyalty_programs" TO authenticated USING ("loyalty_programs"."account_id" in (select public.owner_account_ids()));--> statement-breakpoint
+ALTER POLICY "loyalty_rewards_insert" ON "loyalty_rewards" TO authenticated WITH CHECK ("loyalty_rewards"."account_id" in (select public.owner_account_ids()));--> statement-breakpoint
+ALTER POLICY "loyalty_rewards_update" ON "loyalty_rewards" TO authenticated USING ("loyalty_rewards"."account_id" in (select public.owner_account_ids())) WITH CHECK ("loyalty_rewards"."account_id" in (select public.owner_account_ids()));--> statement-breakpoint
+ALTER POLICY "loyalty_rewards_delete" ON "loyalty_rewards" TO authenticated USING ("loyalty_rewards"."account_id" in (select public.owner_account_ids()));

@@ -1,6 +1,6 @@
 // Test data for browser tests. Self-contained on purpose: Playwright does not
 // resolve the app's '@/...' alias nor the 'server-only' guard.
-import { randomUUID } from 'node:crypto'
+import { createHash, randomBytes, randomUUID } from 'node:crypto'
 import { createClient } from '@supabase/supabase-js'
 import postgres from 'postgres'
 import { config as loadEnv } from 'dotenv'
@@ -55,4 +55,49 @@ export async function addTag(accountId: string, name: string, contactIds: string
     await db()`insert into public.entity_tags (account_id, tag_id, entity_type, entity_id) values (${accountId}, ${tag.id}, 'contact', ${id})`
   }
   return tag.id
+}
+
+export async function addReward(accountId: string, name: string, cost: number): Promise<string> {
+  const [row] = await db()`insert into public.loyalty_rewards (account_id, name, cost) values (${accountId}, ${name}, ${cost}) returning id`
+  return row.id
+}
+
+export async function addOrder(accountId: string, o: { contactId?: string; totalCents: number; status?: 'pending' | 'completed' }): Promise<string> {
+  const [row] = await db()`
+    insert into public.orders (account_id, contact_id, channel, status, total_cents, paid_cents, ordered_at, completed_at)
+    values (${accountId}, ${o.contactId ?? null}, 'banco', ${o.status ?? 'completed'}, ${o.totalCents}, ${o.totalCents}, now(), now())
+    returning id`
+  return row.id
+}
+
+/** A site key for the account (same format as the app's): returns the full key. */
+export async function addSiteKey(accountId: string, opts: { revoked?: boolean } = {}): Promise<string> {
+  const key = 'crm_site_' + randomBytes(32).toString('base64url')
+  const hash = createHash('sha256').update(key).digest('hex')
+  await db()`
+    insert into public.site_keys (account_id, name, prefix, key_hash, revoked_at)
+    values (${accountId}, 'Sito di prova', ${key.slice(0, 12)}, ${hash}, ${opts.revoked ? new Date() : null})`
+  return key
+}
+
+export async function enrollContact(accountId: string, contactId: string): Promise<void> {
+  await db()`insert into public.loyalty_cards (contact_id, account_id, enrolled_via) values (${contactId}, ${accountId}, 'cassa')`
+}
+
+export async function setModules(accountId: string, modules: Partial<Record<'loyalty' | 'orders' | 'sales' | 'campaigns' | 'events', boolean>>) {
+  await db()`update public.accounts set modules = modules || ${db().json(modules)} where id = ${accountId}`
+}
+
+/** Loyalty rules (merged over the defaults by the app). */
+export async function setProgram(accountId: string, settings: Record<string, unknown>) {
+  await db()`
+    insert into public.loyalty_programs (account_id, settings) values (${accountId}, ${db().json(settings as never)})
+    on conflict (account_id) do update set settings = excluded.settings`
+}
+
+export async function setCardBirthday(contactId: string, b: { day: number; month: number; setDaysAgo: number }) {
+  await db()`
+    update public.loyalty_cards set birthday_day = ${b.day}, birthday_month = ${b.month},
+      birthday_set_at = now() - make_interval(days => ${b.setDaysAgo})
+    where contact_id = ${contactId}`
 }

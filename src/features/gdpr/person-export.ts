@@ -1,12 +1,13 @@
 import 'server-only'
-import { and, asc, eq } from 'drizzle-orm'
+import { and, asc, eq, inArray } from 'drizzle-orm'
 import { withUserDb } from '@/db/client'
-import { consents, timelineEvents } from '@/db/schema'
+import { consents, loyaltyCards, loyaltyLedger, orderLines, orders, timelineEvents } from '@/db/schema'
 import { recordAudit } from '@/features/audit/record'
 import { companiesOfContact } from '@/features/companies/service'
 import { getContact } from '@/features/contacts/service'
 import { tagsOf } from '@/features/tags/service'
 import { fail, ok, type ActionResult } from '@/lib/action-result'
+import { formatEuro } from '@/lib/money'
 import type { ServiceCtx } from '@/lib/service-ctx'
 
 /** Right of access (design §5.17): everything the CRM knows about one person, as JSON. */
@@ -28,6 +29,27 @@ export async function exportPersonFor(ctx: ServiceCtx, contactId: string): Promi
         .where(and(eq(consents.accountId, ctx.accountId), eq(consents.contactId, contactId)))
         .orderBy(asc(consents.recordedAt)),
     ])
+    const orderRows = await tx
+      .select()
+      .from(orders)
+      .where(and(eq(orders.accountId, ctx.accountId), eq(orders.contactId, contactId)))
+      .orderBy(asc(orders.orderedAt))
+    const lineRows = orderRows.length
+      ? await tx
+          .select()
+          .from(orderLines)
+          .where(inArray(orderLines.orderId, orderRows.map(o => o.id)))
+          .orderBy(asc(orderLines.position))
+      : []
+    const [card] = await tx
+      .select()
+      .from(loyaltyCards)
+      .where(and(eq(loyaltyCards.accountId, ctx.accountId), eq(loyaltyCards.contactId, contactId)))
+    const movements = await tx
+      .select()
+      .from(loyaltyLedger)
+      .where(and(eq(loyaltyLedger.accountId, ctx.accountId), eq(loyaltyLedger.contactId, contactId)))
+      .orderBy(asc(loyaltyLedger.createdAt))
     const data = {
       esportatoIl: new Date().toISOString(),
       persona: {
@@ -46,6 +68,24 @@ export async function exportPersonFor(ctx: ServiceCtx, contactId: string): Promi
       aziende: companyRows.map(l => ({ nome: l.name, ruolo: l.role, principale: l.isPrimary })),
       cronologia: events.map(e => ({ tipo: e.kind, quando: e.occurredAt.toISOString(), dettagli: e.data })),
       consensi: consentRows.map(r => ({ scopo: r.purpose, stato: r.status, origine: r.source, informativa: r.noticeText, quando: r.recordedAt.toISOString() })),
+      ordini: orderRows.map(o => ({
+        quando: o.orderedAt.toISOString(),
+        canale: o.channel,
+        stato: o.status,
+        totale: formatEuro(o.totalCents),
+        pagato: formatEuro(o.paidCents),
+        note: o.notes,
+        righe: lineRows
+          .filter(l => l.orderId === o.id)
+          .map(l => ({ prodotto: l.name, quantita: l.quantity, prezzo: formatEuro(l.unitPriceCents), omaggio: l.isReward })),
+      })),
+      punti: {
+        iscritto: !!card,
+        iscrittoIl: card?.enrolledAt.toISOString() ?? null,
+        compleanno: card?.birthdayMonth ? { giorno: card.birthdayDay, mese: card.birthdayMonth } : null,
+        saldo: movements.reduce((s, m) => s + m.delta, 0),
+        movimenti: movements.map(m => ({ quando: m.createdAt.toISOString(), punti: m.delta, tipo: m.kind, nota: m.note })),
+      },
     }
     await recordAudit(tx, { accountId: ctx.accountId, actorUserId: ctx.userId, action: 'export_person', entityType: 'contact', entityId: contactId })
     const slug = [c.firstName, c.lastName].filter(Boolean).join('-').toLowerCase().replace(/[^a-z0-9-]+/g, '') || 'contatto'

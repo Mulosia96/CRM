@@ -30,6 +30,6 @@ describe('navItems', () => {
   test('navItems always has home, contacts, companies, segments', () =>
     expect(navItems(allOff).map(i => i.key)).toEqual(['home', 'contacts', 'companies', 'segments']))
 
-  test('navItems hides modules not yet built even if enabled', () =>
-    expect(navItems(allOn).map(i => i.key)).toEqual(['home', 'contacts', 'companies', 'segments']))
+  test('navItems shows built modules when enabled, hides the ones not yet built', () =>
+    expect(navItems(allOn).map(i => i.key)).toEqual(['home', 'contacts', 'companies', 'orders', 'loyalty', 'segments']))
 })

@@ -228,7 +228,7 @@ function ConditionEditor({
           <option value="">Scegli…</option>
           {(spec.options ?? []).map(o => (
             <option key={o} value={o}>
-              {o}
+              {spec.optionLabels?.[o] ?? o}
             </option>
           ))}
         </select>

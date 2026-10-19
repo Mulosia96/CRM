@@ -4,7 +4,7 @@ import { withUserDb, type Tx } from '@/db/client'
 import { consents, contacts, type ConsentPurpose, type ConsentStatus } from '@/db/schema'
 import { recordTimeline } from '@/features/timeline/service'
 import { fail, ok, type ActionResult } from '@/lib/action-result'
-import type { ServiceCtx } from '@/lib/service-ctx'
+import type { ServiceCtx, TxCtx } from '@/lib/service-ctx'
 
 export type { ConsentPurpose, ConsentStatus }
 
@@ -26,7 +26,7 @@ export type ConsentState = { status: ConsentStatus | 'unknown'; recordedAt: stri
 /** Adds a consent row inside an existing transaction (also records it in the timeline). */
 export async function recordConsent(
   tx: Tx,
-  ctx: ServiceCtx,
+  ctx: TxCtx,
   contactId: string,
   purpose: ConsentPurpose,
   status: ConsentStatus,

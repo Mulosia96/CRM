@@ -2,17 +2,7 @@ import 'server-only'
 import { and, asc, eq, isNull, type SQL } from 'drizzle-orm'
 import JSZip from 'jszip'
 import { withUserDb, type Tx } from '@/db/client'
-import {
-  companies,
-  consents,
-  contactCompanies,
-  contacts,
-  customFieldDefs,
-  entityTags,
-  segments,
-  tags,
-  timelineEvents,
-} from '@/db/schema'
+import { companies, consents, contactCompanies, contacts, customFieldDefs, entityTags, loyaltyCards, loyaltyLedger, loyaltyRewards, orderLines, orders, segments, tags, timelineEvents } from '@/db/schema'
 import { recordAudit } from '@/features/audit/record'
 import { listCustomFields } from '@/features/custom-fields/service'
 import { requirePermission } from '@/features/members/permissions'
@@ -160,9 +150,19 @@ Ogni file .csv si apre con Excel (separatore ";", codifica UTF-8).
 - cronologia.csv: note ed eventi registrati sulle schede
 - segmenti.csv: i segmenti con la loro definizione
 - consensi.csv: lo storico dei consensi privacy (dato o revocato, quando, come, con quale testo)
+- ordini.csv: gli ordini (importi in euro)
+- righe-ordini.csv: i prodotti di ogni ordine
+- punti.csv: tutti i movimenti della raccolta punti (il saldo di una persona è la somma)
+- tessere.csv: chi è iscritto alla raccolta punti, da quando, e il compleanno
+- premi.csv: i premi della raccolta punti
 
 I valori dei campi personalizzati sono nella colonna "Campi personalizzati" in formato JSON.
 `
+
+/** Cents as a plain amount for spreadsheets: 1250 → "12,50". */
+function euros(cents: number): string {
+  return (cents / 100).toFixed(2).replace('.', ',')
+}
 
 function iso(d: unknown): string {
   return d instanceof Date ? d.toISOString() : d ? String(d) : ''
@@ -241,6 +241,51 @@ export async function buildAccountExportFor(ctx: ServiceCtx): Promise<ActionResu
       'consensi.csv',
       toCsv(['ID persona', 'Scopo', 'Stato', 'Come', 'Testo dell’informativa', 'Quando'], consentRows.map(c => [c.contactId, c.purpose, c.status, c.source, c.noticeText, iso(c.recordedAt)])),
     )
+    const orderRows = await tx.select().from(orders).where(eq(orders.accountId, a)).orderBy(asc(orders.orderedAt))
+    zip.file(
+      'ordini.csv',
+      toCsv(
+        ['ID', 'ID persona', 'ID azienda', 'Numero nel sito', 'Canale', 'Stato', 'Totale', 'Pagato', 'Punti previsti', 'Ordinato il', 'Completato il', 'Annullato il', 'Note'],
+        orderRows.map(o => [
+          o.id,
+          o.contactId ?? '',
+          o.companyId ?? '',
+          o.externalId ?? '',
+          o.channel,
+          o.status,
+          euros(o.totalCents),
+          euros(o.paidCents),
+          String(o.pointsExpected),
+          iso(o.orderedAt),
+          iso(o.completedAt),
+          iso(o.cancelledAt),
+          o.notes ?? '',
+        ]),
+      ),
+    )
+    const lineRows = await tx.select().from(orderLines).where(eq(orderLines.accountId, a)).orderBy(asc(orderLines.orderId), asc(orderLines.position))
+    zip.file(
+      'righe-ordini.csv',
+      toCsv(['ID ordine', 'Prodotto', 'Quantità', 'Prezzo unitario', 'Omaggio'], lineRows.map(l => [l.orderId, l.name, String(l.quantity), euros(l.unitPriceCents), l.isReward ? 'sì' : 'no'])),
+    )
+    const ledgerRows = await tx.select().from(loyaltyLedger).where(eq(loyaltyLedger.accountId, a)).orderBy(asc(loyaltyLedger.createdAt))
+    zip.file(
+      'punti.csv',
+      toCsv(
+        ['ID persona', 'Punti', 'Tipo', 'Nota', 'ID ordine', 'ID premio', 'Quando'],
+        ledgerRows.map(m => [m.contactId, String(m.delta), m.kind, m.note ?? '', m.orderId ?? '', m.rewardId ?? '', iso(m.createdAt)]),
+      ),
+    )
+    const cards = await tx.select().from(loyaltyCards).where(eq(loyaltyCards.accountId, a))
+    zip.file(
+      'tessere.csv',
+      toCsv(
+        ['ID persona', 'Iscritto il', 'Iscritto da', 'Giorno del compleanno', 'Mese del compleanno', 'Regalo usato nell’anno'],
+        cards.map(c => [c.contactId, iso(c.enrolledAt), c.enrolledVia, c.birthdayDay ? String(c.birthdayDay) : '', c.birthdayMonth ? String(c.birthdayMonth) : '', c.birthdayUsedYear ? String(c.birthdayUsedYear) : '']),
+      ),
+    )
+    const rewards = await tx.select().from(loyaltyRewards).where(eq(loyaltyRewards.accountId, a)).orderBy(asc(loyaltyRewards.position))
+    zip.file('premi.csv', toCsv(['ID', 'Nome', 'Punti', 'Attivo'], rewards.map(r => [r.id, r.name, String(r.cost), r.active ? 'sì' : 'no'])))
     zip.file('LEGGIMI.txt', README)
 
     await recordAudit(tx, { accountId: a, actorUserId: ctx.userId, action: 'account_export', details: { people: people.length, companies: orgs.length } })

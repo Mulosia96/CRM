@@ -9,6 +9,9 @@ import {
   contactCompanies,
   contacts,
   entityTags,
+  loyaltyCards,
+  loyaltyLedger,
+  orders,
   segmentMembers,
   tags,
   timelineEvents,
@@ -65,6 +68,9 @@ function ownerOf(item: Item): string {
     case 'timeline_event':
       return String((item.after ?? item.before ?? {}).entityId ?? '')
     case 'consent':
+    case 'order':
+    case 'loyalty_entry':
+    case 'loyalty_card':
       return String((item.after ?? {}).contactId ?? '')
     default:
       // records themselves, entity_tag (entityId = tagged record), contact_company (entityId = contact)
@@ -249,6 +255,32 @@ export async function undoBulkOperation(tx: Tx, ctx: ServiceCtx, operationId: st
         // The person it came from may have been removed for good since: the consent stays where it is.
         if (!(await recordExists(tx, ctx.accountId, back))) break
         await tx.update(consents).set({ contactId: back }).where(and(eq(consents.accountId, ctx.accountId), eq(consents.id, item.entityId)))
+        break
+      }
+      case 'order': {
+        const back = String((item.before ?? {}).contactId)
+        if (!(await recordExists(tx, ctx.accountId, back))) break
+        await tx.update(orders).set({ contactId: back }).where(and(eq(orders.accountId, ctx.accountId), eq(orders.id, item.entityId)))
+        break
+      }
+      case 'loyalty_entry': {
+        const back = String((item.before ?? {}).contactId)
+        if (!(await recordExists(tx, ctx.accountId, back))) break
+        await tx
+          .update(loyaltyLedger)
+          .set({ contactId: back })
+          .where(and(eq(loyaltyLedger.accountId, ctx.accountId), eq(loyaltyLedger.id, item.entityId)))
+        break
+      }
+      case 'loyalty_card': {
+        // The card is keyed by its person: it goes back from the kept person to the one it came from.
+        const back = String((item.before ?? {}).contactId)
+        const now = String((item.after ?? {}).contactId)
+        if (!(await recordExists(tx, ctx.accountId, back))) break
+        await tx
+          .update(loyaltyCards)
+          .set({ contactId: back })
+          .where(and(eq(loyaltyCards.accountId, ctx.accountId), eq(loyaltyCards.contactId, now)))
         break
       }
       case 'timeline_event': {

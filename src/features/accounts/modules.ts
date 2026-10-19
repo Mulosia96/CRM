@@ -9,7 +9,7 @@ export type OnboardingAnswers = {
   wantsLoyalty: boolean
 }
 
-export type NavKey = 'home' | 'contacts' | 'companies' | 'deals' | 'campaigns' | 'events' | 'loyalty' | 'reports' | 'segments'
+export type NavKey = 'home' | 'contacts' | 'companies' | 'orders' | 'deals' | 'campaigns' | 'events' | 'loyalty' | 'reports' | 'segments'
 
 export type NavItem = { key: NavKey; label: string; href: string }
 
@@ -26,7 +26,7 @@ export const MODULE_INFO: Record<keyof Modules, { label: string; description: st
  * Parts whose screens exist. A part enabled in the settings shows in the menu
  * only once it is built; later stages add their keys here.
  */
-export const BUILT_MODULES: ReadonlySet<keyof Modules> = new Set<keyof Modules>([])
+export const BUILT_MODULES: ReadonlySet<keyof Modules> = new Set<keyof Modules>(['orders', 'loyalty'])
 
 export function modulesFromOnboarding(a: OnboardingAnswers): Modules {
   return {
@@ -42,6 +42,7 @@ const MODULE_NAV: { module: keyof Modules; item: NavItem }[] = [
   { module: 'sales', item: { key: 'deals', label: 'Trattative', href: '/trattative' } },
   { module: 'campaigns', item: { key: 'campaigns', label: 'Campagne', href: '/campagne' } },
   { module: 'events', item: { key: 'events', label: 'Eventi', href: '/eventi' } },
+  { module: 'orders', item: { key: 'orders', label: 'Ordini', href: '/ordini' } },
   { module: 'loyalty', item: { key: 'loyalty', label: 'Fedeltà', href: '/fedelta' } },
 ]
 

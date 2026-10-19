@@ -3,8 +3,14 @@ import { NextResponse, type NextRequest } from 'next/server'
 
 const PUBLIC_PATHS = ['/accedi', '/registrati', '/auth', '/password']
 
+/** Called by connected sites and visitors: the site key (or the public form) is the authentication. */
+const OPEN_PATHS = ['/api/v1', '/api/forms', '/f']
+
+const under = (path: string, prefixes: string[]) => prefixes.some(p => path === p || path.startsWith(p + '/'))
+
 /** Refreshes the Supabase session cookie on every request and sends anonymous visitors to /accedi. */
 export async function proxy(request: NextRequest) {
+  if (under(request.nextUrl.pathname, OPEN_PATHS)) return NextResponse.next()
   let response = NextResponse.next({ request })
 
   const supabase = createServerClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, {
@@ -25,7 +31,7 @@ export async function proxy(request: NextRequest) {
   } = await supabase.auth.getUser()
 
   const path = request.nextUrl.pathname
-  const isPublic = PUBLIC_PATHS.some(p => path === p || path.startsWith(p + '/'))
+  const isPublic = under(path, PUBLIC_PATHS)
   if (!user && !isPublic) {
     const url = request.nextUrl.clone()
     url.pathname = '/accedi'

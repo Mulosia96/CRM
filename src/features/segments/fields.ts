@@ -1,4 +1,5 @@
 import type { CustomFieldDef } from '@/features/custom-fields/validate'
+import { LEVEL_LABEL, LEVEL_ORDER } from '@/features/loyalty/rules'
 import type { FieldSpec, FieldType, FilterOp, ObjectType } from './types'
 
 const TEXT_OPS: FilterOp[] = ['eq', 'neq', 'contains', 'not_contains', 'starts_with', 'is_empty', 'is_not_empty']
@@ -26,9 +27,21 @@ function spec(field: string, label: string, type: FieldType, options?: string[])
   return { field, label, type, ops: OPS_BY_TYPE[type], ...(options ? { options } : {}) }
 }
 
+const COUNT_OPS = NUMBER_OPS.filter(o => o !== 'is_empty' && o !== 'is_not_empty')
+
+/** What people did: completed orders (last 12 months from now) and the points card. */
+export const BEHAVIOUR_FIELDS: FieldSpec[] = [
+  spec('orders.last_date', 'Data dell’ultimo ordine', 'date'),
+  { ...spec('orders.count_12m', 'Ordini negli ultimi 12 mesi', 'number'), ops: COUNT_OPS },
+  { ...spec('orders.total_12m', 'Speso negli ultimi 12 mesi (€)', 'number'), ops: COUNT_OPS },
+  { ...spec('loyalty.enrolled', 'Iscritto alla raccolta punti', 'boolean'), ops: ['eq'] },
+  { ...spec('loyalty.points', 'Punti', 'number'), ops: COUNT_OPS },
+  { ...spec('loyalty.level', 'Livello fedeltà', 'select', [...LEVEL_ORDER]), optionLabels: LEVEL_LABEL },
+]
+
 /**
  * Fields a filter may use. Anything not in this list is rejected by compileFilter.
- * Later stages add behaviour fields (orders, points, campaigns).
+ * Behaviour fields (orders, points) exist for people; later stages add campaigns.
  */
 export function fieldCatalog(objectType: ObjectType, defs: CustomFieldDef[]): FieldSpec[] {
   const base =
@@ -48,6 +61,7 @@ export function fieldCatalog(objectType: ObjectType, defs: CustomFieldDef[]): Fi
           spec('company', 'Azienda', 'company'),
           spec('consent.email_marketing', 'Consenso email promozionali', 'consent', CONSENT_VALUES),
           spec('consent.loyalty_profiling', 'Consenso profilazione fedeltà', 'consent', CONSENT_VALUES),
+          ...BEHAVIOUR_FIELDS,
         ]
       : [
           spec('name', 'Ragione sociale', 'text'),

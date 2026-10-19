@@ -1,7 +1,7 @@
 import 'server-only'
 import { and, eq, isNull } from 'drizzle-orm'
 import { withUserDb } from '@/db/client'
-import { consents, contactCompanies, contacts, entityTags, timelineEvents } from '@/db/schema'
+import { consents, contactCompanies, contacts, entityTags, loyaltyCards, loyaltyLedger, orders, timelineEvents } from '@/db/schema'
 import { runBulkOperation } from '@/features/bulk-ops/run'
 import { fail, ok, type ActionResult } from '@/lib/action-result'
 import { personName } from '@/lib/format'
@@ -11,7 +11,7 @@ const FILLABLE = ['firstName', 'lastName', 'email', 'phone', 'birthDate', 'notes
 
 /**
  * Merges `mergeId` into `keepId`: empty fields of the kept contact are filled, tags,
- * company links and timeline move over, and the other contact goes to the trash.
+ * company links, timeline, orders and points move over, and the other contact goes to the trash.
  * Recorded as one operation, so it can be undone.
  */
 export async function mergeContactsFor(ctx: ServiceCtx, keepId: string, mergeId: string): Promise<ActionResult<{ operationId: string }>> {
@@ -38,6 +38,30 @@ export async function mergeContactsFor(ctx: ServiceCtx, keepId: string, mergeId:
         .where(and(eq(consents.accountId, ctx.accountId), eq(consents.contactId, mergeId)))
         .returning({ id: consents.id })
       for (const m of movedConsents) rec.updated('consent', m.id, { contactId: mergeId }, { contactId: keepId })
+
+      // Orders and points follow the person; the card too, unless the kept person already has one
+      // (then the points of both end up on the kept card).
+      const movedOrders = await tx
+        .update(orders)
+        .set({ contactId: keepId })
+        .where(and(eq(orders.accountId, ctx.accountId), eq(orders.contactId, mergeId)))
+        .returning({ id: orders.id })
+      for (const m of movedOrders) rec.updated('order', m.id, { contactId: mergeId }, { contactId: keepId })
+      const movedPoints = await tx
+        .update(loyaltyLedger)
+        .set({ contactId: keepId })
+        .where(and(eq(loyaltyLedger.accountId, ctx.accountId), eq(loyaltyLedger.contactId, mergeId)))
+        .returning({ id: loyaltyLedger.id })
+      for (const m of movedPoints) rec.updated('loyalty_entry', m.id, { contactId: mergeId }, { contactId: keepId })
+      const [keepCard] = await tx.select({ id: loyaltyCards.contactId }).from(loyaltyCards).where(eq(loyaltyCards.contactId, keepId))
+      if (!keepCard) {
+        const movedCard = await tx
+          .update(loyaltyCards)
+          .set({ contactId: keepId })
+          .where(and(eq(loyaltyCards.accountId, ctx.accountId), eq(loyaltyCards.contactId, mergeId)))
+          .returning({ id: loyaltyCards.contactId })
+        for (const m of movedCard) rec.updated('loyalty_card', m.id, { contactId: mergeId }, { contactId: keepId })
+      }
 
       // Tags the kept contact does not have yet.
       const otherTags = await tx

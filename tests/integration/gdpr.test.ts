@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, test } from 'vitest'
 import { eq, sql } from 'drizzle-orm'
 import { adminDb } from '@/db/admin'
 import { withUserDb } from '@/db/client'
-import { auditLog, consents, erasureLog, memberships } from '@/db/schema'
+import { auditLog, consents, erasureLog, loyaltyCards, loyaltyLedger, memberships, orders } from '@/db/schema'
 import { runBulkOperation } from '@/features/bulk-ops/run'
 import { undoBulkOperationFor } from '@/features/bulk-ops/service'
 import { linkContactCompanyFor, createCompanyFor } from '@/features/companies/service'
@@ -10,6 +10,9 @@ import { mergeContactsFor } from '@/features/contacts/merge'
 import { createContactFor, listContacts } from '@/features/contacts/service'
 import { currentConsents, recordConsentFor } from '@/features/gdpr/consents'
 import { erasePersonFor } from '@/features/gdpr/erase'
+import { enrollFor } from '@/features/loyalty/service'
+import { listOrders } from '@/features/orders/service'
+import { placeOrderFor } from '@/features/orders/with-loyalty'
 import { exportPersonFor } from '@/features/gdpr/person-export'
 import { createUploadFor, runImportFor } from '@/features/import/service'
 import { compileFilter } from '@/features/segments/compile'
@@ -152,5 +155,35 @@ describe('collecting consent', () => {
       (await withUserDb(ctx.userId, tx => currentConsents(tx, ctx.accountId, rows.find(x => x.firstName === name)!.id))).email_marketing.status
     expect(await status('Anna')).toBe('granted')
     expect(await status('Luca')).toBe('unknown')
+  })
+})
+
+describe('orders and points of an erased person', () => {
+  test('erasing a person keeps their orders anonymous and the month total unchanged', async () => {
+    const id = await person()
+    await enrollFor(ctx, id, 'Raccolto di persona')
+    const placed = await placeOrderFor(ctx, { contactId: id, channel: 'banco', totalCents: 2500, status: 'completed', notes: 'Citofono Rossi, scala B' })
+    if (!placed.ok) throw new Error(placed.error)
+    const monthTotal = () => withUserDb(ctx.userId, tx => listOrders(tx, ctx.accountId, { from: new Date(Date.now() - 86_400_000), page: 1, pageSize: 10 }))
+    expect((await monthTotal()).sumCents).toBe(2500)
+
+    expect(await erasePersonFor(ctx, id)).toMatchObject({ ok: true })
+
+    const [o] = await adminDb.select().from(orders).where(eq(orders.id, placed.data.id))
+    expect(o).toMatchObject({ contactId: null, notes: null, totalCents: 2500, status: 'completed' })
+    expect((await monthTotal()).sumCents).toBe(2500)
+    expect(await adminDb.select().from(loyaltyCards).where(eq(loyaltyCards.contactId, id))).toHaveLength(0)
+    expect(await adminDb.select().from(loyaltyLedger).where(eq(loyaltyLedger.contactId, id))).toHaveLength(0)
+  })
+
+  test('exportPerson includes orders and points', async () => {
+    const id = await person()
+    await enrollFor(ctx, id, 'Raccolto di persona')
+    await placeOrderFor(ctx, { contactId: id, channel: 'banco', totalCents: 1200, status: 'completed' })
+    const r = await exportPersonFor(ctx, id)
+    if (!r.ok) throw new Error(r.error)
+    const data = JSON.parse(r.data.json)
+    expect(data.ordini).toMatchObject([{ totale: '12,00\u00a0\u20ac', stato: 'completed', canale: 'banco' }])
+    expect(data.punti).toMatchObject({ iscritto: true, saldo: 12, movimenti: [{ punti: 12, tipo: 'earn' }] })
   })
 })

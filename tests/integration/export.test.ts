@@ -4,6 +4,8 @@ import JSZip from 'jszip'
 import { adminDb } from '@/db/admin'
 import { auditLog } from '@/db/schema'
 import { createContactFor } from '@/features/contacts/service'
+import { createRewardFor, enrollFor } from '@/features/loyalty/service'
+import { placeOrderFor } from '@/features/orders/with-loyalty'
 import { buildAccountExportFor, exportListFor } from '@/features/export/service'
 import type { ServiceCtx } from '@/lib/service-ctx'
 import { createTestAccount, createTestUser, resetDb } from './helpers'
@@ -61,4 +63,21 @@ test('account zip has persone.csv and LEGGIMI.txt and no rows of other accounts'
   const people = await zip.file('persone.csv')!.async('string')
   expect(people).toContain('Anna')
   expect(people).not.toContain('Estraneo')
+})
+
+test('account zip contains ordini.csv and punti.csv', async () => {
+  const c = await createContactFor(ctx, { firstName: 'Carla', email: 'carla@example.it' })
+  if (!c.ok) throw new Error(c.error)
+  await enrollFor(ctx, c.data.id, 'Raccolto di persona')
+  await createRewardFor(ctx, { name: 'Bibita', cost: 15 })
+  await placeOrderFor(ctx, { contactId: c.data.id, channel: 'banco', lines: [{ name: 'Margherita', quantity: 2, unitPriceCents: 650 }], status: 'completed' })
+  const r = await buildAccountExportFor(ctx)
+  if (!r.ok) throw new Error(r.error)
+  const zip = await JSZip.loadAsync(r.data.bytes)
+  for (const f of ['ordini.csv', 'righe-ordini.csv', 'punti.csv', 'tessere.csv', 'premi.csv']) expect(zip.file(f), f).not.toBeNull()
+  expect(await zip.file('ordini.csv')!.async('string')).toContain('13,00')
+  expect(await zip.file('righe-ordini.csv')!.async('string')).toContain('Margherita')
+  expect(await zip.file('punti.csv')!.async('string')).toContain(';13;')
+  expect(await zip.file('premi.csv')!.async('string')).toContain('Bibita')
+  expect(await zip.file('LEGGIMI.txt')!.async('string')).toContain('ordini.csv')
 })

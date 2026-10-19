@@ -1,7 +1,7 @@
 import 'server-only'
-import { and, count, desc, eq, isNull, sql } from 'drizzle-orm'
+import { and, count, desc, eq, isNull, sql, sum } from 'drizzle-orm'
 import type { Tx } from '@/db/client'
-import { companies, consents, contacts } from '@/db/schema'
+import { companies, consents, contacts, loyaltyCards, orders } from '@/db/schema'
 import { countSegment, listSegments } from '@/features/segments/service'
 
 export type HomeStats = {
@@ -10,6 +10,9 @@ export type HomeStats = {
   newContactsThisMonth: number
   bySource: { source: string; count: number }[]
   withEmailConsent: number
+  /** Completed orders of this month (Rome time), in cents. */
+  salesThisMonthCents: number
+  loyaltyMembers: number
   /** count is null when the segment's definition no longer works */
   segments: { id: string; name: string; count: number | null }[]
 }
@@ -19,7 +22,7 @@ export async function homeStats(tx: Tx, accountId: string): Promise<HomeStats> {
   const liveContacts = and(eq(contacts.accountId, accountId), isNull(contacts.deletedAt))
   const monthStart = sql`(date_trunc('month', now() at time zone 'Europe/Rome')) at time zone 'Europe/Rome'`
 
-  const [[{ n: contactCount }], [{ n: companyCount }], [{ n: newThisMonth }], bySource, [{ n: consenting }], segs] = await Promise.all([
+  const [[{ n: contactCount }], [{ n: companyCount }], [{ n: newThisMonth }], bySource, [{ n: consenting }], segs, [{ cents }], [{ n: members }]] = await Promise.all([
     tx.select({ n: count() }).from(contacts).where(liveContacts),
     tx
       .select({ n: count() })
@@ -46,6 +49,11 @@ export async function homeStats(tx: Tx, accountId: string): Promise<HomeStats> {
         ),
       ),
     listSegments(tx, accountId),
+    tx
+      .select({ cents: sum(orders.totalCents) })
+      .from(orders)
+      .where(and(eq(orders.accountId, accountId), eq(orders.status, 'completed'), sql`${orders.orderedAt} >= ${monthStart}`)),
+    tx.select({ n: count() }).from(loyaltyCards).where(eq(loyaltyCards.accountId, accountId)),
   ])
 
   const segments = []
@@ -57,6 +65,8 @@ export async function homeStats(tx: Tx, accountId: string): Promise<HomeStats> {
     newContactsThisMonth: newThisMonth,
     bySource,
     withEmailConsent: consenting,
+    salesThisMonthCents: Number(cents ?? 0),
+    loyaltyMembers: members,
     segments,
   }
 }

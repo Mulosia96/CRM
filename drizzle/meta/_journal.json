@@ -113,6 +113,83 @@
       "when": 1792255962253,
       "tag": "0015_consents_columns",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1792317879331,
+      "tag": "0016_site_role",
+      "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1792317912764,
+      "tag": "0017_site_keys",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1792317921970,
+      "tag": "0018_site_grants_contacts",
+      "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1792318297871,
+      "tag": "0019_orders",
+      "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1792318302568,
+      "tag": "0020_orders_extras",
+      "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1792318592565,
+      "tag": "0021_loyalty",
+      "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1792318596928,
+      "tag": "0022_loyalty_grants",
+      "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1792318915162,
+      "tag": "0023_orders_points_welcome",
+      "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1792321510976,
+      "tag": "0024_forms",
+      "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1792321515735,
+      "tag": "0025_forms_grants",
+      "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1792396342075,
+      "tag": "0026_owner_only_settings",
+      "breakpoints": true
     }
   ]
 }
