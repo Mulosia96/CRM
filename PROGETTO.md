@@ -4,10 +4,10 @@
 > Regola: quello che decide Simone va in "Decisioni"; quello che propone Claude e Simone non ha ancora confermato è marcato **[ipotesi]**.
 
 - **Creato:** 2026-10-17
-- **Ultimo aggiornamento:** 2026-10-17 (fine tappa 1)
-- **Fase attuale:** 3 — **Tappa 1 completata, revisionata e unita in `main`** (2026-10-18). Piano della tappa 2 (siti e fedeltà) scritto: `docs/superpowers/plans/2026-10-18-tappa-2-siti-fedelta.md`, 14 task, in attesa di revisione.
+- **Ultimo aggiornamento:** 2026-10-19 (fine sviluppo tappa 2)
+- **Fase attuale:** 3 — Tappa 1 unita in `main` (2026-10-18). **Tappa 2 (siti e fedeltà) sviluppata** sul ramo `tappa-2` (2026-10-19): 14 task completati, in revisione finale prima dell'unione. Prossimo passo: piano della tappa 3 (email, campagne ed eventi).
 - **Codice:** repository privato https://github.com/Mulosia96/crm (ramo `main`). Pull Request della tappa 1: https://github.com/Mulosia96/crm/pull/1
-- **Piani di sviluppo:** [`docs/superpowers/plans/2026-10-17-roadmap.md`](docs/superpowers/plans/2026-10-17-roadmap.md) (un piano per tappa). Piano attivo: [`tappa 1`](docs/superpowers/plans/2026-10-17-tappa-1-fondamenta-contatti.md).
+- **Piani di sviluppo:** [`docs/superpowers/plans/2026-10-17-roadmap.md`](docs/superpowers/plans/2026-10-17-roadmap.md) (un piano per tappa). Piano attivo: [`tappa 2`](docs/superpowers/plans/2026-10-18-tappa-2-siti-fedelta.md).
 - **Contesto chiaro:** ~95% (raggiunto)
 - **Documento di design:** [`docs/superpowers/specs/2026-10-17-crm-design.md`](docs/superpowers/specs/2026-10-17-crm-design.md). Dove design e questo file non coincidono, vale il design.
 
@@ -320,3 +320,10 @@ Fonti: [Supabase – guida prezzi 2026](https://www.jetadmin.io/blog/supabase-pr
 - In locale Studio e Analytics di Supabase sono disattivati (bloccavano l'avvio).
 - Creato il repository privato GitHub `Mulosia96/crm`, aperta la Pull Request #1 e unita `tappa-1` in `main` (test verdi sul risultato dell'unione).
 - Scritto il piano della tappa 2: ruolo database dedicato ai siti e chiavi revocabili, ordini in centesimi, regole fedeltà come Scrok ma configurabili (punti per euro, benvenuto, giorni moltiplicati, premi, compleanno, livelli), cassa da telefono, API v1 per i siti, modulo da incollare, filtri su ordini e fedeltà, Scrok collegato (facoltativo, la demo offline resta uguale), backup settimanale esterno con prova di ripristino. Rimandati: bonus durante gli eventi e collegamento moduli-campagne (tappa 3), scadenza dei punti (manca una regola).
+
+### 2026-10-18/19 — Sessione 3 (esecuzione tappa 2)
+- Eseguito il piano della tappa 2 sul ramo `tappa-2`, 14 task: ruolo `crm_site` e chiavi dei siti revocabili; ordini (in centesimi) con pagine Ordini, nuovo ordine e dettaglio; regole fedeltà configurabili (punti per euro, arrotondamento, benvenuto, giorni moltiplicati, premi, regalo di compleanno, livelli) con pagina nelle impostazioni; registro punti solo in aggiunta; **cassa fedeltà da telefono**; riquadri Fedeltà e Ordini sulle schede; **API v1 per i siti** (persone, regole, stato punti, iscrizione, compleanno, ordini) con guida `docs/api-siti.md`; **modulo da incollare** in qualsiasi sito (`/impostazioni/moduli`); filtri su ordini e fedeltà (ultimo ordine, ordini e speso negli ultimi 12 mesi, punti, iscritto, livello); unione, oblio ed export aggiornati con ordini e punti; numeri della pagina iniziale (vendite del mese, iscritti); **backup settimanale esterno** (GitHub Actions + archivio S3 in UE) con **prova di ripristino** (`docs/backup.md`).
+- **Scrok collegato al CRM (facoltativo)**: creato un repository git locale nella cartella di Scrok (nessun remoto, niente pubblicato). Con `CRM_URL` e `CRM_SITE_KEY` il server di Scrok manda ordini, tessere e compleanni al CRM; senza, tutto come prima. Il file per il telefono non è cambiato.
+- Aggiunto all'API un endpoint non previsto dal piano: `POST /api/v1/loyalty/birthday` (serviva a Scrok).
+- Test: 145 unitari, 191 di integrazione, 57 end-to-end (desktop e telefono), build riuscita. Decisioni prese durante l'esecuzione nel registro `.superpowers/sdd/…/progress.md` (verrà copiato in `docs/superpowers/plans/` a fine revisione).
+- **Prima del primo cliente reale** (fase B, `docs/messa-online.md`): Supabase Pro, archivio dei backup, segreti su GitHub e **una prova di ripristino riuscita**.

@@ -83,3 +83,21 @@ export async function addSiteKey(accountId: string, opts: { revoked?: boolean } 
 export async function enrollContact(accountId: string, contactId: string): Promise<void> {
   await db()`insert into public.loyalty_cards (contact_id, account_id, enrolled_via) values (${contactId}, ${accountId}, 'cassa')`
 }
+
+export async function setModules(accountId: string, modules: Partial<Record<'loyalty' | 'orders' | 'sales' | 'campaigns' | 'events', boolean>>) {
+  await db()`update public.accounts set modules = modules || ${db().json(modules)} where id = ${accountId}`
+}
+
+/** Loyalty rules (merged over the defaults by the app). */
+export async function setProgram(accountId: string, settings: Record<string, unknown>) {
+  await db()`
+    insert into public.loyalty_programs (account_id, settings) values (${accountId}, ${db().json(settings as never)})
+    on conflict (account_id) do update set settings = excluded.settings`
+}
+
+export async function setCardBirthday(contactId: string, b: { day: number; month: number; setDaysAgo: number }) {
+  await db()`
+    update public.loyalty_cards set birthday_day = ${b.day}, birthday_month = ${b.month},
+      birthday_set_at = now() - make_interval(days => ${b.setDaysAgo})
+    where contact_id = ${contactId}`
+}
