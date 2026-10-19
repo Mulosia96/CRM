@@ -1,7 +1,7 @@
 import { sql } from 'drizzle-orm'
 import { boolean, check, index, integer, jsonb, pgPolicy, pgTable, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core'
 import { authenticatedRole, authUsers } from 'drizzle-orm/supabase'
-import { isMemberOf, memberPolicies, sitePolicies } from './_policies'
+import { isMemberOf, memberPolicies, ownerWritePolicies, sitePolicies } from './_policies'
 import { accounts } from './accounts'
 import { contacts } from './contacts'
 import { orders } from './orders'
@@ -16,7 +16,7 @@ export const loyaltyPrograms = pgTable(
     settings: jsonb('settings').$type<unknown>().notNull(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
   },
-  t => [...memberPolicies('loyalty_programs', t.accountId), ...sitePolicies('loyalty_programs', t.accountId, ['select'])],
+  t => [...ownerWritePolicies('loyalty_programs', t.accountId), ...sitePolicies('loyalty_programs', t.accountId, ['select'])],
 ).enableRLS()
 
 export const loyaltyRewards = pgTable(
@@ -33,7 +33,7 @@ export const loyaltyRewards = pgTable(
   t => [
     check('loyalty_rewards_cost_check', sql`${t.cost} > 0`),
     index('loyalty_rewards_account_idx').on(t.accountId, t.position),
-    ...memberPolicies('loyalty_rewards', t.accountId),
+    ...ownerWritePolicies('loyalty_rewards', t.accountId),
     ...sitePolicies('loyalty_rewards', t.accountId, ['select']),
   ],
 ).enableRLS()

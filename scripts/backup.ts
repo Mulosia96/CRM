@@ -38,7 +38,8 @@ async function main() {
   const name = `backup-${today()}.dump`
   const file = path.join(dir, name)
   // public = CRM data, drizzle = which migrations ran, auth = logins (the data points at them).
-  const args = ['--format=custom', '--no-owner', '--no-privileges', '--schema=public', '--schema=drizzle', '--schema=auth', `--dbname=${toolUrl()}`]
+  // Privileges stay in: grants and revokes (append-only ledger, rights of connected sites) protect the data.
+  const args = ['--format=custom', '--no-owner', '--schema=public', '--schema=drizzle', '--schema=auth', `--dbname=${toolUrl()}`]
   const dump = await runTool(process.env.PG_DUMP || 'pg_dump', args, { stdoutTo: file })
   if (dump.code !== 0) {
     fs.rmSync(file, { force: true })

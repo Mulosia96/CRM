@@ -44,7 +44,7 @@ curl -X POST "$CRM_URL/api/v1/contacts" \
   }'
 ```
 
-Risposta `200`: `{ "contactId": "…", "created": true }`.
+Risposta `200`: `{ "contactId": "…", "created": true }`. `created: false` vuol dire che la persona era già nei contatti: questa risposta è per il server del sito, non va mostrata al visitatore.
 
 Si possono mandare `firstName` e `lastName` al posto di `name`. Un consenso con `true` si registra con origine "Sito" e con il testo di `consentText`. Se la persona aveva già revocato quel consenso, la revoca resta: il CRM non la sovrascrive.
 
@@ -76,7 +76,7 @@ Risposta `200`:
 curl "$CRM_URL/api/v1/loyalty/status?phone=3451234567" -H "Authorization: Bearer $CRM_SITE_KEY"
 ```
 
-Con `?phone=` oppure `?email=`. Se la persona non esiste, o esiste ma non è iscritta, la risposta è sempre `200` con `{ "enrolled": false }`: così il sito non può scoprire chi è cliente dell'attività.
+Con `?phone=` oppure `?email=`. Se la persona non esiste, o esiste ma non è iscritta alla raccolta punti, la risposta è sempre `200` con `{ "enrolled": false }`: da questa chiamata non si capisce chi è nei contatti dell'attività. Per chi è iscritto, invece, la risposta dice che è iscritto e quanti punti ha: leggi **Riconoscere la persona** qui sotto prima di mostrarla.
 
 Per un iscritto:
 
@@ -86,13 +86,22 @@ Per un iscritto:
   "points": 35,
   "pendingPoints": 12,
   "level": "abituale",
-  "birthday": { "day": 14, "month": 3 },
+  "hasBirthday": true,
   "birthdayState": { "state": "wait", "days": 120 },
   "rewards": [{ "id": "…", "name": "Bibita", "cost": 15, "affordable": true }]
 }
 ```
 
-`pendingPoints` sono i punti degli ordini non ancora ritirati: si possono spendere solo dopo il ritiro.
+`pendingPoints` sono i punti degli ordini non ancora ritirati: si possono spendere solo dopo il ritiro. `hasBirthday` dice solo se il compleanno è registrato: la data, la spesa e il numero degli ordini non escono mai dal CRM.
+
+#### Riconoscere la persona
+
+Il CRM si fida del sito: chi ha la chiave può leggere i punti di un numero e spenderli con un ordine. **Riconoscere il cliente è compito del sito.** Prima di mostrare il saldo o di usare i punti in un ordine, il sito deve essere ragionevolmente sicuro che sia davvero quella persona, per esempio:
+
+- un codice mandato per SMS o email al numero o all'indirizzo, da riscrivere sul sito;
+- oppure l'accesso con un account del sito.
+
+Chiedere solo il numero di telefono va bene per una demo, non con clienti veri: chiunque conosca il numero di un vicino vedrebbe i suoi punti e potrebbe spenderli.
 
 ### Iscrizione alla raccolta punti — `POST /api/v1/loyalty/enroll`
 

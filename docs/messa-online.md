@@ -34,7 +34,8 @@ Servono tre account intestati a te: **GitHub** (per il codice), **Supabase** (da
 6. In *Authentication → Emails → Invite user* sostituisci il link del modello con:
    `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=invite&next=/password/nuova`
    (è il modello di `supabase/templates/invite.html`: senza questo, chi viene invitato non riesce a entrare).
-7. Per il resto vanno bene le email di Supabase (hanno un limite di poche email all'ora). Un servizio di invio vero arriva con la tappa 3.
+7. **Spegni la Data API**: *Project Settings → Data API* → disattiva *Enable Data API* (oppure togli `public` dagli *Exposed schemas*). Il CRM usa Supabase solo per i login e parla con il database direttamente: la Data API non serve, e lasciarla accesa permetterebbe a un utente esperto di scrivere nelle tabelle saltando i controlli dell'app (per esempio aggiungere punti).
+8. Per il resto vanno bene le email di Supabase (hanno un limite di poche email all'ora). Un servizio di invio vero arriva con la tappa 3.
 
 ## 3. Il server su Render (Francoforte)
 

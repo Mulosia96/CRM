@@ -1,7 +1,7 @@
 import { sql } from 'drizzle-orm'
 import { boolean, check, index, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core'
 import { authUsers } from 'drizzle-orm/supabase'
-import { memberPolicies, sitePolicies } from './_policies'
+import { ownerWritePolicies, sitePolicies } from './_policies'
 import { accounts } from './accounts'
 import { tags } from './custom-fields'
 
@@ -19,7 +19,7 @@ export const siteKeys = pgTable(
     lastUsedAt: timestamp('last_used_at', { withTimezone: true }),
     revokedAt: timestamp('revoked_at', { withTimezone: true }),
   },
-  t => [index('site_keys_account_idx').on(t.accountId), ...memberPolicies('site_keys', t.accountId)],
+  t => [index('site_keys_account_idx').on(t.accountId), ...ownerWritePolicies('site_keys', t.accountId)],
 ).enableRLS()
 
 export type FormField = 'name' | 'email' | 'phone' | 'message'
@@ -42,7 +42,7 @@ export const forms = pgTable(
   t => [
     check('forms_fields_check', sql`${t.fields} <@ array['name','email','phone','message']::text[] and cardinality(${t.fields}) > 0`),
     index('forms_account_idx').on(t.accountId),
-    ...memberPolicies('forms', t.accountId),
+    ...ownerWritePolicies('forms', t.accountId),
     ...sitePolicies('forms', t.accountId, ['select']),
   ],
 ).enableRLS()

@@ -147,6 +147,13 @@ describe('site loyalty', () => {
     expect(await siteLoyaltyStatus(siteA, { phone: '3451234567' })).toEqual({ ok: true, data: { enrolled: false } })
   })
 
+  test('status shares only points, level, rewards and birthday state: no birthday date, spending or order count', async () => {
+    await siteEnroll(siteA, { phone: '3451234567', consentText: 'Acconsento', birthday: { day: 14, month: 3 } })
+    const r = await siteLoyaltyStatus(siteA, { phone: '3451234567' })
+    if (!r.ok) throw new Error(r.error)
+    expect(Object.keys(r.data).sort()).toEqual(['birthdayState', 'enrolled', 'hasBirthday', 'level', 'pendingPoints', 'points', 'rewards'])
+  })
+
   test('status without phone or email is invalid', async () => {
     expect(await siteLoyaltyStatus(siteA, {})).toMatchObject({ ok: false, code: 'invalid' })
   })
@@ -165,7 +172,7 @@ describe('site loyalty', () => {
     if (!r.ok) return
     const rows = await adminDb.select().from(consents).where(eq(consents.contactId, r.data.contactId))
     expect(rows).toMatchObject([{ purpose: 'loyalty_profiling', status: 'granted', source: 'Sito', noticeText: 'Acconsento' }])
-    expect(await siteLoyaltyStatus(siteA, { phone: '3451234567' })).toMatchObject({ ok: true, data: { birthday: { day: 29, month: 2 } } })
+    expect(await siteLoyaltyStatus(siteA, { phone: '3451234567' })).toMatchObject({ ok: true, data: { hasBirthday: true } })
   })
 
   test('the program lists active rewards and the birthday gift', async () => {
@@ -180,6 +187,6 @@ describe('site loyalty', () => {
     expect(await siteSetBirthday(siteA, { phone: '345 123 4567', birthday: { day: 14, month: 3 } })).toMatchObject({ ok: true })
     expect(await siteSetBirthday(siteA, { phone: '3451234567', birthday: { day: 1, month: 4 } })).toMatchObject({ ok: false, code: 'conflict' })
     expect(await siteSetBirthday(siteA, { phone: '3451234567', birthday: { day: 31, month: 2 } })).toMatchObject({ ok: false, code: 'invalid' })
-    expect(await siteLoyaltyStatus(siteA, { phone: '3451234567' })).toMatchObject({ ok: true, data: { birthday: { day: 14, month: 3 } } })
+    expect(await siteLoyaltyStatus(siteA, { phone: '3451234567' })).toMatchObject({ ok: true, data: { hasBirthday: true } })
   })
 })

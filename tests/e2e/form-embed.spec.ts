@@ -1,6 +1,6 @@
 import { expect, test } from './fixtures'
 
-test('a form pasted in another page sends the person to the CRM', async ({ page, loggedInOwner }) => {
+test('a form pasted in another page sends the person to the CRM', async ({ page, loggedInOwner }, info) => {
   void loggedInOwner // logs in the owner
   await page.goto('/impostazioni/moduli')
   await page.getByLabel('Nome del modulo').fill('Contatti dal sito')
@@ -19,4 +19,8 @@ test('a form pasted in another page sends the person to the CRM', async ({ page,
 
   await page.goto('/contatti')
   await expect(page.getByText('giorgio@example.com')).toBeVisible()
+  await page.getByRole('link', { name: /Giorgio/ }).first().click()
+  // on phones the timeline is a tab of the person page
+  if (info.project.name === 'mobile') await page.getByRole('tab', { name: 'Cronologia' }).click()
+  await expect(page.getByText('Fate consegne a domicilio?')).toBeVisible()
 })

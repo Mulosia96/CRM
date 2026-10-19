@@ -34,17 +34,32 @@ export async function siteProgram(site: Site): Promise<ActionResult<SiteProgram>
 }
 
 /**
+ * What a site may show about a card. No birthday date, spending or order count: a site that
+ * only asks for a phone number would show them to anyone who types that number.
+ */
+export type SiteCardStatus = Pick<CardStatus, 'points' | 'pendingPoints' | 'level' | 'birthdayState' | 'rewards'> & { enrolled: true; hasBirthday: boolean }
+
+/**
  * Card of the person with that phone or email. Unknown and not enrolled give the same
  * answer, { enrolled: false }, so a site never reveals who is a customer.
  */
-export async function siteLoyaltyStatus(site: Site, q: unknown): Promise<ActionResult<CardStatus | { enrolled: false }>> {
+export async function siteLoyaltyStatus(site: Site, q: unknown): Promise<ActionResult<SiteCardStatus | { enrolled: false }>> {
   const parsed = loyaltyQuery.safeParse(q)
   if (!parsed.success) return fail(firstIssue(parsed.error), 'invalid')
   return withSiteDb(site.accountId, async tx => {
     const person = await findPerson(tx, site.accountId, parsed.data)
     if (!person) return ok({ enrolled: false as const })
     const status = await cardStatus(tx, site.accountId, person.id)
-    return ok(status.enrolled ? status : { enrolled: false as const })
+    if (!status.enrolled) return ok({ enrolled: false as const })
+    return ok({
+      enrolled: true as const,
+      points: status.points,
+      pendingPoints: status.pendingPoints,
+      level: status.level,
+      hasBirthday: !!status.birthday,
+      birthdayState: status.birthdayState,
+      rewards: status.rewards,
+    })
   })
 }
 

@@ -44,6 +44,8 @@ describe('backup', () => {
       const check = run('scripts/restore-check.ts', ['--file', path.join(dir, files[0])], { PG_RESTORE: `${DOCKER} pg_restore`, BACKUP_DB_URL: INSIDE_URL })
       expect(check.status, check.stdout + check.stderr).toBe(0)
       expect(check.stdout).toContain('Ripristino riuscito')
+      // permissions travel with the backup: append-only ledger, grants of the site role
+      expect(check.stdout).toContain('Permessi ripristinati')
     } finally {
       fs.rmSync(dir, { recursive: true, force: true })
     }

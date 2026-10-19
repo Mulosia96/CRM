@@ -14,6 +14,34 @@ async function counts(sql: postgres.Sql): Promise<Record<string, number>> {
   return out
 }
 
+/**
+ * The restored database must keep the protections of the migrations: the points ledger stays
+ * append-only for members, and connected sites keep their (narrow) rights.
+ */
+async function privilegeProblems(sql: postgres.Sql): Promise<string[]> {
+  const [p] = await sql`
+    select has_table_privilege('authenticated', 'public.loyalty_ledger', 'DELETE') as ledger_delete,
+           has_table_privilege('authenticated', 'public.consents', 'UPDATE') as consents_update,
+           has_table_privilege('crm_site', 'public.orders', 'INSERT') as site_orders,
+           has_table_privilege('crm_site', 'public.site_keys', 'SELECT') as site_keys_read`
+  const problems: string[] = []
+  if (p.ledger_delete) problems.push('i membri potrebbero cancellare i movimenti dei punti')
+  if (p.consents_update) problems.push('i membri potrebbero modificare i consensi')
+  if (!p.site_orders) problems.push('i siti collegati non potrebbero più mandare ordini')
+  if (p.site_keys_read) problems.push('i siti collegati potrebbero leggere le chiavi')
+  return problems
+}
+
+/**
+ * Errors of pg_restore that matter. The default privileges of Supabase's own roles cannot be set
+ * by the postgres user, and every Supabase project already has them: those errors are expected.
+ */
+function unexpectedErrors(stderr: string): string[] {
+  return stderr
+    .split('\n')
+    .filter(l => /error/i.test(l) && !/errors ignored on restore/i.test(l) && !l.includes('permission denied to change default privileges'))
+}
+
 async function main(): Promise<boolean> {
   const i = process.argv.indexOf('--file')
   const file = i > 0 ? process.argv[i + 1] : undefined
@@ -34,19 +62,28 @@ async function main(): Promise<boolean> {
       await scratch.end()
     }
 
-    const restore = await runTool(process.env.PG_RESTORE || 'pg_restore', ['--no-owner', '--no-privileges', `--dbname=${toolUrl(name)}`], { stdinFrom: file })
-    if (restore.code !== 0) {
-      console.log(`Ripristino NON riuscito: pg_restore ha dato errori.\n${restore.stderr}`)
+    // Permissions are restored too: they are part of the protection of the data.
+    const restore = await runTool(process.env.PG_RESTORE || 'pg_restore', ['--no-owner', `--dbname=${toolUrl(name)}`], { stdinFrom: file })
+    const errors = unexpectedErrors(restore.stderr)
+    if (restore.code !== 0 && errors.length > 0) {
+      console.log(`Ripristino NON riuscito: pg_restore ha dato errori.\n${errors.join('\n')}`)
       return false
     }
 
     const restored = postgres(hostUrl(name), { prepare: false, max: 1 })
     let after: Record<string, number>
+    let problems: string[]
     try {
       after = await counts(restored)
+      problems = await privilegeProblems(restored)
     } finally {
       await restored.end()
     }
+    if (problems.length > 0) {
+      console.log(`Ripristino NON riuscito: permessi sbagliati nel database ripristinato:\n- ${problems.join('\n- ')}`)
+      return false
+    }
+    console.log('Permessi ripristinati: registro punti e consensi solo in aggiunta, diritti dei siti collegati.')
     const before = await counts(admin)
     const diffs = CHECKED_TABLES.filter(t => before[t] !== after[t]).map(t => `${t}: originale ${before[t]}, ripristinato ${after[t]}`)
     if (diffs.length > 0) {

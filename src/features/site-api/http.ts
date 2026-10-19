@@ -20,9 +20,29 @@ export async function readBody(request: Request): Promise<{ body: unknown } | Re
   if (request.method === 'GET' || request.method === 'HEAD') return { body: undefined }
   const declared = Number(request.headers.get('content-length') ?? 0)
   if (declared > MAX_BODY_BYTES) return error('La richiesta è troppo grande (massimo 100 KB)', 'invalid', 413)
-  const bytes = await request.arrayBuffer()
-  if (bytes.byteLength > MAX_BODY_BYTES) return error('La richiesta è troppo grande (massimo 100 KB)', 'invalid', 413)
-  if (bytes.byteLength === 0) return { body: {} }
+  // Read piece by piece and stop past the limit: a body without length is never held whole in memory.
+  const chunks: Uint8Array[] = []
+  let size = 0
+  if (request.body) {
+    const reader = request.body.getReader()
+    for (;;) {
+      const { done, value } = await reader.read()
+      if (done) break
+      size += value.byteLength
+      if (size > MAX_BODY_BYTES) {
+        await reader.cancel()
+        return error('La richiesta è troppo grande (massimo 100 KB)', 'invalid', 413)
+      }
+      chunks.push(value)
+    }
+  }
+  if (size === 0) return { body: {} }
+  const bytes = new Uint8Array(size)
+  let offset = 0
+  for (const c of chunks) {
+    bytes.set(c, offset)
+    offset += c.byteLength
+  }
   try {
     return { body: JSON.parse(new TextDecoder().decode(bytes)) }
   } catch {

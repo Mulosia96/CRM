@@ -54,8 +54,8 @@ Si fa **una volta prima di inserire i dati di un cliente vero**, e poi ogni tant
    PG_RESTORE="docker run --rm -i postgres:17 pg_restore" DATABASE_URL="postgresql://..." npm run restore-check -- --file backup-2026-10-19.dump
    ```
    (`DATABASE_URL` è la stessa stringa di `BACKUP_DATABASE_URL`.)
-3. Lo script crea sul server un database temporaneo `restore_check_…`, ci ripristina il backup, confronta il numero di attività, persone, aziende, ordini e movimenti dei punti con quelli attuali, e poi **cancella il database temporaneo**.
-4. Se stampa **"Ripristino riuscito"**, annota la data in `PROGETTO.md`. Se stampa delle differenze, controlla se è normale (un backup di una settimana fa ha meno righe di oggi) oppure scrivimi.
+3. Lo script crea sul server un database temporaneo `restore_check_…`, ci ripristina il backup, controlla che i **permessi** siano tornati (registro dei punti e consensi solo in aggiunta, diritti dei siti collegati), confronta il numero di attività, persone, aziende, ordini e movimenti dei punti con quelli attuali, e poi **cancella il database temporaneo**.
+4. Se stampa **"Permessi ripristinati"** e **"Ripristino riuscito"**, annota la data in `PROGETTO.md`. Se stampa delle differenze nel numero di righe, controlla se è normale (un backup di una settimana fa ha meno righe di oggi) oppure scrivimi. Se dice che i permessi sono sbagliati, il backup non va bene: scrivimi.
 
 In locale (database di sviluppo in Docker) la stessa prova si fa con gli strumenti dentro il container:
 
@@ -68,15 +68,31 @@ PG_RESTORE="docker exec -i supabase_db_CRM pg_restore" BACKUP_DB_URL="postgresql
 
 Prima prova sempre i backup giornalieri di Supabase (punto 1 in alto): sono più recenti e si ripristinano con un clic. La copia settimanale serve quando quelli non ci sono più.
 
+Il backup contiene anche i **permessi** (chi può fare cosa sulle tabelle): sono parte della protezione dei dati, per esempio impediscono di cancellare i movimenti dei punti. Per questo il ripristino va fatto in quest'ordine.
+
 1. **Ferma il CRM** su Render (*Suspend*), così nessuno scrive mentre ripristini.
-2. Crea un **nuovo progetto Supabase** in Europa (o usa quello esistente, se è vuoto ma funziona).
-3. Ripristina il file nel database del nuovo progetto, con la sua stringa di connessione:
-   ```bash
-   docker run --rm -i postgres:17 pg_restore --no-owner --no-privileges --clean --if-exists --dbname="postgresql://..." < backup-2026-10-19.dump
+2. Crea un **nuovo progetto Supabase** in Europa.
+3. Nel nuovo progetto, *SQL Editor*, esegui una volta (è la preparazione che fa la migrazione `0016_site_role`):
+   ```sql
+   create role crm_site nologin;
+   grant crm_site to postgres;
+   create extension if not exists pg_trgm with schema extensions;
    ```
-   Qualche avviso su oggetti di Supabase già presenti è normale; controlla che non ci siano errori sulle tabelle del CRM.
-4. Riattiva da *Database → Extensions* `pg_cron` e `pg_trgm` se il nuovo progetto non le ha.
-5. Su Render aggiorna `DATABASE_URL`, `NEXT_PUBLIC_SUPABASE_URL` e le chiavi con quelle del nuovo progetto, poi riavvia il servizio.
-6. Entra con il tuo account e controlla persone, ordini e punti di un paio di attività.
+4. Ripristina i dati del CRM **con i loro permessi** (la stringa è quella del nuovo progetto, *Session pooler*):
+   ```bash
+   docker run --rm -i postgres:17 pg_restore --no-owner -n public -n drizzle --dbname="postgresql://..." < backup-2026-10-19.dump
+   ```
+   Sono normali, e si possono ignorare, solo questi messaggi: `schema "public" already exists` e `permission denied to change default privileges`. Qualsiasi altro errore: fermati e scrivimi.
+5. Ripristina i **login** (solo i dati degli utenti, il resto dello schema `auth` lo ha già Supabase):
+   ```bash
+   docker run --rm -i postgres:17 pg_restore --no-owner --data-only -n auth -t users -t identities --dbname="postgresql://..." < backup-2026-10-19.dump
+   ```
+6. Attiva `pg_cron` da *Database → Extensions* e rimetti la pulizia notturna del cestino (*SQL Editor*):
+   ```sql
+   select cron.schedule('purge-expired', '0 1 * * *', 'select public.purge_expired()');
+   ```
+7. Rifai i passi 2.5–2.6 di `docs/messa-online.md` (indirizzi per i login e modello dell'email di invito) e **spegni la Data API** come indicato lì.
+8. Su Render aggiorna `DATABASE_URL`, `NEXT_PUBLIC_SUPABASE_URL` e le chiavi con quelle del nuovo progetto, poi riavvia il servizio.
+9. Entra con il tuo account e controlla persone, ordini e punti di un paio di attività. I siti collegati continuano a funzionare con le loro chiavi (le chiavi sono nel backup).
 
 Se qualcosa non torna, non cancellare nulla: scrivimi con il messaggio di errore.

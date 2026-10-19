@@ -141,7 +141,12 @@ export function Timeline({ entityType, entityId, initial, initialCursor, current
                   </div>
                 )
               ) : (
-                <p className="text-sm">{describe(e)}</p>
+                <>
+                  <p className="text-sm">{describe(e)}</p>
+                  {e.kind === 'form' && typeof e.data.message === 'string' && e.data.message && (
+                    <p className="mt-1 rounded-md bg-muted p-2 text-sm whitespace-pre-wrap">{e.data.message}</p>
+                  )}
+                </>
               )}
             </li>
           )
