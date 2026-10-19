@@ -5,7 +5,7 @@
 
 - **Creato:** 2026-10-17
 - **Ultimo aggiornamento:** 2026-10-19 (fine sviluppo tappa 2)
-- **Fase attuale:** 3 — Tappa 1 unita in `main` (2026-10-18). **Tappa 2 (siti e fedeltà) sviluppata** sul ramo `tappa-2` (2026-10-19): 14 task completati, in revisione finale prima dell'unione. Prossimo passo: piano della tappa 3 (email, campagne ed eventi).
+- **Fase attuale:** 3 — Tappa 1 unita in `main` (2026-10-18). **Tappa 2 (siti e fedeltà) sviluppata e revisionata** sul ramo `tappa-2` (2026-10-19): 14 task, revisione finale indipendente con correzioni fatte; in attesa della scelta di Simone sull'unione in `main`. Prossimo passo: piano della tappa 3 (email, campagne ed eventi).
 - **Codice:** repository privato https://github.com/Mulosia96/crm (ramo `main`). Pull Request della tappa 1: https://github.com/Mulosia96/crm/pull/1
 - **Piani di sviluppo:** [`docs/superpowers/plans/2026-10-17-roadmap.md`](docs/superpowers/plans/2026-10-17-roadmap.md) (un piano per tappa). Piano attivo: [`tappa 2`](docs/superpowers/plans/2026-10-18-tappa-2-siti-fedelta.md).
 - **Contesto chiaro:** ~95% (raggiunto)
@@ -285,6 +285,8 @@ Fonti: [Supabase – guida prezzi 2026](https://www.jetadmin.io/blog/supabase-pr
 - ~~Altri anti-obiettivi?~~ → No.
 - ~~Entro quando mostrarlo a un cliente?~~ → Nessuna scadenza.
 - ~~Chi decide la parte tecnica?~~ → Claude, spiegando le scelte in parole semplici (§8).
+- **Fedeltà (dalla tappa 2):** quando un cliente revoca il consenso alla raccolta punti, la tessera va chiusa (e i punti persi) o solo fermata? I punti devono scadere (dopo quanti mesi, con avviso)?
+- **Siti collegati:** prima di usare il collegamento con clienti veri, il sito deve riconoscere la persona (codice via SMS o email): con chi farlo e con che costo? (oggi basta il numero, va bene solo per la demo)
 
 ## 12. Registro sessioni
 
@@ -325,5 +327,7 @@ Fonti: [Supabase – guida prezzi 2026](https://www.jetadmin.io/blog/supabase-pr
 - Eseguito il piano della tappa 2 sul ramo `tappa-2`, 14 task: ruolo `crm_site` e chiavi dei siti revocabili; ordini (in centesimi) con pagine Ordini, nuovo ordine e dettaglio; regole fedeltà configurabili (punti per euro, arrotondamento, benvenuto, giorni moltiplicati, premi, regalo di compleanno, livelli) con pagina nelle impostazioni; registro punti solo in aggiunta; **cassa fedeltà da telefono**; riquadri Fedeltà e Ordini sulle schede; **API v1 per i siti** (persone, regole, stato punti, iscrizione, compleanno, ordini) con guida `docs/api-siti.md`; **modulo da incollare** in qualsiasi sito (`/impostazioni/moduli`); filtri su ordini e fedeltà (ultimo ordine, ordini e speso negli ultimi 12 mesi, punti, iscritto, livello); unione, oblio ed export aggiornati con ordini e punti; numeri della pagina iniziale (vendite del mese, iscritti); **backup settimanale esterno** (GitHub Actions + archivio S3 in UE) con **prova di ripristino** (`docs/backup.md`).
 - **Scrok collegato al CRM (facoltativo)**: creato un repository git locale nella cartella di Scrok (nessun remoto, niente pubblicato). Con `CRM_URL` e `CRM_SITE_KEY` il server di Scrok manda ordini, tessere e compleanni al CRM; senza, tutto come prima. Il file per il telefono non è cambiato.
 - Aggiunto all'API un endpoint non previsto dal piano: `POST /api/v1/loyalty/birthday` (serviva a Scrok).
-- Test: 145 unitari, 191 di integrazione, 57 end-to-end (desktop e telefono), build riuscita. Decisioni prese durante l'esecuzione nel registro `.superpowers/sdd/…/progress.md` (verrà copiato in `docs/superpowers/plans/` a fine revisione).
+- Test: 145 unitari, 191 di integrazione, 57 end-to-end (desktop e telefono), build riuscita. Decisioni prese durante l'esecuzione in `docs/superpowers/plans/2026-10-18-tappa-2-registro-esecuzione.md`.
+- Revisione finale indipendente: "pronta con correzioni", nessun problema critico. Corretti con test: chiavi dei siti, premi, regole fedeltà e moduli ora scrivibili **solo dal titolare anche nel database**; il messaggio scritto nel modulo del sito ora si vede nella cronologia; limite anti-spam del modulo non più aggirabile; lo stato dei punti dato ai siti non comprende più data del compleanno, spesa e numero di ordini; backup con i **permessi** e prova di ripristino che li controlla (guida al ripristino riscritta); corpo delle richieste letto a pezzi. 10 problemi minori rimandati (elenco nel registro di esecuzione). Nella guida di messa online: **spegnere la Data API di Supabase** (il CRM non la usa).
+- Test dopo le correzioni: 148 unitari, 196 di integrazione, 57 end-to-end, build riuscita.
 - **Prima del primo cliente reale** (fase B, `docs/messa-online.md`): Supabase Pro, archivio dei backup, segreti su GitHub e **una prova di ripristino riuscita**.

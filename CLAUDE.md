@@ -3,7 +3,7 @@
 - Leggi sempre `PROGETTO.md` all'inizio di ogni sessione: è la memoria del progetto.
 - A fine sessione aggiorna `PROGETTO.md` (decisioni, domande aperte, registro sessioni, % contesto chiaro, data ultimo aggiornamento).
 - Lingua di lavoro: italiano.
-- Fase attuale: tappa 2 (siti e fedeltà) sviluppata sul ramo `tappa-2`; prossimo passo il piano della tappa 3.
+- Fase attuale: tappa 2 (siti e fedeltà) sviluppata e revisionata sul ramo `tappa-2`; prossimo passo: unione in `main`, poi il piano della tappa 3.
 
 ## Sviluppo
 
