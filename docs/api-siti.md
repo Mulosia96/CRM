@@ -109,6 +109,16 @@ curl -X POST "$CRM_URL/api/v1/loyalty/enroll" \
 
 `consentText` è obbligatorio: è il testo che la persona ha accettato e resta registrato con il consenso. Risposta `200`: `{ "contactId": "…", "enrolled": true, "already": false }` (`already: true` se era già iscritta).
 
+### Compleanno — `POST /api/v1/loyalty/birthday`
+
+Registra giorno e mese del compleanno di una persona già iscritta. Si registra **una volta sola**: per cambiarlo la persona chiede all'attività.
+
+```bash
+curl -X POST "$CRM_URL/api/v1/loyalty/birthday"   -H "Authorization: Bearer $CRM_SITE_KEY" -H "Content-Type: application/json"   -d '{ "phone": "345 123 4567", "birthday": { "day": 14, "month": 3 } }'
+```
+
+Risposta `200`: `null`. `404` se la persona non è iscritta, `409` se il compleanno c'è già, `400` se la data non esiste (il 29 febbraio va bene).
+
 ### Nuovo ordine — `POST /api/v1/orders`
 
 ```bash

@@ -6,7 +6,7 @@ import { createContactFor } from '@/features/contacts/service'
 import { recordConsentFor } from '@/features/gdpr/consents'
 import { createRewardFor, enrollFor } from '@/features/loyalty/service'
 import { siteUpsertContact } from '@/features/site-api/contacts'
-import { siteEnroll, siteLoyaltyStatus, siteProgram } from '@/features/site-api/loyalty'
+import { siteEnroll, siteLoyaltyStatus, siteProgram, siteSetBirthday } from '@/features/site-api/loyalty'
 import { siteCreateOrder, siteUpdateOrder } from '@/features/site-api/orders'
 import { createSiteKeyFor } from '@/features/sites/service'
 import type { ServiceCtx } from '@/lib/service-ctx'
@@ -172,5 +172,14 @@ describe('site loyalty', () => {
     await createRewardFor(a, { name: 'Bibita', cost: 15 })
     const p = await siteProgram(siteA)
     expect(p).toMatchObject({ ok: true, data: { pointsPerEuro: 1, rewards: [{ name: 'Bibita', cost: 15 }], birthdayGift: null } })
+  })
+
+  test('the site sets the birthday once on an enrolled person', async () => {
+    expect(await siteSetBirthday(siteA, { phone: '3451234567', birthday: { day: 14, month: 3 } })).toMatchObject({ ok: false, code: 'not_found' })
+    await siteEnroll(siteA, { phone: '3451234567', consentText: 'Acconsento' })
+    expect(await siteSetBirthday(siteA, { phone: '345 123 4567', birthday: { day: 14, month: 3 } })).toMatchObject({ ok: true })
+    expect(await siteSetBirthday(siteA, { phone: '3451234567', birthday: { day: 1, month: 4 } })).toMatchObject({ ok: false, code: 'conflict' })
+    expect(await siteSetBirthday(siteA, { phone: '3451234567', birthday: { day: 31, month: 2 } })).toMatchObject({ ok: false, code: 'invalid' })
+    expect(await siteLoyaltyStatus(siteA, { phone: '3451234567' })).toMatchObject({ ok: true, data: { birthday: { day: 14, month: 3 } } })
   })
 })

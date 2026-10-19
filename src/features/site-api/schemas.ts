@@ -58,6 +58,10 @@ export const enrollBody = sitePerson
   .extend({ birthday: birthday.optional(), consentText: consentText.min(1, 'Serve il testo del consenso che la persona ha accettato') })
   .refine(p => p.email || p.phone, { message: 'Serve l’email o il telefono della persona' })
 
+export const birthdayBody = z
+  .object({ email, phone, birthday })
+  .refine(q => q.email || q.phone, { message: 'Indica il telefono o l’email' })
+
 export const siteOrderBody = z.object({
   externalId: z.string().trim().min(1, 'Manca il numero dell’ordine (externalId)').max(100, 'Il numero dell’ordine è troppo lungo'),
   person: identifiedPerson,

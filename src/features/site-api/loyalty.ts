@@ -1,11 +1,13 @@
 import 'server-only'
+import { and, eq } from 'drizzle-orm'
 import { withSiteDb } from '@/db/client'
+import { loyaltyCards } from '@/db/schema'
 import { getProgram } from '@/features/loyalty/program'
 import type { LoyaltyProgram } from '@/features/loyalty/rules'
-import { cardStatus, enrollTx, listRewards, type CardStatus } from '@/features/loyalty/service'
+import { cardStatus, enrollTx, listRewards, setBirthdayTx, type CardStatus } from '@/features/loyalty/service'
 import { fail, ok, type ActionResult } from '@/lib/action-result'
 import { findOrCreatePerson, findPerson, siteCtx, SITE_SOURCE, type Site } from './contacts'
-import { enrollBody, firstIssue, loyaltyQuery } from './schemas'
+import { birthdayBody, enrollBody, firstIssue, loyaltyQuery } from './schemas'
 
 export type SiteProgram = Pick<LoyaltyProgram, 'pointsPerEuro' | 'rounding' | 'welcomeBonus' | 'multipliers'> & {
   rewards: { id: string; name: string; cost: number }[]
@@ -56,5 +58,22 @@ export async function siteEnroll(site: Site, body: unknown): Promise<ActionResul
     const r = await enrollTx(tx, siteCtx(site), contactId, 'sito', { birthday, consentSource: SITE_SOURCE, consentText })
     if (r === 'not_found') return fail('Persona non trovata', 'not_found')
     return ok({ contactId, enrolled: true, already: r === 'already' })
+  })
+}
+
+/** Birthday (day and month) of an enrolled person, set once: changing it is up to the business. */
+export async function siteSetBirthday(site: Site, body: unknown): Promise<ActionResult<null>> {
+  const parsed = birthdayBody.safeParse(body)
+  if (!parsed.success) return fail(firstIssue(parsed.error), 'invalid')
+  return withSiteDb(site.accountId, async tx => {
+    const person = await findPerson(tx, site.accountId, parsed.data)
+    const [card] = person
+      ? await tx
+          .select({ id: loyaltyCards.contactId })
+          .from(loyaltyCards)
+          .where(and(eq(loyaltyCards.accountId, site.accountId), eq(loyaltyCards.contactId, person.id)))
+      : []
+    if (!person || !card) return fail('La persona non è iscritta alla raccolta punti', 'not_found')
+    return setBirthdayTx(tx, siteCtx(site), person.id, parsed.data.birthday)
   })
 }
