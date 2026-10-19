@@ -47,6 +47,16 @@ Servono tre account intestati a te: **GitHub** (per il codice), **Supabase** (da
 
 Apri l'indirizzo, crea un account con una tua email, rispondi alle tre domande e prova import, filtri, segmenti ed export con dati inventati.
 
+## Fase B: prima del primo cliente reale
+
+Il giorno in cui entrano i dati di un'attività vera (anche in prova gratuita), **prima** di importarli:
+
+1. **Supabase Pro** (circa 25 $/mese): backup giornalieri tenuti 7 giorni. *Organization → Billing*.
+2. **Render a pagamento** (piano Starter): il server non si addormenta più.
+3. **Copia settimanale esterna**: archivio in UE e segreti su GitHub come in `docs/backup.md`, poi un primo backup a mano (*Actions → Backup settimanale → Run workflow*).
+4. **Prova di ripristino** una volta, come in `docs/backup.md`: solo quando stampa "Ripristino riuscito" si possono inserire dati veri. Annota la data in `PROGETTO.md`.
+5. Se l'attività ha un sito collegato: `NEXT_PUBLIC_SITE_URL` deve essere l'indirizzo vero del CRM (serve per i moduli da incollare), e la chiave del sito va **solo** nel server del sito.
+
 ## Cosa NON fare in fase A
 
 - Non importare i clienti di un'attività reale.

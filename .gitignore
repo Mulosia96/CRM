@@ -54,3 +54,6 @@ next-env.d.ts
 supabase/.branches
 supabase/.temp
 *.log
+
+# local backups (npm run backup)
+/backups/
