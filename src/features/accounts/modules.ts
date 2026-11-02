@@ -12,7 +12,10 @@ export type OnboardingAnswers = {
 
 export type NavKey = 'home' | 'contacts' | 'companies' | 'orders' | 'deals' | 'campaigns' | 'events' | 'loyalty' | 'reports' | 'segments'
 
-export type NavItem = { key: NavKey; label: string; href: string }
+/** Menu group: the everyday work, or the tools to reach many people (design 2026-11-02 §3.1). */
+export type NavGroup = 'main' | 'marketing'
+
+export type NavItem = { key: NavKey; label: string; href: string; group: NavGroup }
 
 /** Parts that can be switched on/off, with the text shown in the settings. */
 export const MODULE_INFO: Record<keyof Modules, { label: string; description: string }> = {
@@ -40,11 +43,11 @@ export function modulesFromOnboarding(a: OnboardingAnswers): Modules {
 }
 
 const MODULE_NAV: { module: keyof Modules; item: NavItem }[] = [
-  { module: 'sales', item: { key: 'deals', label: 'Trattative', href: '/trattative' } },
-  { module: 'campaigns', item: { key: 'campaigns', label: 'Campagne', href: '/campagne' } },
-  { module: 'events', item: { key: 'events', label: 'Eventi', href: '/eventi' } },
-  { module: 'orders', item: { key: 'orders', label: 'Ordini', href: '/ordini' } },
-  { module: 'loyalty', item: { key: 'loyalty', label: 'Fedeltà', href: '/fedelta' } },
+  { module: 'orders', item: { key: 'orders', label: 'Ordini', href: '/ordini', group: 'main' } },
+  { module: 'loyalty', item: { key: 'loyalty', label: 'Fedeltà', href: '/fedelta', group: 'main' } },
+  { module: 'sales', item: { key: 'deals', label: 'Trattative', href: '/trattative', group: 'main' } },
+  { module: 'campaigns', item: { key: 'campaigns', label: 'Campagne', href: '/campagne', group: 'marketing' } },
+  { module: 'events', item: { key: 'events', label: 'Eventi', href: '/eventi', group: 'marketing' } },
 ]
 
 /** What a role must be able to see for each menu entry (design 2026-11-02 §4.3). */
@@ -52,18 +55,23 @@ const NAV_ACCESS: Partial<Record<NavKey, [Area, Action][]>> = {
   contacts: [['contacts', 'view']],
   companies: [['contacts', 'view']],
   orders: [['orders', 'view']],
-  loyalty: [['loyalty_desk', 'view'], ['loyalty_rules', 'view']],
+  loyalty: [
+    ['loyalty_desk', 'view'],
+    ['loyalty_rules', 'view'],
+  ],
   segments: [['segments', 'view']],
 }
 
 /** Menu entries: built parts that are switched on and that the role may see. Without a role, every part. */
 export function navItems(modules: Modules, role?: RoleGrant): NavItem[] {
   const core: NavItem[] = [
-    { key: 'home', label: 'Inizio', href: '/inizio' },
-    { key: 'contacts', label: 'Contatti', href: '/contatti' },
-    { key: 'companies', label: 'Aziende', href: '/aziende' },
+    { key: 'home', label: 'Inizio', href: '/inizio', group: 'main' },
+    { key: 'contacts', label: 'Contatti', href: '/contatti', group: 'main' },
+    { key: 'companies', label: 'Aziende', href: '/aziende', group: 'main' },
   ]
   const optional = MODULE_NAV.filter(m => modules[m.module] && BUILT_MODULES.has(m.module)).map(m => m.item)
   const visible = (i: NavItem) => !role || !NAV_ACCESS[i.key] || NAV_ACCESS[i.key]!.some(([a, x]) => can(role, a, x))
-  return [...core, ...optional, { key: 'segments' as const, label: 'Segmenti', href: '/segmenti' }].filter(visible)
+  const all: NavItem[] = [...core, ...optional, { key: 'segments', label: 'Segmenti', href: '/segmenti', group: 'marketing' }]
+  // Everyday work first, then marketing; inside each group the order above.
+  return [...all.filter(i => i.group === 'main'), ...all.filter(i => i.group === 'marketing')].filter(visible)
 }

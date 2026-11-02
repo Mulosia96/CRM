@@ -15,7 +15,7 @@ export default async function AppLayout({ children }: LayoutProps<'/'>) {
   return (
     <div className="flex min-h-dvh w-full">
       <ThemeSync saved={prefs.theme} />
-      <Sidebar items={items} accountName={ctx.account.name} accounts={ctx.accounts} currentAccountId={ctx.account.id} />
+      <Sidebar items={items} accountName={ctx.account.name} accounts={ctx.accounts} currentAccountId={ctx.account.id} collapsed={prefs.navCollapsed} />
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b bg-background/95 px-4 backdrop-blur">
           <p className="truncate font-semibold md:hidden">{ctx.account.name}</p>

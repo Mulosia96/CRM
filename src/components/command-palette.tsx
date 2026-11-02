@@ -62,17 +62,21 @@ export function CommandPalette() {
   }
 
   const shown = q.trim().length >= 2 ? items : []
+  // ⌘K on a Mac, Ctrl K elsewhere (decided after mount, the server does not know the computer).
+  const [shortcut, setShortcut] = useState('Ctrl K')
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- known only in the browser
+  useEffect(() => setShortcut(/Mac|iPhone|iPad/.test(navigator.platform) ? '⌘K' : 'Ctrl K'), [])
 
   return (
     <>
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="hidden h-9 w-full max-w-md items-center gap-2 rounded-md border bg-muted/40 px-3 text-sm text-muted-foreground hover:bg-muted md:flex"
+        className="hidden h-10 w-full max-w-lg items-center gap-2 rounded-lg border bg-card px-3 text-sm text-muted-foreground outline-none hover:border-ring focus-visible:ring-2 focus-visible:ring-ring md:flex"
       >
         <Search className="size-4" aria-hidden />
-        <span className="flex-1 text-left">Cerca o fai qualcosa…</span>
-        <kbd className="rounded border bg-background px-1.5 text-xs">Ctrl K</kbd>
+        <span className="flex-1 text-left">Cerca o scrivi un’azione</span>
+        <kbd className="rounded-md border bg-background px-1.5 text-xs">{shortcut}</kbd>
       </button>
       <Button variant="ghost" size="icon" className="md:hidden" aria-label="Cerca" onClick={() => setOpen(true)}>
         <Search className="size-5" aria-hidden />
