@@ -52,7 +52,7 @@ export function BulkBar({ entityType, selected, tags, customDefs, staticSegments
   ]
 
   return (
-    <div className="space-y-2 rounded-md border bg-muted/40 p-2">
+    <div className="space-y-2 rounded-xl border bg-card p-3 shadow-sm">
       <div className="flex flex-wrap items-center gap-2">
         <span className="px-1 text-sm font-medium">{n === 1 ? '1 selezionato' : `${n} selezionati`}</span>
         <Button size="sm" variant={mode === 'tag' ? 'secondary' : 'outline'} onClick={() => setMode(mode === 'tag' ? 'none' : 'tag')}>
@@ -80,7 +80,7 @@ export function BulkBar({ entityType, selected, tags, customDefs, staticSegments
       </div>
       {mode === 'tag' && (
         <div className="flex flex-wrap items-center gap-2">
-          <select aria-label="Etichetta" className="h-8 rounded-md border bg-background px-2 text-sm" value={tagId} onChange={e => setTagId(e.target.value)}>
+          <select aria-label="Etichetta" className="h-9 rounded-lg border border-input bg-card px-2 text-sm" value={tagId} onChange={e => setTagId(e.target.value)}>
             <option value="">Scegli un’etichetta</option>
             {tags.map(t => (
               <option key={t.id} value={t.id}>
@@ -105,7 +105,7 @@ export function BulkBar({ entityType, selected, tags, customDefs, staticSegments
       )}
       {mode === 'field' && (
         <div className="flex flex-wrap items-center gap-2">
-          <select aria-label="Campo" className="h-8 rounded-md border bg-background px-2 text-sm" value={field} onChange={e => setField(e.target.value as BulkField)}>
+          <select aria-label="Campo" className="h-9 rounded-lg border border-input bg-card px-2 text-sm" value={field} onChange={e => setField(e.target.value as BulkField)}>
             {fields.map(f => (
               <option key={f.value} value={f.value}>
                 {f.label}
@@ -120,7 +120,7 @@ export function BulkBar({ entityType, selected, tags, customDefs, staticSegments
       )}
       {mode === 'segment' && (
         <div className="flex flex-wrap items-center gap-2">
-          <select aria-label="Segmento fisso" className="h-8 rounded-md border bg-background px-2 text-sm" value={segmentId} onChange={e => setSegmentId(e.target.value)}>
+          <select aria-label="Segmento fisso" className="h-9 rounded-lg border border-input bg-card px-2 text-sm" value={segmentId} onChange={e => setSegmentId(e.target.value)}>
             <option value="">Scegli un segmento fisso</option>
             {staticSegments.map(s => (
               <option key={s.id} value={s.id}>

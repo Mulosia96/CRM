@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import { Download, Plus, Upload } from 'lucide-react'
+import { PageHeader } from '@/components/layout/page-header'
 import { Button } from '@/components/ui/button'
 
 type Props = {
@@ -21,40 +22,35 @@ type Props = {
  */
 export function ListPage({ title, description, newHref, importHref, exportControl, canExport, filters, bulkActions, children }: Props) {
   return (
-    <div className="space-y-4 p-4">
-      <header className="flex flex-wrap items-center justify-between gap-3">
-        <div className="min-w-0">
-          <h1 className="text-2xl font-semibold">{title}</h1>
-          {description && <p className="text-sm text-muted-foreground">{description}</p>}
-        </div>
-        <div className="flex items-center gap-2">
-          {newHref && (
-            <Button size="sm" nativeButton={false} render={<Link href={newHref} />}>
-              <Plus aria-hidden />
-              Nuovo
-            </Button>
-          )}
-          {importHref && (
-            <Button size="sm" variant="outline" nativeButton={false} render={<Link href={importHref} />}>
-              <Upload aria-hidden />
-              Importa
-            </Button>
-          )}
-          {canExport && exportControl ? (
-            exportControl
-          ) : (
-            <Button
-              size="sm"
-              variant="outline"
-              disabled
-              title={canExport ? 'Esportazione non disponibile qui' : 'Solo il titolare può esportare'}
-            >
-              <Download aria-hidden />
-              Esporta
-            </Button>
-          )}
-        </div>
-      </header>
+    <div className="mx-auto max-w-7xl space-y-4 p-4 md:p-6">
+      <PageHeader
+        title={title}
+        description={description}
+        actions={
+          <>
+            {newHref && (
+              <Button size="sm" nativeButton={false} render={<Link href={newHref} />}>
+                <Plus aria-hidden />
+                Nuovo
+              </Button>
+            )}
+            {importHref && (
+              <Button size="sm" variant="outline" nativeButton={false} render={<Link href={importHref} />}>
+                <Upload aria-hidden />
+                Importa
+              </Button>
+            )}
+            {canExport && exportControl ? (
+              exportControl
+            ) : (
+              <Button size="sm" variant="outline" disabled title={canExport ? 'Esportazione non disponibile qui' : 'Solo il titolare può esportare'}>
+                <Download aria-hidden />
+                Esporta
+              </Button>
+            )}
+          </>
+        }
+      />
       {!canExport && <p className="sr-only">Solo il titolare può esportare</p>}
       {filters}
       {bulkActions}

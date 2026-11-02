@@ -41,7 +41,7 @@ export function CompanyLinks({ contactId, links }: { contactId: string; links: C
       {links.length === 0 && <p className="text-sm text-muted-foreground">Non è collegato a nessuna azienda.</p>}
       <ul className="space-y-2">
         {links.map(l => (
-          <li key={l.companyId} className="flex flex-wrap items-center justify-between gap-2 rounded-md border p-2">
+          <li key={l.companyId} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border p-2">
             <span className="min-w-0">
               <Link href={`/aziende/${l.companyId}`} className="font-medium hover:underline">
                 {l.name}
@@ -62,7 +62,7 @@ export function CompanyLinks({ contactId, links }: { contactId: string; links: C
           </li>
         ))}
       </ul>
-      <div className="space-y-2 rounded-md border p-3">
+      <div className="space-y-2 rounded-lg border p-3">
         <Label htmlFor="company-search">Collega a un’azienda</Label>
         <Input id="company-search" placeholder="Cerca per nome o partita IVA" value={q} onChange={e => setQ(e.target.value)} />
         <div className="flex flex-wrap items-center gap-3">

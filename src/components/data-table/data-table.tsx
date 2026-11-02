@@ -13,6 +13,7 @@ import {
   DropdownMenuLabel,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
+import { EmptyState } from '@/components/layout/empty-state'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 
 export type DataColumn<Row> = {
@@ -30,6 +31,9 @@ type Props<Row extends { id: string }> = {
   rows: Row[]
   rowHref: (row: Row) => string
   emptyText: string
+  /** What to do when the list is empty ("Importa i tuoi clienti o aggiungine uno.") and the buttons to do it. */
+  emptyHint?: string
+  emptyAction?: React.ReactNode
   selectable?: boolean
   onSelectionChange?: (ids: string[]) => void
   /** Changing this clears the selection (e.g. after a bulk operation). */
@@ -51,6 +55,8 @@ export function DataTable<Row extends { id: string }>({
   rows,
   rowHref,
   emptyText,
+  emptyHint,
+  emptyAction,
   selectable = false,
   onSelectionChange,
   selectionResetKey,
@@ -111,7 +117,7 @@ export function DataTable<Row extends { id: string }>({
           </DropdownMenuContent>
         </DropdownMenu>
       </div>
-      <div className="overflow-x-auto rounded-md border">
+      <div className="overflow-x-auto rounded-xl border bg-card">
         <Table>
           <TableHeader>
             <TableRow>
@@ -132,8 +138,8 @@ export function DataTable<Row extends { id: string }>({
           <TableBody>
             {rows.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={shown.length + (selectable ? 1 : 0)} className="py-10 text-center text-muted-foreground">
-                  {emptyText}
+                <TableCell colSpan={shown.length + (selectable ? 1 : 0)} className="whitespace-normal">
+                  <EmptyState title={emptyText} text={emptyHint} action={emptyAction} />
                 </TableCell>
               </TableRow>
             ) : (

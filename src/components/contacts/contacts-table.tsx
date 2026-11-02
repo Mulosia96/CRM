@@ -58,6 +58,7 @@ export function ContactsTable({ rows, customDefs = [], tagsById = {}, extraColum
       rows={rows}
       rowHref={r => `/contatti/${r.id}`}
       emptyText="Nessun contatto da mostrare."
+      emptyHint="Cambia la ricerca o i filtri, oppure importa i tuoi clienti o aggiungine uno con Nuovo."
       selectable={!!onSelectionChange}
       onSelectionChange={onSelectionChange}
       selectionResetKey={selectionResetKey}

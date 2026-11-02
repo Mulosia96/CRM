@@ -158,7 +158,7 @@ export function ContactForm({ contactId, initial, customDefs = [], initialCustom
       {children}
 
       {error && (
-        <div role="alert" className="space-y-2 rounded-md border border-destructive/40 bg-destructive/5 p-3 text-sm">
+        <div role="alert" className="space-y-2 rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-sm">
           <p className="text-destructive">{error}</p>
           {duplicates.length > 0 && (
             <>

@@ -21,14 +21,14 @@ export function TrashView({ items, operations, isOwner }: { items: TrashItem[]; 
   }
 
   return (
-    <div className="space-y-8">
-      <section className="space-y-2">
-        <h2 className="font-medium">Nel cestino</h2>
+    <div className="space-y-4">
+      <section className="space-y-2 rounded-xl border bg-card p-4">
+        <h2 className="font-semibold">Nel cestino</h2>
         <p className="text-sm text-muted-foreground">Restano qui 30 giorni, poi vengono cancellati definitivamente.</p>
-        <ul className="divide-y rounded-md border">
-          {items.length === 0 && <li className="p-3 text-sm text-muted-foreground">Il cestino è vuoto.</li>}
+        <ul className="-mx-4 divide-y border-t">
+          {items.length === 0 && <li className="px-4 py-3 text-sm text-muted-foreground">Il cestino è vuoto.</li>}
           {items.map(i => (
-            <li key={`${i.type}-${i.id}`} className="flex flex-wrap items-center gap-2 p-3">
+            <li key={`${i.type}-${i.id}`} className="flex flex-wrap items-center gap-2 px-4 py-3">
               <span className="min-w-0 flex-1">
                 <span className="block font-medium">{i.title}</span>
                 <span className="block text-sm text-muted-foreground">
@@ -57,13 +57,13 @@ export function TrashView({ items, operations, isOwner }: { items: TrashItem[]; 
         </ul>
       </section>
 
-      <section className="space-y-2">
-        <h2 className="font-medium">Operazioni recenti</h2>
+      <section className="space-y-2 rounded-xl border bg-card p-4">
+        <h2 className="font-semibold">Operazioni recenti</h2>
         <p className="text-sm text-muted-foreground">Import, modifiche e eliminazioni di massa degli ultimi 30 giorni: puoi annullarle.</p>
-        <ul className="divide-y rounded-md border">
-          {operations.length === 0 && <li className="p-3 text-sm text-muted-foreground">Nessuna operazione da annullare.</li>}
+        <ul className="-mx-4 divide-y border-t">
+          {operations.length === 0 && <li className="px-4 py-3 text-sm text-muted-foreground">Nessuna operazione da annullare.</li>}
           {operations.map(o => (
-            <li key={o.id} className="flex flex-wrap items-center gap-2 p-3">
+            <li key={o.id} className="flex flex-wrap items-center gap-2 px-4 py-3">
               <span className="min-w-0 flex-1">
                 <span className="block font-medium">{o.summary}</span>
                 <span className="block text-sm text-muted-foreground">{formatDateTime(o.createdAt)}</span>

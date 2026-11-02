@@ -17,16 +17,20 @@ type TabKey = (typeof TABS)[number]['key']
  */
 export function RecordLayout({ data, timeline, links }: { data: React.ReactNode; timeline: React.ReactNode; links: React.ReactNode }) {
   const [tab, setTab] = useState<TabKey>('data')
-  const panel = (key: TabKey) => cn(tab === key ? 'block' : 'hidden', 'lg:block min-w-0')
+  // Each column on its own Studio surface.
+  const panel = (key: TabKey) => cn(tab === key ? 'block' : 'hidden', 'min-w-0 self-start rounded-xl border bg-card p-4 lg:block')
   return (
     <div className="space-y-4">
-      <div role="tablist" aria-label="Sezioni della scheda" className="flex gap-1 rounded-md bg-muted p-1 lg:hidden">
+      <div role="tablist" aria-label="Sezioni della scheda" className="flex gap-1 rounded-lg border bg-card p-0.5 lg:hidden">
         {TABS.map(t => (
           <button
             key={t.key}
             role="tab"
             aria-selected={tab === t.key}
-            className={cn('flex-1 rounded px-3 py-1.5 text-sm', tab === t.key ? 'bg-background font-medium shadow-sm' : 'text-muted-foreground')}
+            className={cn(
+              'flex-1 rounded-md px-3 py-1.5 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring',
+              tab === t.key ? 'bg-accent font-medium text-foreground' : 'text-muted-foreground',
+            )}
             onClick={() => setTab(t.key)}
           >
             {t.label}

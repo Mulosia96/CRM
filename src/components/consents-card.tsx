@@ -42,10 +42,10 @@ export function ConsentsCard({ contactId, consents, canErase }: Props) {
         {PURPOSES.map(p => {
           const c = consents[p.key]
           return (
-            <li key={p.key} className="rounded-md border p-2 text-sm">
+            <li key={p.key} className="rounded-lg border p-2 text-sm">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="font-medium">{p.label}</span>
-                <span className={c.status === 'granted' ? 'text-green-700 dark:text-green-400' : 'text-muted-foreground'}>{STATUS_LABEL[c.status]}</span>
+                <span className={c.status === 'granted' ? 'text-success' : 'text-muted-foreground'}>{STATUS_LABEL[c.status]}</span>
               </div>
               {c.recordedAt && (
                 <p className="text-xs text-muted-foreground">
@@ -96,7 +96,7 @@ export function ConsentsCard({ contactId, consents, canErase }: Props) {
         )}
       </div>
       {showErase && (
-        <div className="space-y-2 rounded-md border border-destructive/40 bg-destructive/5 p-3 text-sm">
+        <div className="space-y-2 rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-sm">
           <p>
             Cancella subito e per sempre la persona e tutto quello che la riguarda (note, etichette, consensi). <strong>Non si può annullare.</strong> Si
             usa quando la persona chiede di essere dimenticata.

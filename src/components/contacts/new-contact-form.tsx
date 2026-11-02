@@ -16,7 +16,7 @@ export function NewContactForm({ customDefs }: { customDefs: CustomFieldDef[] })
       customDefs={customDefs}
       extendInput={input => (consent ? { ...input, consentEmail: { source } } : input)}
     >
-      <div className="space-y-2 rounded-md border p-3">
+      <div className="space-y-2 rounded-lg border p-3">
         <label className="flex items-start gap-2 text-sm">
           <Checkbox checked={consent} onCheckedChange={v => setConsent(v)} className="mt-0.5" />
           Ha dato il consenso a ricevere email promozionali

@@ -1,6 +1,7 @@
 import { can } from '@/features/members/permissions'
 import { guard } from '@/lib/guard'
 import Link from 'next/link'
+import { PageHeader } from '@/components/layout/page-header'
 import { notFound } from 'next/navigation'
 import { CompanyForm } from '@/components/companies/company-form'
 import { DeleteRecordButton } from '@/components/bulk/delete-record-button'
@@ -35,23 +36,20 @@ export default async function CompanyPage({ params }: PageProps<'/aziende/[id]'>
       allTags: await listTags(tx, ctx.account.id),
       tags: await tagsOf(tx, ctx.account.id, 'company', id),
       timeline: await listTimeline(tx, ctx.account.id, 'company', id, undefined, hiddenKinds(ctx.role)),
-      orders: ctx.account.modules.orders && can(ctx.role, 'orders', 'view') ? await listOrders(tx, ctx.account.id, { companyId: id, page: 1, pageSize: 5 }) : null,
+      orders:
+        ctx.account.modules.orders && can(ctx.role, 'orders', 'view') ? await listOrders(tx, ctx.account.id, { companyId: id, page: 1, pageSize: 5 }) : null,
     }
   })
   if (!data) notFound()
   const { company, people, defs, allTags, tags, timeline, orders } = data
 
   return (
-    <div className="space-y-4 p-4">
-      <header className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <Link href="/aziende" className="text-sm text-muted-foreground hover:underline">
-            ← Aziende
-          </Link>
-          <h1 className="text-2xl font-semibold">{company.name}</h1>
-        </div>
-        <DeleteRecordButton type="company" id={company.id} listHref="/aziende" />
-      </header>
+    <div className="mx-auto max-w-7xl space-y-4 p-4 md:p-6">
+      <PageHeader
+        back={{ href: '/aziende', label: 'Tutte le aziende' }}
+        title={company.name}
+        actions={<DeleteRecordButton type="company" id={company.id} listHref="/aziende" />}
+      />
       <RecordLayout
         data={
           <CompanyForm

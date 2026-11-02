@@ -98,7 +98,7 @@ export function ImportWizard({ initialKind, defs, tags }: Props) {
           <p className="text-sm">
             Ho trovato <strong>{upload.rowCount}</strong> righe. Dimmi cosa contiene ogni colonna (ho già provato a indovinare).
           </p>
-          <div className="overflow-x-auto rounded-md border">
+          <div className="overflow-x-auto rounded-xl border bg-card">
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b bg-muted/40 text-left">
@@ -114,7 +114,7 @@ export function ImportWizard({ initialKind, defs, tags }: Props) {
                     <td className="p-2">
                       <select
                         aria-label={`Destinazione della colonna ${h}`}
-                        className="h-8 rounded-md border bg-background px-2"
+                        className="h-9 rounded-lg border border-input bg-card px-2"
                         value={mapping[h] ?? 'ignore'}
                         onChange={e => setMapping({ ...mapping, [h]: e.target.value as MappingTarget })}
                       >
@@ -162,22 +162,22 @@ export function ImportWizard({ initialKind, defs, tags }: Props) {
       {step === 2 && upload && preview && (
         <div className="space-y-4">
           <ul className="grid gap-2 sm:grid-cols-3">
-            <li className="rounded-md border p-3">
+            <li className="rounded-xl border bg-card p-3">
               <span className="block text-2xl font-semibold">{preview.validCount}</span>
               <span className="text-sm text-muted-foreground">righe pronte</span>
             </li>
-            <li className="rounded-md border p-3">
+            <li className="rounded-xl border bg-card p-3">
               <span className="block text-2xl font-semibold">{preview.errorCount}</span>
               <span className="text-sm text-muted-foreground">righe con errori (saltate)</span>
             </li>
-            <li className="rounded-md border p-3">
+            <li className="rounded-xl border bg-card p-3">
               <span className="block text-2xl font-semibold">{preview.duplicateCount}</span>
               <span className="text-sm text-muted-foreground">già presenti nel CRM</span>
             </li>
           </ul>
 
           {preview.errors.length > 0 && (
-            <details className="rounded-md border p-3" open={preview.errors.length <= 5}>
+            <details className="rounded-xl border bg-card p-3" open={preview.errors.length <= 5}>
               <summary className="cursor-pointer text-sm font-medium">Righe con errori</summary>
               <ul className="mt-2 space-y-1 text-sm">
                 {preview.errors.map(e => (
@@ -189,7 +189,7 @@ export function ImportWizard({ initialKind, defs, tags }: Props) {
             </details>
           )}
           {preview.duplicates.length > 0 && (
-            <details className="rounded-md border p-3">
+            <details className="rounded-xl border bg-card p-3">
               <summary className="cursor-pointer text-sm font-medium">Già presenti nel CRM</summary>
               <ul className="mt-2 space-y-1 text-sm">
                 {preview.duplicates.map(d => (
@@ -205,7 +205,7 @@ export function ImportWizard({ initialKind, defs, tags }: Props) {
             </details>
           )}
           {preview.duplicatesInFile.length > 0 && (
-            <details className="rounded-md border p-3">
+            <details className="rounded-xl border bg-card p-3">
               <summary className="cursor-pointer text-sm font-medium">Doppioni dentro il file</summary>
               <ul className="mt-2 space-y-1 text-sm">
                 {preview.duplicatesInFile.map((d, i) => (
@@ -235,7 +235,7 @@ export function ImportWizard({ initialKind, defs, tags }: Props) {
 
           <div className="space-y-2">
             <Label htmlFor="import-tag">Aggiungi un’etichetta a tutti (facoltativo)</Label>
-            <select id="import-tag" className="h-9 rounded-md border bg-background px-2 text-sm" value={tagId} onChange={e => setTagId(e.target.value)}>
+            <select id="import-tag" className="h-9 rounded-lg border border-input bg-card px-2 text-sm" value={tagId} onChange={e => setTagId(e.target.value)}>
               <option value="">Nessuna</option>
               {tags.map(t => (
                 <option key={t.id} value={t.id}>

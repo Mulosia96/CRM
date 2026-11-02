@@ -9,13 +9,16 @@ import { isGroup, OP_LABEL, type FilterGroup } from '@/features/segments/types'
 import { listTags } from '@/features/tags/service'
 import { getAppContext } from '@/lib/context'
 import { SegmentActions } from './segment-actions'
+import { PageHeader } from '@/components/layout/page-header'
 
 const UUID = /^[0-9a-f-]{36}$/i
 
 function describeGroup(g: FilterGroup, label: (field: string) => string, valueLabel: (v: unknown) => string): string {
   if (g.conditions.length === 0) return 'tutti'
   const parts = g.conditions.map(c =>
-    isGroup(c) ? `(${describeGroup(c, label, valueLabel)})` : `${label(c.field)} ${OP_LABEL[c.op]}${c.value !== undefined && c.value !== '' ? ` ${valueLabel(c.value)}` : ''}`,
+    isGroup(c)
+      ? `(${describeGroup(c, label, valueLabel)})`
+      : `${label(c.field)} ${OP_LABEL[c.op]}${c.value !== undefined && c.value !== '' ? ` ${valueLabel(c.value)}` : ''}`,
   )
   return parts.join(g.match === 'all' ? ' e ' : ' oppure ')
 }
@@ -42,11 +45,8 @@ export default async function SegmentPage({ params }: PageProps<'/segmenti/[id]'
   const listHref = `/${seg.objectType === 'contact' ? 'contatti' : 'aziende'}?segmento=${seg.id}`
 
   return (
-    <div className="mx-auto max-w-3xl space-y-4 p-4">
-      <Link href="/segmenti" className="text-sm text-muted-foreground hover:underline">
-        ← Segmenti
-      </Link>
-      <h1 className="text-2xl font-semibold">{seg.name}</h1>
+    <div className="mx-auto max-w-4xl space-y-4 p-4 md:p-6">
+      <PageHeader back={{ href: '/segmenti', label: 'Tutti i segmenti' }} title={seg.name} />
       <p>
         {seg.kind === 'dynamic' ? 'Segmento dinamico: si aggiorna da solo.' : 'Segmento fisso: contiene chi ci aggiungi tu.'}{' '}
         {count === null ? (

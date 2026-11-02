@@ -29,14 +29,7 @@ export function ListSearch({ placeholder }: { placeholder: string }) {
   return (
     <div className="relative max-w-sm flex-1">
       <Search className="absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
-      <Input
-        type="search"
-        aria-label={placeholder}
-        placeholder={placeholder}
-        className="pl-8"
-        value={value}
-        onChange={e => setValue(e.target.value)}
-      />
+      <Input type="search" aria-label={placeholder} placeholder={placeholder} className="pl-8" value={value} onChange={e => setValue(e.target.value)} />
     </div>
   )
 }
@@ -58,8 +51,30 @@ export function Pagination({ page, pageSize, total }: { page: number; pageSize: 
         {from}–{to} di {total}
       </span>
       <span className="flex gap-3">
-        {page > 1 ? <Link href={href(page - 1)}>← Precedenti</Link> : <span aria-hidden>← Precedenti</span>}
-        {page < pages ? <Link href={href(page + 1)}>Successivi →</Link> : <span aria-hidden>Successivi →</span>}
+        {page > 1 ? (
+          <Link
+            href={href(page - 1)}
+            className="rounded-md font-medium text-foreground outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            ← Precedenti
+          </Link>
+        ) : (
+          <span aria-hidden className="opacity-50">
+            ← Precedenti
+          </span>
+        )}
+        {page < pages ? (
+          <Link
+            href={href(page + 1)}
+            className="rounded-md font-medium text-foreground outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            Successivi →
+          </Link>
+        ) : (
+          <span aria-hidden className="opacity-50">
+            Successivi →
+          </span>
+        )}
       </span>
     </nav>
   )

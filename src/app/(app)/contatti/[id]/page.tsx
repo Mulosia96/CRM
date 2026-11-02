@@ -1,6 +1,6 @@
 import { guard } from '@/lib/guard'
 import { can } from '@/features/members/permissions'
-import Link from 'next/link'
+import { PageHeader } from '@/components/layout/page-header'
 import { notFound } from 'next/navigation'
 import { MessageCircle } from 'lucide-react'
 import { CompanyLinks } from '@/components/contacts/company-links'
@@ -45,34 +45,34 @@ export default async function ContactPage({ params }: PageProps<'/contatti/[id]'
       tags: await tagsOf(tx, ctx.account.id, 'contact', id),
       timeline: await listTimeline(tx, ctx.account.id, 'contact', id, undefined, hiddenKinds(ctx.role)),
       consents: await currentConsents(tx, ctx.account.id, id),
-      loyalty: ctx.account.modules.loyalty && can(ctx.role, 'loyalty_desk', 'view')
-        ? { status: await cardStatus(tx, ctx.account.id, id), history: await ledgerOf(tx, ctx.account.id, id, 10) }
-        : null,
-      orders: ctx.account.modules.orders && can(ctx.role, 'orders', 'view') ? await listOrders(tx, ctx.account.id, { contactId: id, page: 1, pageSize: 5 }) : null,
+      loyalty:
+        ctx.account.modules.loyalty && can(ctx.role, 'loyalty_desk', 'view')
+          ? { status: await cardStatus(tx, ctx.account.id, id), history: await ledgerOf(tx, ctx.account.id, id, 10) }
+          : null,
+      orders:
+        ctx.account.modules.orders && can(ctx.role, 'orders', 'view') ? await listOrders(tx, ctx.account.id, { contactId: id, page: 1, pageSize: 5 }) : null,
     }
   })
   if (!data) notFound()
   const { contact, companies, defs, allTags, tags, timeline, consents, loyalty, orders } = data
 
   return (
-    <div className="space-y-4 p-4">
-      <header className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <Link href="/contatti" className="text-sm text-muted-foreground hover:underline">
-            ← Contatti
-          </Link>
-          <h1 className="text-2xl font-semibold">{personName(contact) || contact.email || 'Contatto senza nome'}</h1>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          {contact.phone && (
-            <Button variant="outline" size="sm" nativeButton={false} render={<a href={whatsappHref(contact.phone)} target="_blank" rel="noreferrer" />}>
-              <MessageCircle aria-hidden />
-              Scrivi su WhatsApp
-            </Button>
-          )}
-          <DeleteRecordButton type="contact" id={contact.id} listHref="/contatti" />
-        </div>
-      </header>
+    <div className="mx-auto max-w-7xl space-y-4 p-4 md:p-6">
+      <PageHeader
+        back={{ href: '/contatti', label: 'Tutti i contatti' }}
+        title={personName(contact) || contact.email || 'Contatto senza nome'}
+        actions={
+          <>
+            {contact.phone && (
+              <Button variant="outline" size="sm" nativeButton={false} render={<a href={whatsappHref(contact.phone)} target="_blank" rel="noreferrer" />}>
+                <MessageCircle aria-hidden />
+                Scrivi su WhatsApp
+              </Button>
+            )}
+            <DeleteRecordButton type="contact" id={contact.id} listHref="/contatti" />
+          </>
+        }
+      />
       <RecordLayout
         data={
           <ContactForm

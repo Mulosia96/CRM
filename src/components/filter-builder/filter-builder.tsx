@@ -71,7 +71,7 @@ export function FilterBuilder({ objectType, catalog, tags, segments, companies, 
         )}
       </div>
       {open && (
-        <div className="space-y-3 rounded-md border p-3">
+        <div className="space-y-3 rounded-xl border bg-card p-3">
           <GroupEditor group={group} depth={1} catalog={catalog} choices={{ tags, segments, companies }} onChange={setGroup} />
           <div className="flex flex-wrap items-center gap-2 border-t pt-3">
             <Button size="sm" onClick={() => apply(group)}>
@@ -133,12 +133,12 @@ function GroupEditor({
   const set = (i: number, c: FilterCondition | FilterGroup) => onChange({ ...group, conditions: group.conditions.map((x, j) => (j === i ? c : x)) })
   const remove = (i: number) => onChange({ ...group, conditions: group.conditions.filter((_, j) => j !== i) })
   return (
-    <div className={depth > 1 ? 'space-y-2 rounded-md border border-dashed p-2' : 'space-y-2'}>
+    <div className={depth > 1 ? 'space-y-2 rounded-lg border border-dashed p-2' : 'space-y-2'}>
       <div className="flex items-center gap-2 text-sm">
         <span>Mostra chi soddisfa</span>
         <select
           aria-label="Tipo di gruppo"
-          className="h-8 rounded-md border bg-background px-2"
+          className="h-9 rounded-lg border border-input bg-card px-2"
           value={group.match}
           onChange={e => onChange({ ...group, match: e.target.value as 'all' | 'any' })}
         >
@@ -188,7 +188,7 @@ function ConditionEditor({
   onChange: (c: FilterCondition) => void
 }) {
   const spec = catalog.find(s => s.field === condition.field) ?? catalog[0]
-  const selectClass = 'h-8 rounded-md border bg-background px-2 text-sm'
+  const selectClass = 'h-9 rounded-lg border border-input bg-card px-2 text-sm'
   const listFor = spec.type === 'tags' ? choices.tags : spec.type === 'segment' ? choices.segments : spec.type === 'company' ? choices.companies : null
 
   let valueInput: React.ReactNode = null

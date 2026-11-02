@@ -32,7 +32,7 @@ export function CustomFieldsInputs({
 }) {
   if (defs.length === 0) return null
   return (
-    <fieldset className="space-y-3 rounded-md border p-3">
+    <fieldset className="space-y-3 rounded-xl border bg-card p-3">
       <legend className="px-1 text-sm font-medium">Campi personalizzati</legend>
       <div className="grid gap-4 sm:grid-cols-2">
         {defs.map(d => {
@@ -44,7 +44,7 @@ export function CustomFieldsInputs({
               {d.type === 'select' || d.type === 'boolean' ? (
                 <select
                   id={id}
-                  className="h-9 w-full rounded-md border bg-background px-2 text-sm"
+                  className="h-9 w-full rounded-lg border border-input bg-card px-2 text-sm"
                   value={values[d.key] ?? ''}
                   onChange={e => set(e.target.value)}
                 >

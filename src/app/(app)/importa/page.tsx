@@ -4,6 +4,7 @@ import { listCustomFields } from '@/features/custom-fields/service'
 import { listTags } from '@/features/tags/service'
 import { getAppContext } from '@/lib/context'
 import { ImportWizard } from './import-wizard'
+import { PageHeader } from '@/components/layout/page-header'
 
 export const metadata = { title: 'Importa' }
 
@@ -17,11 +18,8 @@ export default async function ImportPage({ searchParams }: PageProps<'/importa'>
     tags: await listTags(tx, ctx.account.id),
   }))
   return (
-    <div className="mx-auto max-w-3xl space-y-4 p-4">
-      <div>
-        <h1 className="text-2xl font-semibold">Importa</h1>
-        <p className="text-muted-foreground">Porta nel CRM i clienti che hai in Excel o in un altro programma. Potrai annullare l’import per 30 giorni.</p>
-      </div>
+    <div className="mx-auto max-w-4xl space-y-4 p-4 md:p-6">
+      <PageHeader title="Importa" description="Porta nel CRM i clienti che hai in Excel o in un altro programma. Potrai annullare l’import per 30 giorni." />
       <ImportWizard initialKind={tipo === 'aziende' ? 'company' : 'contact'} defs={{ contact: data.contactDefs, company: data.companyDefs }} tags={data.tags} />
     </div>
   )

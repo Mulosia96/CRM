@@ -58,6 +58,7 @@ export function CompaniesTable({ rows, customDefs = [], tagsById = {}, extraColu
       rows={rows}
       rowHref={r => `/aziende/${r.id}`}
       emptyText="Nessuna azienda da mostrare."
+      emptyHint="Cambia la ricerca o i filtri, oppure importa le aziende o aggiungine una con Nuovo."
       selectable={!!onSelectionChange}
       onSelectionChange={onSelectionChange}
       selectionResetKey={selectionResetKey}
