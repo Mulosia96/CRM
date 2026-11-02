@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="it" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Studio, tema scuro e chiaro</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root[data-theme="dark"] { --bg: #17152b; --surface: #211e3b; --line: #2f2b52; --accent: #b9a7ff; --accent-ink: #17152b; --pos: #6fe3c1; --ink: #eeeaf7; --muted: #9a94bd; --bar: #b9a7ff; --bar-soft: rgba(185,167,255,.45); }
+  :root[data-theme="light"] { --bg: #f5f4fa; --surface: #ffffff; --line: #e4e1f0; --accent: #5b45d6; --accent-ink: #ffffff; --pos: #0b8a69; --ink: #1d1a33; --muted: #625d80; --bar: #5b45d6; --bar-soft: rgba(91,69,214,.28); }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #e9ebee; font: 15px/1.5 system-ui, sans-serif; color: #1b1f24; }
+  .page { max-width: 1240px; margin: 0 auto; padding: 28px 20px 60px; }
+  .intro h1 { font-size: 24px; margin: 0 0 6px; }
+  .intro p { margin: 0 0 6px; max-width: 72ch; color: #4a5260; }
+  .scroll { overflow-x: auto; margin-top: 18px; padding-bottom: 8px; }
+  .app { min-width: 980px; font-family: "Onest", system-ui, sans-serif; background: var(--bg); color: var(--ink); border-radius: 14px; overflow: hidden;
+         display: grid; grid-template-columns: 220px 1fr; min-height: 620px; box-shadow: 0 12px 32px rgba(20,30,40,.12); transition: background .25s, color .25s; }
+  .side { background: var(--surface); border-right: 1px solid var(--line); padding: 18px 12px; display: flex; flex-direction: column; gap: 2px; }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 17px; padding: 0 8px 16px; }
+  .brand span { width: 30px; height: 30px; border-radius: 9px; background: var(--accent); display: inline-block; }
+  .side a { display: flex; align-items: center; gap: 11px; padding: 8px 10px; border-radius: 9px; color: var(--muted); text-decoration: none; font-size: 14.5px; font-weight: 500; }
+  .side a svg { width: 18px; height: 18px; flex: none; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .side a.on { background: var(--line); color: var(--ink); }
+  .side .group { font-size: 12.5px; color: var(--muted); padding: 14px 10px 4px; }
+  .side .bottom { margin-top: auto; display: flex; flex-direction: column; gap: 2px; }
+  .theme { display: flex; align-items: center; gap: 4px; background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 3px; margin: 8px 4px 0; }
+  .theme button { flex: 1; border: 0; background: transparent; color: var(--muted); font: 500 13px "Onest", sans-serif; padding: 6px 4px; border-radius: 8px; cursor: pointer; }
+  .theme button[aria-pressed="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 2px rgba(0,0,0,.15); }
+  .theme button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  main { padding: 22px 26px; }
+  .top { display: flex; align-items: center; gap: 14px; }
+  .search { flex: 1; max-width: 460px; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; color: var(--muted); font-size: 14px; display: flex; }
+  .search kbd { margin-left: auto; font: 12px "Onest"; border: 1px solid var(--line); border-radius: 6px; padding: 0 6px; }
+  .range { margin-left: auto; display: flex; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 3px; font-size: 13px; }
+  .range span { padding: 5px 11px; border-radius: 8px; color: var(--muted); }
+  .range span.on { background: var(--line); color: var(--ink); }
+  h3 { margin: 22px 0 0; font-weight: 600; font-size: 24px; letter-spacing: -.01em; }
+  .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-top: 16px; }
+  .kpi { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 14px; }
+  .kpi span { font-size: 13px; color: var(--muted); }
+  .kpi b { display: block; font-size: 25px; font-weight: 600; margin: 2px 0 4px; }
+  .kpi em { font-style: normal; color: var(--pos); font-size: 12.5px; font-weight: 500; }
+  .charts { display: grid; grid-template-columns: 1.6fr 1fr; gap: 12px; margin-top: 12px; }
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; }
+  .card h4 { margin: 0 0 10px; font-weight: 600; font-size: 15px; }
+  .feed div { display: flex; gap: 10px; padding: 8px 0; border-top: 1px solid var(--line); font-size: 14px; }
+  .feed div:first-of-type { border-top: 0; }
+  .feed small { margin-left: auto; color: var(--accent); font-weight: 600; }
+  .bars rect { fill: var(--bar-soft); } .bars rect.now { fill: var(--pos); }
+  .axis { fill: var(--muted); font: 11px "Onest"; }
+  @media (prefers-reduced-motion: reduce) { .app { transition: none; } }
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="intro">
+    <h1>Studio, con tema scuro e chiaro</h1>
+    <p>Prova il selettore in basso a sinistra (Scuro, Chiaro, Automatico, cioè come il telefono o il computer). La scelta resta salvata per ogni utente.</p>
+    <p>Rispetto alla prima bozza il menu ha anche le scritte, non solo le icone: è più facile orientarsi. Si può restringere a sole icone per avere più spazio.</p>
+  </div>
+  <div class="scroll">
+  <div class="app">
+    <aside class="side">
+      <div class="brand"><span></span>Forno Aurora</div>
+      <a class="on" href="#"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Inizio</a>
+      <a href="#"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5M16 4.5a3.5 3.5 0 0 1 0 7M18 14.6c2 .7 3.2 2.4 3.6 5.4"/></svg>Contatti</a>
+      <a href="#"><svg viewBox="0 0 24 24"><path d="M5 7h14l-1.5 12h-11zM9 7V5a3 3 0 0 1 6 0v2"/></svg>Ordini</a>
+      <a href="#"><svg viewBox="0 0 24 24"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg>Fedeltà</a>
+      <div class="group">Marketing</div>
+      <a href="#"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3.5 6l8.5 7 8.5-7"/></svg>Email e campagne</a>
+      <a href="#"><svg viewBox="0 0 24 24"><path d="M5 4v6a3 3 0 0 0 3 3h8M13 9l4 4-4 4M5 20v-3"/></svg>Automazioni</a>
+      <a href="#"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Report</a>
+      <div class="bottom">
+        <a href="#"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Impostazioni</a>
+        <div class="theme" role="group" aria-label="Tema">
+          <button aria-pressed="true" data-theme-set="dark">Scuro</button>
+          <button aria-pressed="false" data-theme-set="light">Chiaro</button>
+          <button aria-pressed="false" data-theme-set="auto">Automatico</button>
+        </div>
+      </div>
+    </aside>
+    <main>
+      <div class="top">
+        <div class="search">Cerca o scrivi un'azione, es. "nuova campagna"<kbd>Ctrl K</kbd></div>
+        <div class="range"><span>Oggi</span><span class="on">30 giorni</span><span>Anno</span></div>
+      </div>
+      <h3>Buongiorno, Simone</h3>
+      <div class="kpis">
+        <div class="kpi"><span>Vendite</span><b>4.280 €</b><em>+12% sul mese prima</em></div>
+        <div class="kpi"><span>Clienti nuovi</span><b>38</b><em>+6</em></div>
+        <div class="kpi"><span>Iscritti alla fedeltà</span><b>312</b><em>+21</em></div>
+        <div class="kpi"><span>Clic sull'ultima email</span><b>41%</b><em>sopra la media</em></div>
+      </div>
+      <div class="charts">
+        <div class="card"><h4>Vendite per settimana</h4>
+          <svg viewBox="0 0 420 170" width="100%" height="170" role="img" aria-label="Vendite delle ultime 8 settimane, in crescita">
+            <g class="bars">
+              <rect x="10" y="80" width="34" height="60" rx="5"/><rect x="62" y="64" width="34" height="76" rx="5"/>
+              <rect x="114" y="90" width="34" height="50" rx="5"/><rect x="166" y="52" width="34" height="88" rx="5"/>
+              <rect x="218" y="70" width="34" height="70" rx="5"/><rect x="270" y="40" width="34" height="100" rx="5"/>
+              <rect x="322" y="30" width="34" height="110" rx="5"/><rect class="now" x="374" y="22" width="34" height="118" rx="5"/>
+            </g>
+            <text class="axis" x="10" y="160">7 set</text><text class="axis" x="372" y="160">questa</text>
+          </svg>
+        </div>
+        <div class="card feed"><h4>Da fare oggi</h4>
+          <div>5 ordini da ritirare<small>Apri</small></div>
+          <div>3 compleanni<small>Auguri</small></div>
+          <div>Campagna alle 18:00<small>Controlla</small></div>
+          <div>8 clienti persi da 60 giorni<small>Vedi</small></div>
+        </div>
+      </div>
+    </main>
+  </div>
+  </div>
+</div>
+<script>
+  const root = document.documentElement
+  const media = matchMedia('(prefers-color-scheme: dark)')
+  let mode = 'dark'
+  function apply() {
+    root.dataset.theme = mode === 'auto' ? (media.matches ? 'dark' : 'light') : mode
+    document.querySelectorAll('[data-theme-set]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.themeSet === mode)))
+  }
+  document.querySelectorAll('[data-theme-set]').forEach(b => b.addEventListener('click', () => { mode = b.dataset.themeSet; apply() }))
+  media.addEventListener('change', apply)
+</script>
+</body>
+</html>
