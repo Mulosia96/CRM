@@ -4,12 +4,12 @@
 > Regola: quello che decide Simone va in "Decisioni"; quello che propone Claude e Simone non ha ancora confermato è marcato **[ipotesi]**.
 
 - **Creato:** 2026-10-17
-- **Ultimo aggiornamento:** 2026-10-19 (fine sviluppo tappa 2)
-- **Fase attuale:** 3 — Tappa 1 unita in `main` (2026-10-18). **Tappa 2 (siti e fedeltà) completata, revisionata e unita in `main` in locale** (2026-10-19; test verdi sul risultato). `main` locale non è ancora su GitHub (19 commit avanti). Prossimo passo: piano della tappa 3 (email, campagne ed eventi).
+- **Ultimo aggiornamento:** 2026-11-02 (nuovo design approvato, piano della tappa 3)
+- **Fase attuale:** 3 — Tappe 1 e 2 completate e su GitHub (`main`). Il 2026-11-02 Simone ha approvato un **nuovo design** ([`2026-11-02-aspetto-ruoli-email-automazioni-report-design.md`](docs/superpowers/specs/2026-11-02-aspetto-ruoli-email-automazioni-report-design.md)): aspetto "Studio" con tema scuro e chiaro, ruoli con permessi, email con editor e mailing list, automazioni, report e dashboard. Nuovo ordine delle tappe: 3 aspetto e ruoli, 4 email, 5 automazioni, 6 report. Prossimo passo: approvazione ed esecuzione del piano della tappa 3.
 - **Codice:** repository privato https://github.com/Mulosia96/crm (ramo `main`). Pull Request della tappa 1: https://github.com/Mulosia96/crm/pull/1
-- **Piani di sviluppo:** [`docs/superpowers/plans/2026-10-17-roadmap.md`](docs/superpowers/plans/2026-10-17-roadmap.md) (un piano per tappa). Piano attivo: [`tappa 2`](docs/superpowers/plans/2026-10-18-tappa-2-siti-fedelta.md).
+- **Piani di sviluppo:** [`docs/superpowers/plans/2026-10-17-roadmap.md`](docs/superpowers/plans/2026-10-17-roadmap.md) (un piano per tappa). Piano attivo: [`tappa 3`](docs/superpowers/plans/2026-11-02-tappa-3-aspetto-ruoli.md).
 - **Contesto chiaro:** ~95% (raggiunto)
-- **Documento di design:** [`docs/superpowers/specs/2026-10-17-crm-design.md`](docs/superpowers/specs/2026-10-17-crm-design.md). Dove design e questo file non coincidono, vale il design.
+- **Documento di design:** [`docs/superpowers/specs/2026-10-17-crm-design.md`](docs/superpowers/specs/2026-10-17-crm-design.md), aggiornato da [`2026-11-02-aspetto-ruoli-email-automazioni-report-design.md`](docs/superpowers/specs/2026-11-02-aspetto-ruoli-email-automazioni-report-design.md) (vale il più recente). Dove design e questo file non coincidono, vale il design.
 
 ---
 
@@ -257,6 +257,11 @@ Fonti: [Supabase – guida prezzi 2026](https://www.jetadmin.io/blog/supabase-pr
 | 2026-10-17 | **Assistenza**: l'IA risponde alle domande tranquille, i problemi gravi passano a Simone (con Claude) (§7) | Richiesta di Simone |
 | 2026-10-17 | **Prezzi**: abbonamento per attività (non per utente). Base ~19 €/mese, Pro ~39 €/mese, annuale con 2 mesi gratis, attivazione una tantum 50–150 €, mesi gratis per chi compra il sito, prezzi di lancio per i primi clienti (§7) | Proposta di Claude approvata da Simone |
 | 2026-10-17 | Il CRM gestisce clienti **privati e aziende** (Contatti + Aziende collegati). Servono sia **fedeltà/marketing** sia **trattative/preventivi** | Target misto: botteghe e piccole aziende |
+| 2026-11-02 | **Aspetto "Studio"**: pagina iniziale a plancia, menu con icone e scritte, tema Scuro/Chiaro/Automatico scelto da ogni utente | Scelto da Simone fra tre bozze (Bancone, Vetrina, Studio) |
+| 2026-11-02 | **Ruoli con permessi**: ruoli pronti (Titolare, Responsabile, Cassa, Marketing, Solo lettura, Collaboratore) e ruoli personalizzati con permessi per parte del CRM | Richiesta di Simone |
+| 2026-11-02 | **Email**: editor a blocchi facilitato, **mailing list** (anche create da segmenti), **automazioni** (programmate, sequenze, newsletter fissa, "quando succede X") portate nella prima versione | Richiesta di Simone; non solo per pizzerie, anche piccole imprese |
+| 2026-11-02 | **Report**: grafico a scelta (barre, linee, torta, tabella, pivot, mappa), divisione per posizione geografica e fasce di fatturato, dashboard componibili | Richiesta di Simone (come usa HubSpot al lavoro) |
+| 2026-11-02 | **Ordine delle tappe**: 3 aspetto e ruoli, 4 email/liste/campagne/eventi (con invio vero delle email), 5 automazioni, 6 report, poi vendite, abbonamenti, IA | Proposta di Claude approvata da Simone |
 
 ## 11. Domande aperte
 
@@ -264,8 +269,8 @@ Fonti: [Supabase – guida prezzi 2026](https://www.jetadmin.io/blog/supabase-pr
 1. Revisione del piano di sviluppo della tappa 1 e scelta di come eseguirlo.
 
 **Da fare (non bloccano il design)**
-2. Nome del prodotto e dominio: servono entro la tappa 3, per il dominio da cui partono le email.
-3. Piano Pro senza automazioni al lancio: prezzo di lancio, oppure automazioni prima del lancio? Si decide alla tappa 7.
+2. **Nome del prodotto e dominio**: servono all'inizio della tappa 4 (email), insieme all'account Amazon SES e al CRM online in prova (design 2026-11-02 §8.1).
+3. ~~Piano Pro senza automazioni al lancio?~~ → Le automazioni sono nella prima versione (tappa 5). In quale piano stanno si decide alla tappa degli abbonamenti.
 4. Perché un CRM proprio adesso? (curiosità, non cambia il design)
 
 **Risposte già date**
@@ -332,3 +337,9 @@ Fonti: [Supabase – guida prezzi 2026](https://www.jetadmin.io/blog/supabase-pr
 - Test dopo le correzioni: 148 unitari, 196 di integrazione, 57 end-to-end, build riuscita.
 - Unita `tappa-2` in `main` in locale (scelta di Simone), con le stesse suite verdi sul risultato; ramo `tappa-2` eliminato. Non fatto il push su GitHub.
 - **Prima del primo cliente reale** (fase B, `docs/messa-online.md`): Supabase Pro, archivio dei backup, segreti su GitHub e **una prova di ripristino riuscita**.
+
+### 2026-11-02 — Sessione 4 (nuovo design)
+- Simone trova il CRM **troppo statico**: vuole un aspetto moderno, facile da navigare e da capire, più email con editor facilitato, mailing list, automazioni per invii di massa, report e dashboard, e ruoli con permessi per le persone dell'organizzazione.
+- Mostrate tre bozze dell'aspetto nel browser (Bancone, Vetrina, Studio): scelto **Studio**, con tema scuro/chiaro a scelta dell'utente.
+- Scritto e approvato il design [`2026-11-02-aspetto-ruoli-email-automazioni-report-design.md`](docs/superpowers/specs/2026-11-02-aspetto-ruoli-email-automazioni-report-design.md), controllato da un revisore indipendente. Simone ha deciso che la tappa delle email deve finire con **invii veri** (servono nome, dominio, Amazon SES e CRM online in prova).
+- Nuovo ordine delle tappe e piano della tappa 3 (aspetto e ruoli) sul ramo `tappa-3-aspetto-ruoli`.
