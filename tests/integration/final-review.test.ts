@@ -88,7 +88,7 @@ test('#2 deleting a custom field used by a segment does not break the home page'
   if (!seg.ok) throw new Error('segment')
   await deleteCustomFieldFor(ctx, f.data.id)
   expect(await withUserDb(ctx.userId, tx => countSegment(tx, ctx.accountId, seg.data.id))).toBeNull()
-  const stats = await withUserDb(ctx.userId, tx => homeStats(tx, ctx.accountId))
+  const stats = await withUserDb(ctx.userId, tx => homeStats(tx, ctx.accountId, ctx.role, '30g'))
   expect(stats.segments).toEqual([expect.objectContaining({ name: 'Dal sito', count: null })])
 })
 

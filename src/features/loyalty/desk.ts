@@ -62,6 +62,35 @@ export type LoyaltyOverview = {
 }
 
 /** Numbers of the loyalty page. Levels are computed per member from the last 12 months of completed orders. */
+export type BirthdayToday = { contactId: string; name: string; points: number; giftUsed: boolean }
+
+/** Card holders whose birthday is today in Rome, with whether this year's gift was already given. */
+export async function birthdaysToday(tx: Tx, accountId: string, now: Date = new Date()): Promise<BirthdayToday[]> {
+  const n = sql`${now.toISOString()}::timestamptz`
+  const rows = await tx
+    .select({
+      contactId: loyaltyCards.contactId,
+      firstName: contacts.firstName,
+      lastName: contacts.lastName,
+      email: contacts.email,
+      usedYear: loyaltyCards.birthdayUsedYear,
+      points: sql<number>`(select coalesce(sum(${loyaltyLedger.delta}), 0)::int from ${loyaltyLedger} where ${loyaltyLedger.accountId} = ${accountId} and ${loyaltyLedger.contactId} = ${loyaltyCards.contactId})`,
+      year: sql<number>`extract(year from ${n} at time zone 'Europe/Rome')::int`,
+    })
+    .from(loyaltyCards)
+    .innerJoin(contacts, eq(contacts.id, loyaltyCards.contactId))
+    .where(
+      and(
+        eq(loyaltyCards.accountId, accountId),
+        sql`${contacts.deletedAt} is null`,
+        sql`${loyaltyCards.birthdayDay} = extract(day from ${n} at time zone 'Europe/Rome')`,
+        sql`${loyaltyCards.birthdayMonth} = extract(month from ${n} at time zone 'Europe/Rome')`,
+      ),
+    )
+    .orderBy(contacts.firstName)
+  return rows.map(r => ({ contactId: r.contactId, name: personName(r) || r.email || 'Cliente', points: r.points, giftUsed: r.usedYear === r.year }))
+}
+
 export async function loyaltyOverview(tx: Tx, accountId: string): Promise<LoyaltyOverview> {
   const program = await getProgram(tx, accountId)
   const [{ members }] = await tx.select({ members: count() }).from(loyaltyCards).where(eq(loyaltyCards.accountId, accountId))

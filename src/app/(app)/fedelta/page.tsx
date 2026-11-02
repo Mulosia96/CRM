@@ -3,7 +3,7 @@ import Link from 'next/link'
 import { Store } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { withUserDb } from '@/db/client'
-import { loyaltyOverview } from '@/features/loyalty/desk'
+import { birthdaysToday, loyaltyOverview } from '@/features/loyalty/desk'
 import { LEVEL_LABEL, LEVEL_ORDER } from '@/features/loyalty/rules'
 import { getAppContext } from '@/lib/context'
 import { formatDateTime } from '@/lib/format'
@@ -13,7 +13,10 @@ export const metadata = { title: 'Fedeltà' }
 export default async function LoyaltyPage() {
   const ctx = await getAppContext()
   guardAny(ctx, ['loyalty_desk', 'view'], ['loyalty_rules', 'view'])
-  const o = await withUserDb(ctx.userId, tx => loyaltyOverview(tx, ctx.account.id))
+  const [o, birthdays] = await withUserDb(
+    ctx.userId,
+    async tx => [await loyaltyOverview(tx, ctx.account.id), await birthdaysToday(tx, ctx.account.id)] as const,
+  )
   return (
     <div className="space-y-6 p-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -35,6 +38,23 @@ export default async function LoyaltyPage() {
           <span className="block text-3xl font-semibold">{o.pointsOutstanding.toLocaleString('it-IT')}</span>
           <span className="text-sm text-muted-foreground">Punti in circolazione</span>
         </div>
+      </section>
+      <section id="compleanni" className="scroll-mt-20 space-y-2">
+        <h2 className="font-medium">Compleanni di oggi</h2>
+        {birthdays.length === 0 ? (
+          <p className="text-sm text-muted-foreground">Oggi nessun iscritto compie gli anni.</p>
+        ) : (
+          <ul className="divide-y rounded-md border">
+            {birthdays.map(b => (
+              <li key={b.contactId} className="flex items-center justify-between gap-3 p-3 text-sm">
+                <Link href={`/contatti/${b.contactId}`} className="font-medium hover:underline">
+                  {b.name}
+                </Link>
+                <span className="text-muted-foreground">{b.giftUsed ? 'Regalo già dato' : `${b.points.toLocaleString('it-IT')} punti`}</span>
+              </li>
+            ))}
+          </ul>
+        )}
       </section>
       <div className="grid gap-6 lg:grid-cols-2">
         <section className="space-y-2">
