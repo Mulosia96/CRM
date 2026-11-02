@@ -1,21 +1,22 @@
+import { grantFor } from '@/features/members/permissions'
 import { beforeEach, expect, test } from 'vitest'
 import { eq } from 'drizzle-orm'
 import { adminDb } from '@/db/admin'
 import { withUserDb } from '@/db/client'
-import { auditLog, memberships } from '@/db/schema'
+import { auditLog } from '@/db/schema'
 import { recordAudit } from '@/features/audit/record'
 import { createContactFor } from '@/features/contacts/service'
 import { addMember, changeMemberRoleFor } from '@/features/members/service'
 import { addNoteFor, deleteNoteFor, listTimeline } from '@/features/timeline/service'
 import type { ServiceCtx } from '@/lib/service-ctx'
-import { createTestAccount, createTestUser, resetDb } from './helpers'
+import { createTestAccount, createTestUser, resetDb, memberWithRole } from './helpers'
 
 let ctx: ServiceCtx
 
 beforeEach(async () => {
   await resetDb()
   const u = await createTestUser()
-  ctx = { userId: u.userId, accountId: (await createTestAccount(u.userId)).accountId, role: 'owner' }
+  ctx = { userId: u.userId, accountId: (await createTestAccount(u.userId)).accountId, role: grantFor('titolare') }
 })
 
 async function newContact() {
@@ -61,15 +62,15 @@ test('collaborator cannot delete a note written by someone else', async () => {
   const note = await addNoteFor(ctx, 'contact', id, 'Del titolare')
   if (!note.ok) throw new Error('note')
   const c = await createTestUser()
-  await adminDb.insert(memberships).values({ accountId: ctx.accountId, userId: c.userId, role: 'collaborator' })
-  const collab: ServiceCtx = { userId: c.userId, accountId: ctx.accountId, role: 'collaborator' }
+  await memberWithRole(ctx.accountId, c.userId, 'collaboratore')
+  const collab: ServiceCtx = { userId: c.userId, accountId: ctx.accountId, role: grantFor('collaboratore') }
   expect(await deleteNoteFor(collab, note.data.id)).toMatchObject({ ok: false, code: 'forbidden' })
 })
 
 test('collaborator does not see the audit log', async () => {
   await withUserDb(ctx.userId, tx => recordAudit(tx, { accountId: ctx.accountId, actorUserId: ctx.userId, action: 'export' }))
   const c = await createTestUser()
-  await adminDb.insert(memberships).values({ accountId: ctx.accountId, userId: c.userId, role: 'collaborator' })
+  await memberWithRole(ctx.accountId, c.userId, 'collaboratore')
   expect(await withUserDb(c.userId, tx => tx.select().from(auditLog))).toEqual([])
   expect(await withUserDb(ctx.userId, tx => tx.select().from(auditLog))).toHaveLength(1)
 })

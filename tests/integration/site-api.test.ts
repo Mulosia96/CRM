@@ -1,3 +1,4 @@
+import { grantFor } from '@/features/members/permissions'
 import { beforeEach, describe, expect, test } from 'vitest'
 import { and, eq } from 'drizzle-orm'
 import { adminDb } from '@/db/admin'
@@ -21,8 +22,8 @@ beforeEach(async () => {
   await resetDb()
   const ua = await createTestUser()
   const ub = await createTestUser()
-  a = { userId: ua.userId, accountId: (await createTestAccount(ua.userId)).accountId, role: 'owner' }
-  b = { userId: ub.userId, accountId: (await createTestAccount(ub.userId)).accountId, role: 'owner' }
+  a = { userId: ua.userId, accountId: (await createTestAccount(ua.userId)).accountId, role: grantFor('titolare') }
+  b = { userId: ub.userId, accountId: (await createTestAccount(ub.userId)).accountId, role: grantFor('titolare') }
   const ka = await createSiteKeyFor(a, 'Sito A')
   const kb = await createSiteKeyFor(b, 'Sito B')
   if (!ka.ok || !kb.ok) throw new Error('setup')

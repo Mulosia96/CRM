@@ -1,8 +1,6 @@
 import { beforeEach, describe, expect, test } from 'vitest'
-import { adminDb } from '@/db/admin'
-import { memberships } from '@/db/schema'
 import { checkSwitchAccount, resolveAccount } from '@/lib/context'
-import { createTestAccount, createTestUser, resetDb } from './helpers'
+import { createTestAccount, createTestUser, resetDb, memberWithRole } from './helpers'
 
 describe('current account resolution', () => {
   let user: { userId: string }
@@ -16,21 +14,21 @@ describe('current account resolution', () => {
     accountA = (await createTestAccount(user.userId, 'A')).accountId
     const owner = await createTestUser()
     accountB = (await createTestAccount(owner.userId, 'B')).accountId
-    await adminDb.insert(memberships).values({ accountId: accountB, userId: user.userId, role: 'collaborator' })
+    await memberWithRole(accountB, user.userId, 'collaboratore')
     const stranger = await createTestUser()
     foreign = (await createTestAccount(stranger.userId, 'C')).accountId
   })
 
   test('resolveAccount returns requested account when member', async () => {
-    expect(await resolveAccount(user.userId, accountB)).toEqual({ accountId: accountB, role: 'collaborator' })
+    expect(await resolveAccount(user.userId, accountB)).toMatchObject({ accountId: accountB, role: { preset: 'collaboratore' } })
   })
 
   test('resolveAccount ignores a cookie pointing to a foreign account', async () => {
-    expect(await resolveAccount(user.userId, foreign)).toEqual({ accountId: accountA, role: 'owner' })
+    expect(await resolveAccount(user.userId, foreign)).toMatchObject({ accountId: accountA, role: { preset: 'titolare' } })
   })
 
   test('resolveAccount ignores a malformed cookie', async () => {
-    expect(await resolveAccount(user.userId, 'non-un-uuid')).toEqual({ accountId: accountA, role: 'owner' })
+    expect(await resolveAccount(user.userId, 'non-un-uuid')).toMatchObject({ accountId: accountA, role: { preset: 'titolare' } })
   })
 
   test('resolveAccount returns null for user without accounts', async () => {

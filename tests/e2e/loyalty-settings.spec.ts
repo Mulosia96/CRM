@@ -30,7 +30,7 @@ test('a collaborator sees the rules read-only', async ({ page }) => {
   const owner = await createUser()
   const { accountId } = await createAccount(owner.userId, 'Bottega')
   const collab = await createUser()
-  await addMembership(accountId, collab.userId, 'collaborator')
+  await addMembership(accountId, collab.userId, 'collaboratore')
   await login(page, collab.email)
   await page.goto('/impostazioni/fedelta')
   await expect(page.getByLabel('Punti per ogni euro')).toBeDisabled()

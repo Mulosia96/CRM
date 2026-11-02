@@ -7,8 +7,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { changeMemberRole, inviteMember, removeMember } from '@/features/members/actions'
-import type { Role } from '@/features/members/permissions'
-import type { Member } from '@/features/members/service'
+import type { Member, MemberRole as Role } from '@/features/members/service'
 
 const ROLE_LABEL: Record<Role, string> = { owner: 'Titolare', collaborator: 'Collaboratore' }
 

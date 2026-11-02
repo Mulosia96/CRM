@@ -21,12 +21,17 @@ test('bottom bar shown on mobile, sidebar on desktop', async ({ page, loggedInOw
   }
 })
 
-test('dark theme toggle persists after reload', async ({ page, loggedInOwner }) => {
+test('the theme chosen persists after reload', async ({ page, loggedInOwner }, info) => {
   void loggedInOwner
   await page.goto('/inizio')
-  await page.getByRole('button', { name: 'Menu utente' }).click()
-  await page.getByRole('menuitem', { name: 'Tema scuro' }).click()
   await expect(page.locator('html')).toHaveClass(/dark/)
+  if (info.project.name === 'mobile') {
+    await page.getByRole('navigation', { name: 'Menu in basso' }).getByRole('button', { name: 'Altro' }).click()
+    await page.getByRole('menuitem', { name: 'Tema: Chiaro' }).click()
+  } else {
+    await page.getByRole('button', { name: 'Chiaro', exact: true }).click()
+  }
+  await expect(page.locator('html')).not.toHaveClass(/dark/)
   await page.reload()
-  await expect(page.locator('html')).toHaveClass(/dark/)
+  await expect(page.locator('html')).not.toHaveClass(/dark/)
 })

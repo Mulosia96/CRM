@@ -1,3 +1,4 @@
+import { grantFor } from '@/features/members/permissions'
 import { beforeEach, expect, test } from 'vitest'
 import { eq } from 'drizzle-orm'
 import JSZip from 'jszip'
@@ -15,13 +16,13 @@ let ctx: ServiceCtx
 beforeEach(async () => {
   await resetDb()
   const u = await createTestUser()
-  ctx = { userId: u.userId, accountId: (await createTestAccount(u.userId)).accountId, role: 'owner' }
+  ctx = { userId: u.userId, accountId: (await createTestAccount(u.userId)).accountId, role: grantFor('titolare') }
   await createContactFor(ctx, { firstName: 'Anna', email: 'anna@example.it', address: { city: 'Milano' } })
   await createContactFor(ctx, { firstName: 'Bruno', email: 'bruno@example.it', address: { city: 'Roma' } })
 })
 
 test('collaborator cannot export', async () => {
-  const r = await exportListFor({ ...ctx, role: 'collaborator' }, { object: 'contact', format: 'csv' })
+  const r = await exportListFor({ ...ctx, role: grantFor('collaboratore') }, { object: 'contact', format: 'csv' })
   expect(r).toMatchObject({ ok: false, code: 'forbidden' })
 })
 
@@ -54,7 +55,7 @@ test('every export leaves a line in the audit log', async () => {
 
 test('account zip has persone.csv and LEGGIMI.txt and no rows of other accounts', async () => {
   const other = await createTestUser()
-  const otherCtx: ServiceCtx = { userId: other.userId, accountId: (await createTestAccount(other.userId)).accountId, role: 'owner' }
+  const otherCtx: ServiceCtx = { userId: other.userId, accountId: (await createTestAccount(other.userId)).accountId, role: grantFor('titolare') }
   await createContactFor(otherCtx, { firstName: 'Estraneo' })
   const r = await buildAccountExportFor(ctx)
   if (!r.ok) throw new Error(r.error)

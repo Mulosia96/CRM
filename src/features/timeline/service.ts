@@ -95,7 +95,7 @@ async function editableNote(tx: Tx, ctx: ServiceCtx, id: string) {
     .from(timelineEvents)
     .where(and(eq(timelineEvents.accountId, ctx.accountId), eq(timelineEvents.id, id), eq(timelineEvents.kind, 'note')))
   if (!note) return { error: fail('Nota non trovata', 'not_found') }
-  if (note.actorUserId !== ctx.userId && ctx.role !== 'owner') return { error: fail('Puoi cambiare solo le tue note', 'forbidden') }
+  if (note.actorUserId !== ctx.userId && !ctx.role.owner) return { error: fail('Puoi cambiare solo le tue note', 'forbidden') }
   return { note }
 }
 

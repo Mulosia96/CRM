@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, test } from 'vitest'
-import { eq, sql } from 'drizzle-orm'
+import { and, eq, sql } from 'drizzle-orm'
 import { withUserDb } from '@/db/client'
 import { adminDb } from '@/db/admin'
-import { accounts, memberships } from '@/db/schema'
-import { createTestAccount, createTestUser, resetDb } from './helpers'
+import { accounts, memberships, roles } from '@/db/schema'
+import { createTestAccount, createTestUser, resetDb, memberWithRole } from './helpers'
 
 describe('account isolation (RLS)', () => {
   let a: { userId: string }
@@ -32,10 +32,14 @@ describe('account isolation (RLS)', () => {
 
   test('collaborator cannot add members', async () => {
     const c = await createTestUser()
-    await adminDb.insert(memberships).values({ accountId: accountA, userId: c.userId, role: 'collaborator' })
+    await memberWithRole(accountA, c.userId, 'collaboratore')
     const intruder = await createTestUser()
+    const [{ id: ownerRoleA }] = await adminDb
+      .select({ id: roles.id })
+      .from(roles)
+      .where(and(eq(roles.accountId, accountA), eq(roles.preset, 'titolare')))
     await expect(
-      withUserDb(c.userId, tx => tx.insert(memberships).values({ accountId: accountA, userId: intruder.userId, role: 'owner' })),
+      withUserDb(c.userId, tx => tx.insert(memberships).values({ accountId: accountA, userId: intruder.userId, roleId: ownerRoleA })),
     ).rejects.toThrow()
   })
 
@@ -44,8 +48,12 @@ describe('account isolation (RLS)', () => {
       const res = await tx.execute<{ id: string }>(sql`select public.create_account_with_owner('Nuova attività') as id`)
       return res[0].id
     })
-    const [m] = await adminDb.select().from(memberships).where(eq(memberships.accountId, id))
-    expect(m).toMatchObject({ userId: a.userId, role: 'owner' })
+    const [m] = await adminDb
+      .select({ userId: memberships.userId, preset: roles.preset })
+      .from(memberships)
+      .innerJoin(roles, eq(roles.id, memberships.roleId))
+      .where(eq(memberships.accountId, id))
+    expect(m).toEqual({ userId: a.userId, preset: 'titolare' })
   })
 
   test('row policies check membership once per query, not once per row', async () => {

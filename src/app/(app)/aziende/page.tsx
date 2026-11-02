@@ -52,7 +52,7 @@ export default async function CompaniesPage({ searchParams }: PageProps<'/aziend
         tagsById={data.tagsById}
         allTags={data.allTags}
         staticSegments={data.segments.filter(s => s.kind === 'static')}
-        isOwner={ctx.role === 'owner'}
+        isOwner={ctx.role.owner}
       />
       <Pagination page={data.page} pageSize={PAGE_SIZE} total={data.total} />
     </ListPage>

@@ -28,16 +28,21 @@ export async function createUser(): Promise<{ userId: string; email: string }> {
 export async function createAccount(
   userId: string,
   name: string,
-  role: 'owner' | 'collaborator' = 'owner',
+  role: Preset = 'titolare',
 ): Promise<{ accountId: string }> {
   const modules = { loyalty: true, orders: true, sales: true, campaigns: true, events: true }
   const [row] = await db()`insert into public.accounts (name, modules) values (${name}, ${db().json(modules)}) returning id`
-  await db()`insert into public.memberships (account_id, user_id, role) values (${row.id}, ${userId}, ${role})`
+  await addMembership(row.id, userId, role)
   return { accountId: row.id }
 }
 
-export async function addMembership(accountId: string, userId: string, role: 'owner' | 'collaborator') {
-  await db()`insert into public.memberships (account_id, user_id, role) values (${accountId}, ${userId}, ${role})`
+/** Ready-made roles (created by the database with each account). */
+export type Preset = 'titolare' | 'responsabile' | 'collaboratore' | 'cassa' | 'marketing' | 'sola_lettura'
+
+export async function addMembership(accountId: string, userId: string, role: Preset) {
+  await db()`
+    insert into public.memberships (account_id, user_id, role_id)
+    select ${accountId}, ${userId}, r.id from public.roles r where r.account_id = ${accountId} and r.preset = ${role}`
 }
 
 export async function addContact(accountId: string, c: { firstName: string; phone?: string; city?: string }): Promise<string> {

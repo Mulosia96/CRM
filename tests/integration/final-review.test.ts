@@ -1,9 +1,10 @@
+import { grantFor } from '@/features/members/permissions'
 // Regression tests for the findings of the final whole-branch review of stage 1.
 import { beforeEach, describe, expect, test } from 'vitest'
 import { and, eq } from 'drizzle-orm'
 import { adminDb } from '@/db/admin'
 import { withUserDb } from '@/db/client'
-import { bulkOperationItems, contacts, memberships } from '@/db/schema'
+import { bulkOperationItems, contacts } from '@/db/schema'
 import { emptyFromTrashFor, undoBulkOperationFor } from '@/features/bulk-ops/service'
 import { companiesOfContact, linkContactCompanyFor, listCompanies } from '@/features/companies/service'
 import { mergeContactsFor } from '@/features/contacts/merge'
@@ -17,14 +18,14 @@ import { countSegment, saveSegmentFor } from '@/features/segments/service'
 import { createTagFor, deleteTagFor, setEntityTagsFor, tagsOf } from '@/features/tags/service'
 import { addNoteFor, listTimeline } from '@/features/timeline/service'
 import type { ServiceCtx } from '@/lib/service-ctx'
-import { createTestAccount, createTestUser, resetDb } from './helpers'
+import { createTestAccount, createTestUser, resetDb, memberWithRole } from './helpers'
 
 let ctx: ServiceCtx
 
 beforeEach(async () => {
   await resetDb()
   const u = await createTestUser()
-  ctx = { userId: u.userId, accountId: (await createTestAccount(u.userId)).accountId, role: 'owner' }
+  ctx = { userId: u.userId, accountId: (await createTestAccount(u.userId)).accountId, role: grantFor('titolare') }
 })
 
 async function importCsv(text: string, strategy: 'skip' | 'update' | 'create' = 'skip') {
@@ -140,15 +141,15 @@ describe('tags (re-graded): collaborators cannot wipe tags; entities must belong
     const t = await createTagFor(ctx, { name: 'VIP', color: 'amber' })
     if (!t.ok) throw new Error('tag')
     const c = await createTestUser()
-    await adminDb.insert(memberships).values({ accountId: ctx.accountId, userId: c.userId, role: 'collaborator' })
-    expect(await deleteTagFor({ userId: c.userId, accountId: ctx.accountId, role: 'collaborator' }, t.data.id)).toMatchObject({ ok: false, code: 'forbidden' })
+    await memberWithRole(ctx.accountId, c.userId, 'collaboratore')
+    expect(await deleteTagFor({ userId: c.userId, accountId: ctx.accountId, role: grantFor('collaboratore') }, t.data.id)).toMatchObject({ ok: false, code: 'forbidden' })
   })
 
   test('tagging an id that is not a contact of the account is refused', async () => {
     const t = await createTagFor(ctx, { name: 'VIP', color: 'amber' })
     if (!t.ok) throw new Error('tag')
     const other = await createTestUser()
-    const otherCtx: ServiceCtx = { userId: other.userId, accountId: (await createTestAccount(other.userId)).accountId, role: 'owner' }
+    const otherCtx: ServiceCtx = { userId: other.userId, accountId: (await createTestAccount(other.userId)).accountId, role: grantFor('titolare') }
     const foreign = await createContactFor(otherCtx, { firstName: 'Estraneo' })
     if (!foreign.ok) throw new Error('setup')
     expect(await setEntityTagsFor(ctx, 'contact', foreign.data.id, [t.data.id])).toMatchObject({ ok: false, code: 'not_found' })

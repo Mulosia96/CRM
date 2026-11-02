@@ -1,3 +1,4 @@
+import { grantFor } from '@/features/members/permissions'
 import { beforeEach, describe, expect, test } from 'vitest'
 import { eq } from 'drizzle-orm'
 import { adminDb } from '@/db/admin'
@@ -15,8 +16,8 @@ beforeEach(async () => {
   await resetDb()
   const ua = await createTestUser()
   const ub = await createTestUser()
-  a = { userId: ua.userId, accountId: (await createTestAccount(ua.userId)).accountId, role: 'owner' }
-  b = { userId: ub.userId, accountId: (await createTestAccount(ub.userId)).accountId, role: 'owner' }
+  a = { userId: ua.userId, accountId: (await createTestAccount(ua.userId)).accountId, role: grantFor('titolare') }
+  b = { userId: ub.userId, accountId: (await createTestAccount(ub.userId)).accountId, role: grantFor('titolare') }
 })
 
 async function newKey(ctx = a) {
@@ -49,7 +50,7 @@ describe('site keys', () => {
   })
 
   test('collaborator cannot create keys', async () => {
-    expect(await createSiteKeyFor({ ...a, role: 'collaborator' }, 'x')).toMatchObject({ ok: false, code: 'forbidden' })
+    expect(await createSiteKeyFor({ ...a, role: grantFor('collaboratore') }, 'x')).toMatchObject({ ok: false, code: 'forbidden' })
   })
 
   test('a key of another account cannot be revoked', async () => {

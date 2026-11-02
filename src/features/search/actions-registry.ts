@@ -1,5 +1,5 @@
 import type { Modules } from '@/db/schema'
-import { can, type Permission, type Role } from '@/features/members/permissions'
+import { can, type LegacyPermission as Permission, type Role } from '@/features/members/permissions'
 
 export type AppAction = {
   id: string

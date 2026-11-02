@@ -1,3 +1,4 @@
+import { grantFor } from '@/features/members/permissions'
 import { beforeEach, describe, expect, test } from 'vitest'
 import { eq } from 'drizzle-orm'
 import { adminDb } from '@/db/admin'
@@ -14,7 +15,7 @@ beforeEach(async () => {
   await resetDb()
   const u = await createTestUser()
   const { accountId } = await createTestAccount(u.userId)
-  ctx = { userId: u.userId, accountId, role: 'owner' }
+  ctx = { userId: u.userId, accountId, role: grantFor('titolare') }
 })
 
 async function mario() {

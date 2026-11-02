@@ -1,21 +1,22 @@
+import { grantFor } from '@/features/members/permissions'
 import { beforeEach, describe, expect, test } from 'vitest'
 import { eq, sql } from 'drizzle-orm'
 import { adminDb } from '@/db/admin'
 import { withUserDb } from '@/db/client'
-import { bulkOperations, contacts, memberships } from '@/db/schema'
+import { bulkOperations, contacts } from '@/db/schema'
 import { bulkTagFor, bulkUpdateFieldFor, restoreFromTrashFor, softDeleteFor, undoBulkOperationFor } from '@/features/bulk-ops/service'
 import { runBulkOperation } from '@/features/bulk-ops/run'
 import { createContactFor, listContacts, updateContactFor } from '@/features/contacts/service'
 import { createTagFor, tagsOf } from '@/features/tags/service'
 import type { ServiceCtx } from '@/lib/service-ctx'
-import { createTestAccount, createTestUser, resetDb } from './helpers'
+import { createTestAccount, createTestUser, resetDb, memberWithRole } from './helpers'
 
 let ctx: ServiceCtx
 
 beforeEach(async () => {
   await resetDb()
   const u = await createTestUser()
-  ctx = { userId: u.userId, accountId: (await createTestAccount(u.userId)).accountId, role: 'owner' }
+  ctx = { userId: u.userId, accountId: (await createTestAccount(u.userId)).accountId, role: grantFor('titolare') }
 })
 
 async function contact(firstName: string, city?: string) {
@@ -77,7 +78,7 @@ describe('undo', () => {
   test('undo of an operation of another account is not found', async () => {
     const { operationId } = await fakeImport(['Uno'])
     const other = await createTestUser()
-    const otherCtx: ServiceCtx = { userId: other.userId, accountId: (await createTestAccount(other.userId)).accountId, role: 'owner' }
+    const otherCtx: ServiceCtx = { userId: other.userId, accountId: (await createTestAccount(other.userId)).accountId, role: grantFor('titolare') }
     expect(await undoBulkOperationFor(otherCtx, operationId)).toMatchObject({ ok: false, code: 'not_found' })
   })
 
@@ -125,8 +126,8 @@ describe('trash', () => {
     const a = await contact('Anna')
     const b = await contact('Bruno')
     const c = await createTestUser()
-    await adminDb.insert(memberships).values({ accountId: ctx.accountId, userId: c.userId, role: 'collaborator' })
-    const collab: ServiceCtx = { userId: c.userId, accountId: ctx.accountId, role: 'collaborator' }
+    await memberWithRole(ctx.accountId, c.userId, 'collaboratore')
+    const collab: ServiceCtx = { userId: c.userId, accountId: ctx.accountId, role: grantFor('collaboratore') }
     expect(await softDeleteFor(collab, 'contact', [a, b])).toMatchObject({ ok: false, code: 'forbidden' })
     expect(await softDeleteFor(collab, 'contact', [a])).toMatchObject({ ok: true })
   })

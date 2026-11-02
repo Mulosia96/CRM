@@ -1,3 +1,4 @@
+import { grantFor } from '@/features/members/permissions'
 import { beforeEach, expect, test } from 'vitest'
 import { withUserDb } from '@/db/client'
 import { createCompanyFor } from '@/features/companies/service'
@@ -12,7 +13,7 @@ let ctx: ServiceCtx
 beforeEach(async () => {
   await resetDb()
   const u = await createTestUser()
-  ctx = { userId: u.userId, accountId: (await createTestAccount(u.userId)).accountId, role: 'owner' }
+  ctx = { userId: u.userId, accountId: (await createTestAccount(u.userId)).accountId, role: grantFor('titolare') }
 })
 
 const search = (q: string, c = ctx) => withUserDb(c.userId, tx => searchAll(tx, c.accountId, q))
@@ -37,7 +38,7 @@ test('segments are found by name', async () => {
 test('no results from other accounts', async () => {
   await createContactFor(ctx, { firstName: 'Segreto' })
   const other = await createTestUser()
-  const otherCtx: ServiceCtx = { userId: other.userId, accountId: (await createTestAccount(other.userId)).accountId, role: 'owner' }
+  const otherCtx: ServiceCtx = { userId: other.userId, accountId: (await createTestAccount(other.userId)).accountId, role: grantFor('titolare') }
   expect(await search('segreto', otherCtx)).toEqual([])
 })
 

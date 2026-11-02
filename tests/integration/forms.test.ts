@@ -1,3 +1,4 @@
+import { grantFor } from '@/features/members/permissions'
 import { beforeEach, describe, expect, test } from 'vitest'
 import { eq } from 'drizzle-orm'
 import { adminDb } from '@/db/admin'
@@ -25,8 +26,8 @@ beforeEach(async () => {
   await resetDb()
   const ua = await createTestUser()
   const ub = await createTestUser()
-  a = { userId: ua.userId, accountId: (await createTestAccount(ua.userId)).accountId, role: 'owner' }
-  b = { userId: ub.userId, accountId: (await createTestAccount(ub.userId)).accountId, role: 'owner' }
+  a = { userId: ua.userId, accountId: (await createTestAccount(ua.userId)).accountId, role: grantFor('titolare') }
+  b = { userId: ub.userId, accountId: (await createTestAccount(ub.userId)).accountId, role: grantFor('titolare') }
   const t = await createTagFor(a, { name: 'Dal sito', color: 'slate' })
   if (!t.ok) throw new Error('setup tag')
   tagId = t.data.id
@@ -94,7 +95,7 @@ describe('embedded form', () => {
 
   test('a form needs the email or the phone among its fields; only the owner creates forms', async () => {
     expect(await createFormFor(a, { ...base, fields: ['name', 'message'] })).toMatchObject({ ok: false, code: 'invalid' })
-    expect(await createFormFor({ ...a, role: 'collaborator' }, base)).toMatchObject({ ok: false, code: 'forbidden' })
+    expect(await createFormFor({ ...a, role: grantFor('collaboratore') }, base)).toMatchObject({ ok: false, code: 'forbidden' })
   })
 
   test('members list the forms of their account only', async () => {

@@ -3,11 +3,11 @@ import { and, asc, eq } from 'drizzle-orm'
 import { cookies } from 'next/headers'
 import { redirect } from 'next/navigation'
 import { withUserDb } from '@/db/client'
-import { accounts, memberships, type Modules } from '@/db/schema'
+import { accounts, memberships, roles, type Modules } from '@/db/schema'
 import { fail, ok, type ActionResult } from '@/lib/action-result'
 import { createSupabaseServerClient } from '@/lib/supabase/server'
 
-import type { Role } from '@/features/members/permissions'
+import { cleanPermissions, type PresetKey, type Role } from '@/features/members/permissions'
 
 export type { Role }
 export type { Modules }
@@ -29,17 +29,24 @@ export async function resolveAccount(
   userId: string,
   requestedAccountId: string | null,
 ): Promise<{ accountId: string; role: Role } | null> {
+  // Read at every request: a role changed by the owner counts from the next page the person opens.
   const rows = await withUserDb(userId, tx =>
     tx
-      .select({ accountId: memberships.accountId, role: memberships.role })
+      .select({ accountId: memberships.accountId, roleId: roles.id, name: roles.name, preset: roles.preset, permissions: roles.permissions })
       .from(memberships)
       .innerJoin(accounts, eq(accounts.id, memberships.accountId))
+      .innerJoin(roles, eq(roles.id, memberships.roleId))
       .where(eq(memberships.userId, userId))
       .orderBy(asc(accounts.createdAt)),
   )
   if (rows.length === 0) return null
   const requested = requestedAccountId && UUID.test(requestedAccountId) ? rows.find(r => r.accountId === requestedAccountId) : undefined
-  return requested ?? rows[0]
+  const r = requested ?? rows[0]
+  const preset = (r.preset as PresetKey | null) ?? null
+  return {
+    accountId: r.accountId,
+    role: { roleId: r.roleId, name: r.name, preset, owner: preset === 'titolare', permissions: cleanPermissions(r.permissions) },
+  }
 }
 
 export async function checkSwitchAccount(userId: string, accountId: string): Promise<ActionResult<null>> {

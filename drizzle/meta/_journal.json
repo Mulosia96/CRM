@@ -197,6 +197,27 @@
       "when": 1793634877420,
       "tag": "0027_user_preferences",
       "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "7",
+      "when": 1793635363249,
+      "tag": "0028_roles",
+      "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "7",
+      "when": 1793635382420,
+      "tag": "0029_roles_data",
+      "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "7",
+      "when": 1793635408613,
+      "tag": "0030_roles_required",
+      "breakpoints": true
     }
   ]
 }

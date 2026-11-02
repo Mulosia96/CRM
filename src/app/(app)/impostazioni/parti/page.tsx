@@ -13,7 +13,7 @@ export default async function ModulesSettingsPage() {
           Accendi solo quello che usi: le parti spente spariscono dai menu e dalla ricerca. Contatti, aziende e segmenti sono sempre attivi.
         </p>
       </div>
-      <ModulesForm initial={ctx.account.modules} canEdit={ctx.role === 'owner'} />
+      <ModulesForm initial={ctx.account.modules} canEdit={ctx.role.owner} />
     </div>
   )
 }

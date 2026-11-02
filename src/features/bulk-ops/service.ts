@@ -197,7 +197,7 @@ export async function undoBulkOperation(tx: Tx, ctx: ServiceCtx, operationId: st
   if (op.createdAt.getTime() < Date.now() - UNDO_DAYS * 24 * 3600 * 1000) {
     return fail(`Si possono annullare solo le operazioni degli ultimi ${UNDO_DAYS} giorni`, 'conflict')
   }
-  if (op.createdBy !== ctx.userId && ctx.role !== 'owner') return fail('Puoi annullare solo le tue operazioni', 'forbidden')
+  if (op.createdBy !== ctx.userId && !ctx.role.owner) return fail('Puoi annullare solo le tue operazioni', 'forbidden')
 
   const items = await tx.select().from(bulkOperationItems).where(eq(bulkOperationItems.operationId, op.id)).orderBy(desc(bulkOperationItems.seq))
   const status = await decide(tx, ctx, op, items)

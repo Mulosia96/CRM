@@ -1,3 +1,4 @@
+import { grantFor } from '@/features/members/permissions'
 import { beforeEach, describe, expect, test } from 'vitest'
 import { and, count, eq, sql } from 'drizzle-orm'
 import { adminDb } from '@/db/admin'
@@ -15,7 +16,7 @@ let ctx: ServiceCtx
 beforeEach(async () => {
   await resetDb()
   const u = await createTestUser()
-  ctx = { userId: u.userId, accountId: (await createTestAccount(u.userId)).accountId, role: 'owner' }
+  ctx = { userId: u.userId, accountId: (await createTestAccount(u.userId)).accountId, role: grantFor('titolare') }
 })
 
 async function person(firstName: string, opts: { enrolled?: boolean; points?: number } = {}): Promise<string> {

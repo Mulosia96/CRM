@@ -1,3 +1,4 @@
+import { grantFor } from '@/features/members/permissions'
 import { beforeEach, describe, expect, test } from 'vitest'
 import { sql } from 'drizzle-orm'
 import { adminDb } from '@/db/admin'
@@ -17,7 +18,7 @@ let vip: string
 beforeEach(async () => {
   await resetDb()
   const u = await createTestUser()
-  ctx = { userId: u.userId, accountId: (await createTestAccount(u.userId)).accountId, role: 'owner' }
+  ctx = { userId: u.userId, accountId: (await createTestAccount(u.userId)).accountId, role: grantFor('titolare') }
   const t = await createTagFor(ctx, { name: 'VIP', color: 'amber' })
   if (!t.ok) throw new Error('tag')
   vip = t.data.id
@@ -86,7 +87,7 @@ describe('segments', () => {
   test('in_segment with a segment of another account finds nothing', async () => {
     await person('Anna', 'Milano')
     const other = await createTestUser()
-    const otherCtx: ServiceCtx = { userId: other.userId, accountId: (await createTestAccount(other.userId)).accountId, role: 'owner' }
+    const otherCtx: ServiceCtx = { userId: other.userId, accountId: (await createTestAccount(other.userId)).accountId, role: grantFor('titolare') }
     const foreign = await saveSegmentFor(otherCtx, { name: 'Tutti', objectType: 'contact', kind: 'dynamic', definition: { match: 'all', conditions: [] } })
     if (!foreign.ok) throw new Error('segment')
     const where = await withUserDb(ctx.userId, tx =>

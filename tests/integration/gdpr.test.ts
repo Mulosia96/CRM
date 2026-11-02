@@ -1,8 +1,9 @@
+import { grantFor } from '@/features/members/permissions'
 import { beforeEach, describe, expect, test } from 'vitest'
 import { eq, sql } from 'drizzle-orm'
 import { adminDb } from '@/db/admin'
 import { withUserDb } from '@/db/client'
-import { auditLog, consents, erasureLog, loyaltyCards, loyaltyLedger, memberships, orders } from '@/db/schema'
+import { auditLog, consents, erasureLog, loyaltyCards, loyaltyLedger, orders } from '@/db/schema'
 import { runBulkOperation } from '@/features/bulk-ops/run'
 import { undoBulkOperationFor } from '@/features/bulk-ops/service'
 import { linkContactCompanyFor, createCompanyFor } from '@/features/companies/service'
@@ -19,14 +20,14 @@ import { compileFilter } from '@/features/segments/compile'
 import { createTagFor, setEntityTagsFor } from '@/features/tags/service'
 import { addNoteFor } from '@/features/timeline/service'
 import type { ServiceCtx } from '@/lib/service-ctx'
-import { createTestAccount, createTestUser, resetDb } from './helpers'
+import { createTestAccount, createTestUser, resetDb, memberWithRole } from './helpers'
 
 let ctx: ServiceCtx
 
 beforeEach(async () => {
   await resetDb()
   const u = await createTestUser()
-  ctx = { userId: u.userId, accountId: (await createTestAccount(u.userId)).accountId, role: 'owner' }
+  ctx = { userId: u.userId, accountId: (await createTestAccount(u.userId)).accountId, role: grantFor('titolare') }
 })
 
 async function person(firstName = 'Mario', email = 'mario.rossi@example.it') {
@@ -118,8 +119,8 @@ describe('right to be forgotten', () => {
   test('collaborator cannot erase', async () => {
     const id = await person()
     const c = await createTestUser()
-    await adminDb.insert(memberships).values({ accountId: ctx.accountId, userId: c.userId, role: 'collaborator' })
-    expect(await erasePersonFor({ userId: c.userId, accountId: ctx.accountId, role: 'collaborator' }, id)).toMatchObject({ ok: false, code: 'forbidden' })
+    await memberWithRole(ctx.accountId, c.userId, 'collaboratore')
+    expect(await erasePersonFor({ userId: c.userId, accountId: ctx.accountId, role: grantFor('collaboratore') }, id)).toMatchObject({ ok: false, code: 'forbidden' })
   })
 })
 

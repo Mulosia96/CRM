@@ -1,3 +1,4 @@
+import { grantFor } from '@/features/members/permissions'
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { beforeEach, describe, expect, test } from 'vitest'
@@ -18,7 +19,7 @@ let ctx: ServiceCtx
 beforeEach(async () => {
   await resetDb()
   const u = await createTestUser()
-  ctx = { userId: u.userId, accountId: (await createTestAccount(u.userId)).accountId, role: 'owner' }
+  ctx = { userId: u.userId, accountId: (await createTestAccount(u.userId)).accountId, role: grantFor('titolare') }
 })
 
 const csv = (text: string) => new TextEncoder().encode(text)
@@ -44,7 +45,7 @@ describe('preview', () => {
   test('an upload of another account is not found', async () => {
     const up = await upload('Nome\nAnna\n')
     const other = await createTestUser()
-    const otherCtx: ServiceCtx = { userId: other.userId, accountId: (await createTestAccount(other.userId)).accountId, role: 'owner' }
+    const otherCtx: ServiceCtx = { userId: other.userId, accountId: (await createTestAccount(other.userId)).accountId, role: grantFor('titolare') }
     expect(await previewImportFor(otherCtx, up.uploadId, up.mapping)).toMatchObject({ ok: false, code: 'not_found' })
   })
 })

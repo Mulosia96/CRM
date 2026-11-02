@@ -98,7 +98,7 @@ export default async function ContactPage({ params }: PageProps<'/contatti/[id]'
             initial={timeline.items.map(i => ({ ...i, occurredAt: i.occurredAt.toISOString() }))}
             initialCursor={timeline.nextCursor}
             currentUserId={ctx.userId}
-            isOwner={ctx.role === 'owner'}
+            isOwner={ctx.role.owner}
           />
         }
         links={
@@ -108,7 +108,7 @@ export default async function ContactPage({ params }: PageProps<'/contatti/[id]'
                 contactId={contact.id}
                 status={loyalty.status}
                 history={loyalty.history.map(m => ({ id: m.id, delta: m.delta, label: movementLabel(m), createdAt: m.createdAt.toISOString() }))}
-                isOwner={ctx.role === 'owner'}
+                isOwner={ctx.role.owner}
               />
             )}
             {orders && <OrdersBox orders={orders.rows} total={orders.total} newHref={`/ordini/nuovo?contatto=${contact.id}`} />}

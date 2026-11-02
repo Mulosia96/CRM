@@ -1,8 +1,9 @@
+import { grantFor } from '@/features/members/permissions'
 import { beforeEach, describe, expect, test } from 'vitest'
 import { sql } from 'drizzle-orm'
 import { adminDb } from '@/db/admin'
 import { withUserDb } from '@/db/client'
-import { loyaltyLedger, memberships, orders } from '@/db/schema'
+import { loyaltyLedger, orders } from '@/db/schema'
 import { createContactFor } from '@/features/contacts/service'
 import { currentConsents } from '@/features/gdpr/consents'
 import { getProgram, saveProgramFor } from '@/features/loyalty/program'
@@ -17,7 +18,7 @@ import {
   setBirthdayTx,
 } from '@/features/loyalty/service'
 import type { ServiceCtx } from '@/lib/service-ctx'
-import { createTestAccount, createTestUser, resetDb } from './helpers'
+import { createTestAccount, createTestUser, resetDb, memberWithRole } from './helpers'
 
 let ctx: ServiceCtx
 let anna: string
@@ -25,7 +26,7 @@ let anna: string
 beforeEach(async () => {
   await resetDb()
   const u = await createTestUser()
-  ctx = { userId: u.userId, accountId: (await createTestAccount(u.userId)).accountId, role: 'owner' }
+  ctx = { userId: u.userId, accountId: (await createTestAccount(u.userId)).accountId, role: grantFor('titolare') }
   const c = await createContactFor(ctx, { firstName: 'Anna', phone: '3451234567' })
   if (!c.ok) throw new Error('setup')
   anna = c.data.id
@@ -146,8 +147,8 @@ describe('adjustments and program', () => {
     await enroll()
     expect(await adjustPointsFor(ctx, anna, 10, '  ')).toMatchObject({ ok: false, code: 'invalid' })
     const c = await createTestUser()
-    await adminDb.insert(memberships).values({ accountId: ctx.accountId, userId: c.userId, role: 'collaborator' })
-    expect(await adjustPointsFor({ userId: c.userId, accountId: ctx.accountId, role: 'collaborator' }, anna, 10, 'regalo')).toMatchObject({
+    await memberWithRole(ctx.accountId, c.userId, 'collaboratore')
+    expect(await adjustPointsFor({ userId: c.userId, accountId: ctx.accountId, role: grantFor('collaboratore') }, anna, 10, 'regalo')).toMatchObject({
       ok: false,
       code: 'forbidden',
     })

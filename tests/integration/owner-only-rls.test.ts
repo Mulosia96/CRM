@@ -1,13 +1,14 @@
+import { grantFor } from '@/features/members/permissions'
 import { beforeEach, describe, expect, test } from 'vitest'
 import { eq } from 'drizzle-orm'
 import { adminDb } from '@/db/admin'
 import { withUserDb } from '@/db/client'
-import { forms, loyaltyPrograms, loyaltyRewards, memberships, siteKeys } from '@/db/schema'
+import { forms, loyaltyPrograms, loyaltyRewards, siteKeys } from '@/db/schema'
 import { createRewardFor } from '@/features/loyalty/service'
 import { createFormFor } from '@/features/sites/forms'
 import { createSiteKeyFor, revokeSiteKeyFor } from '@/features/sites/service'
 import type { ServiceCtx } from '@/lib/service-ctx'
-import { createTestAccount, createTestUser, resetDb } from './helpers'
+import { createTestAccount, createTestUser, resetDb, memberWithRole } from './helpers'
 
 // The app checks "owner only" for these tables; the database must refuse the same writes
 // from a collaborator who talks to it directly (for example through the Data API).
@@ -19,9 +20,9 @@ beforeEach(async () => {
   const o = await createTestUser()
   const c = await createTestUser()
   const { accountId } = await createTestAccount(o.userId)
-  await adminDb.insert(memberships).values({ accountId, userId: c.userId, role: 'collaborator' })
-  owner = { userId: o.userId, accountId, role: 'owner' }
-  collab = { userId: c.userId, accountId, role: 'collaborator' }
+  await memberWithRole(accountId, c.userId, 'collaboratore')
+  owner = { userId: o.userId, accountId, role: grantFor('titolare') }
+  collab = { userId: c.userId, accountId, role: grantFor('collaboratore') }
 })
 
 const asCollab = <T>(fn: Parameters<typeof withUserDb<T>>[1]) => withUserDb(collab.userId, fn)

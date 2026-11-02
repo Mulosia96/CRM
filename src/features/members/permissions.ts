@@ -1,16 +1,130 @@
 import { fail, type ActionResult } from '@/lib/action-result'
 
-export type Role = 'owner' | 'collaborator'
+// Roles and permissions (design 2026-11-02 §4). No 'server-only': the role editor uses it too.
 
-export const PERMISSIONS = ['export', 'bulk_delete', 'manage_members', 'manage_settings', 'erase_person'] as const
-export type Permission = (typeof PERMISSIONS)[number]
+export const AREAS = [
+  'contacts',
+  'segments',
+  'orders',
+  'loyalty_desk',
+  'loyalty_rules',
+  'campaigns',
+  'lists',
+  'automations',
+  'reports',
+  'sites',
+  'settings',
+] as const
+export type Area = (typeof AREAS)[number]
 
-/** Everything in PERMISSIONS is reserved to the owner (design §5.1). */
-// eslint-disable-next-line @typescript-eslint/no-unused-vars -- every permission is owner-only today
-export function can(role: Role, permission: Permission): boolean {
-  return role === 'owner'
+export const ACTIONS = ['view', 'edit', 'delete', 'export', 'send'] as const
+export type Action = (typeof ACTIONS)[number]
+
+export const AREA_LABEL: Record<Area, string> = {
+  contacts: 'Contatti e aziende',
+  segments: 'Segmenti',
+  orders: 'Ordini',
+  loyalty_desk: 'Fedeltà: cassa e punti',
+  loyalty_rules: 'Fedeltà: regole e premi',
+  campaigns: 'Email e campagne',
+  lists: 'Mailing list',
+  automations: 'Automazioni',
+  reports: 'Report e dashboard',
+  sites: 'Siti collegati e moduli',
+  settings: 'Impostazioni',
 }
 
-export function requirePermission(ctx: { role: Role }, p: Permission): ActionResult<never> | null {
-  return can(ctx.role, p) ? null : fail('Questa azione è riservata al titolare', 'forbidden')
+export const ACTION_LABEL: Record<Action, string> = {
+  view: 'Vedere',
+  edit: 'Creare e modificare',
+  delete: 'Cancellare',
+  export: 'Esportare',
+  send: 'Inviare o accendere',
+}
+
+/** Which actions make sense for each area; the others are never saved. */
+export const ALLOWED: Record<Area, Action[]> = {
+  contacts: ['view', 'edit', 'delete', 'export'],
+  segments: ['view', 'edit', 'delete', 'export'],
+  orders: ['view', 'edit', 'export'],
+  loyalty_desk: ['view', 'edit'],
+  loyalty_rules: ['view', 'edit'],
+  campaigns: ['view', 'edit', 'delete', 'export', 'send'],
+  lists: ['view', 'edit', 'delete', 'export'],
+  automations: ['view', 'edit', 'delete', 'send'],
+  reports: ['view', 'edit', 'delete', 'export'],
+  sites: ['view', 'edit'],
+  settings: ['view', 'edit', 'export'],
+}
+
+export type PermissionSet = Partial<Record<Area, Action[]>>
+
+export type PresetKey = 'titolare' | 'responsabile' | 'collaboratore' | 'cassa' | 'marketing' | 'sola_lettura'
+
+const all = (...areas: Area[]): PermissionSet => Object.fromEntries(areas.map(a => [a, [...ALLOWED[a]]]))
+
+export const PRESETS: Record<PresetKey, { name: string; permissions: PermissionSet }> = {
+  titolare: { name: 'Titolare', permissions: all(...AREAS) },
+  responsabile: { name: 'Responsabile', permissions: all(...AREAS) },
+  collaboratore: {
+    name: 'Collaboratore',
+    permissions: {
+      contacts: ['view', 'edit'],
+      segments: ['view', 'edit', 'delete'],
+      orders: ['view', 'edit'],
+      loyalty_desk: ['view', 'edit'],
+      loyalty_rules: ['view'],
+      campaigns: ['view', 'edit', 'delete', 'send'],
+      lists: ['view', 'edit', 'delete'],
+      automations: ['view', 'edit'],
+      reports: ['view'],
+      sites: ['view'],
+      settings: ['view'],
+    },
+  },
+  cassa: { name: 'Cassa / banco', permissions: { contacts: ['view', 'edit'], orders: ['view', 'edit'], loyalty_desk: ['view', 'edit'] } },
+  marketing: { name: 'Marketing', permissions: { contacts: ['view', 'edit', 'export'], ...all('segments', 'lists', 'reports', 'campaigns', 'automations') } },
+  sola_lettura: { name: 'Solo lettura', permissions: Object.fromEntries(AREAS.map(a => [a, ['view']])) },
+}
+
+/** The role of the signed-in person in the account they are working in, read from the database at every request. */
+export type RoleGrant = { roleId: string | null; name: string; preset: PresetKey | null; owner: boolean; permissions: PermissionSet }
+
+/** Kept for the callers of stages 1–2; Task 4 of stage 3 moves them to RoleGrant. */
+export type Role = RoleGrant
+
+/** Permissions as they may be saved: only allowed actions, always with "view" when anything else is there. */
+export function cleanPermissions(p: unknown): PermissionSet {
+  if (!p || typeof p !== 'object' || Array.isArray(p)) return {}
+  const out: PermissionSet = {}
+  for (const area of AREAS) {
+    const raw = (p as Record<string, unknown>)[area]
+    if (!Array.isArray(raw)) continue
+    const chosen = ALLOWED[area].filter(a => raw.includes(a))
+    if (chosen.length === 0) continue
+    out[area] = chosen.includes('view') ? chosen : ['view', ...chosen]
+  }
+  return out
+}
+
+export function grantFor(preset: PresetKey, roleId: string | null = null): RoleGrant {
+  return { roleId, name: PRESETS[preset].name, preset, owner: preset === 'titolare', permissions: PRESETS[preset].permissions }
+}
+
+/** Old permission names of stages 1 and 2: owner-only until Task 4 moves each caller to an area. */
+export type LegacyPermission = 'export' | 'bulk_delete' | 'manage_members' | 'manage_settings' | 'erase_person'
+
+export function can(role: RoleGrant, area: Area | LegacyPermission, action?: Action): boolean {
+  if (role.owner) return true
+  if (!action) return false
+  return role.permissions[area as Area]?.includes(action) ?? false
+}
+
+export function requirePermission(ctx: { role: RoleGrant }, area: Area | LegacyPermission, action?: Action): ActionResult<never> | null {
+  if (can(ctx.role, area, action)) return null
+  return action ? fail('Il tuo ruolo non permette questa azione', 'forbidden') : fail('Questa azione è riservata al titolare', 'forbidden')
+}
+
+export function requireOwner(ctx: { role: RoleGrant }): ActionResult<never> | null {
+  return ctx.role.owner ? null : fail('Questa azione è riservata al titolare', 'forbidden')
 }

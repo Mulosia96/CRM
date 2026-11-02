@@ -78,7 +78,7 @@ export default async function CompanyPage({ params }: PageProps<'/aziende/[id]'>
             initial={timeline.items.map(i => ({ ...i, occurredAt: i.occurredAt.toISOString() }))}
             initialCursor={timeline.nextCursor}
             currentUserId={ctx.userId}
-            isOwner={ctx.role === 'owner'}
+            isOwner={ctx.role.owner}
           />
         }
         links={

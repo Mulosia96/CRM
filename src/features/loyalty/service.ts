@@ -292,5 +292,5 @@ export async function birthdayGiftFor(ctx: ServiceCtx, contactId: string): Promi
 }
 
 export async function setBirthdayFor(ctx: ServiceCtx, contactId: string, b: { day: number; month: number }): Promise<ActionResult<null>> {
-  return withUserDb(ctx.userId, tx => setBirthdayTx(tx, ctx, contactId, b, ctx.role === 'owner'))
+  return withUserDb(ctx.userId, tx => setBirthdayTx(tx, ctx, contactId, b, ctx.role.owner))
 }

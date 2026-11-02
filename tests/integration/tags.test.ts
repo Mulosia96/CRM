@@ -1,3 +1,4 @@
+import { grantFor } from '@/features/members/permissions'
 import { beforeEach, expect, test } from 'vitest'
 import { eq } from 'drizzle-orm'
 import { adminDb } from '@/db/admin'
@@ -14,7 +15,7 @@ let ctx: ServiceCtx
 beforeEach(async () => {
   await resetDb()
   const u = await createTestUser()
-  ctx = { userId: u.userId, accountId: (await createTestAccount(u.userId)).accountId, role: 'owner' }
+  ctx = { userId: u.userId, accountId: (await createTestAccount(u.userId)).accountId, role: grantFor('titolare') }
 })
 
 async function newContact() {
@@ -30,7 +31,7 @@ test('tags with the same name apart from case are refused', async () => {
 
 test('setEntityTags with a tag of another account fails', async () => {
   const other = await createTestUser()
-  const otherCtx: ServiceCtx = { userId: other.userId, accountId: (await createTestAccount(other.userId)).accountId, role: 'owner' }
+  const otherCtx: ServiceCtx = { userId: other.userId, accountId: (await createTestAccount(other.userId)).accountId, role: grantFor('titolare') }
   const foreignTag = await createTagFor(otherCtx, { name: 'Estranea', color: 'red' })
   if (!foreignTag.ok) throw new Error('tag')
   const id = await newContact()
@@ -68,7 +69,7 @@ test('deleting a custom field removes its values', async () => {
 })
 
 test('collaborator cannot create custom fields', async () => {
-  expect(await createCustomFieldFor({ ...ctx, role: 'collaborator' }, { objectType: 'contact', label: 'X', type: 'text', options: [] })).toMatchObject({
+  expect(await createCustomFieldFor({ ...ctx, role: grantFor('collaboratore') }, { objectType: 'contact', label: 'X', type: 'text', options: [] })).toMatchObject({
     ok: false,
     code: 'forbidden',
   })

@@ -2,7 +2,9 @@ import { randomUUID } from 'node:crypto'
 import { createClient } from '@supabase/supabase-js'
 import { sql } from 'drizzle-orm'
 import { adminDb } from '@/db/admin'
-import { accounts, memberships } from '@/db/schema'
+import { and, eq } from 'drizzle-orm'
+import { accounts, memberships, roles } from '@/db/schema'
+import type { PresetKey } from '@/features/members/permissions'
 
 export const TEST_PASSWORD = 'Password-di-prova-1'
 const TEST_EMAIL_DOMAIN = 'test.local'
@@ -32,8 +34,17 @@ export async function createTestAccount(userId: string, name = 'Attività di pro
       modules: { loyalty: true, orders: true, sales: true, campaigns: true, events: true },
     })
     .returning({ id: accounts.id })
-  await adminDb.insert(memberships).values({ accountId: account.id, userId, role: 'owner' })
+  await memberWithRole(account.id, userId, 'titolare')
   return { accountId: account.id }
+}
+
+/** Adds a user to an account with one of the ready-made roles (created by the database with the account). */
+export async function memberWithRole(accountId: string, userId: string, preset: PresetKey): Promise<void> {
+  const [role] = await adminDb
+    .select({ id: roles.id })
+    .from(roles)
+    .where(and(eq(roles.accountId, accountId), eq(roles.preset, preset)))
+  await adminDb.insert(memberships).values({ accountId, userId, roleId: role.id })
 }
 
 /** Empties every application table and removes test users. */

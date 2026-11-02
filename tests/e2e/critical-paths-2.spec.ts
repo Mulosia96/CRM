@@ -111,7 +111,7 @@ test('5. a collaborator uses the cash desk but cannot correct points nor create 
   const ugo = await addContact(accountId, { firstName: 'Ugo', phone: '+393471234567' })
   await enrollContact(accountId, ugo)
   const collab = await createUser()
-  await addMembership(accountId, collab.userId, 'collaborator')
+  await addMembership(accountId, collab.userId, 'collaboratore')
   await login(page, collab.email)
 
   await page.goto('/fedelta/cassa')

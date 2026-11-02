@@ -1,6 +1,7 @@
 import { sql } from 'drizzle-orm'
-import { check, jsonb, pgPolicy, pgTable, primaryKey, text, timestamp, uuid } from 'drizzle-orm/pg-core'
+import { check, index, jsonb, pgPolicy, pgTable, primaryKey, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core'
 import { authenticatedRole, authUsers } from 'drizzle-orm/supabase'
+import type { PermissionSet, PresetKey } from '@/features/members/permissions'
 import { isMemberOf, isOwnerOf } from './_policies'
 
 export type Modules = { loyalty: boolean; orders: boolean; sales: boolean; campaigns: boolean; events: boolean }
@@ -27,17 +28,44 @@ export const accounts = pgTable(
   ],
 ).enableRLS()
 
+/**
+ * Roles of an account (design 2026-11-02 §4): the six ready-made ones (preset) are created with
+ * the account by a trigger; owners can add their own. Members read them, only owners write them.
+ */
+export const roles = pgTable(
+  'roles',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    accountId: uuid('account_id').notNull().references(() => accounts.id, { onDelete: 'cascade' }),
+    name: text('name').notNull(),
+    preset: text('preset').$type<PresetKey>(),
+    permissions: jsonb('permissions').$type<PermissionSet>().notNull().default(sql`'{}'::jsonb`),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  t => [
+    uniqueIndex('roles_name_idx').on(t.accountId, sql`lower(${t.name})`),
+    uniqueIndex('roles_preset_idx').on(t.accountId, t.preset).where(sql`${t.preset} is not null`),
+    check('roles_preset_check', sql`${t.preset} in ('titolare','responsabile','collaboratore','cassa','marketing','sola_lettura')`),
+    pgPolicy('roles_select', { for: 'select', to: authenticatedRole, using: isMemberOf(t.accountId) }),
+    pgPolicy('roles_insert', { for: 'insert', to: authenticatedRole, withCheck: isOwnerOf(t.accountId) }),
+    pgPolicy('roles_update', { for: 'update', to: authenticatedRole, using: isOwnerOf(t.accountId), withCheck: isOwnerOf(t.accountId) }),
+    pgPolicy('roles_delete', { for: 'delete', to: authenticatedRole, using: isOwnerOf(t.accountId) }),
+  ],
+).enableRLS()
+
 export const memberships = pgTable(
   'memberships',
   {
     accountId: uuid('account_id').notNull().references(() => accounts.id, { onDelete: 'cascade' }),
     userId: uuid('user_id').notNull().references(() => authUsers.id, { onDelete: 'cascade' }),
-    role: text('role').$type<'owner' | 'collaborator'>().notNull(),
+    roleId: uuid('role_id')
+      .notNull()
+      .references(() => roles.id, { onDelete: 'restrict' }),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
   t => [
     primaryKey({ columns: [t.accountId, t.userId] }),
-    check('memberships_role_check', sql`${t.role} in ('owner','collaborator')`),
+    index('memberships_role_idx').on(t.roleId),
     pgPolicy('memberships_select', { for: 'select', to: authenticatedRole, using: isMemberOf(t.accountId) }),
     pgPolicy('memberships_insert', { for: 'insert', to: authenticatedRole, withCheck: isOwnerOf(t.accountId) }),
     pgPolicy('memberships_update', {

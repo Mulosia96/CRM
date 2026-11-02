@@ -1,3 +1,4 @@
+import { grantFor } from '@/features/members/permissions'
 import { beforeEach, describe, expect, test } from 'vitest'
 import { and, eq } from 'drizzle-orm'
 import { adminDb } from '@/db/admin'
@@ -21,7 +22,7 @@ const TUESDAY = new Date('2026-10-13T10:00:00Z')
 beforeEach(async () => {
   await resetDb()
   const u = await createTestUser()
-  ctx = { userId: u.userId, accountId: (await createTestAccount(u.userId)).accountId, role: 'owner' }
+  ctx = { userId: u.userId, accountId: (await createTestAccount(u.userId)).accountId, role: grantFor('titolare') }
   const c = await createContactFor(ctx, { firstName: 'Anna', phone: '3451234567' })
   if (!c.ok) throw new Error('setup')
   anna = c.data.id
