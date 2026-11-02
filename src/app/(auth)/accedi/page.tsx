@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Card, CardContent, CardDescription, CardHeader } from '@/components/ui/card'
 import { AuthForm } from '@/components/auth/auth-form'
 import { sendMagicLink, signIn } from '../actions'
 
@@ -8,7 +8,7 @@ export default async function SignInPage({ searchParams }: PageProps<'/accedi'>)
   return (
     <Card className="w-full max-w-sm">
       <CardHeader>
-        <CardTitle>Entra nel CRM</CardTitle>
+        <h1 className="text-xl font-semibold tracking-tight">Entra nel CRM</h1>
         <CardDescription>Usa la tua email e la password.</CardDescription>
       </CardHeader>
       <CardContent className="space-y-6">

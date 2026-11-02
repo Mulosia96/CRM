@@ -6,6 +6,7 @@ import { listForms } from '@/features/sites/forms'
 import { listTags } from '@/features/tags/service'
 import { getAppContext } from '@/lib/context'
 import { EMPTY_FORM, FormEditor, Snippet } from './form-editor'
+import { PageHeader } from '@/components/layout/page-header'
 
 export const metadata = { title: 'Moduli per il sito' }
 
@@ -24,13 +25,14 @@ export default async function FormsPage() {
   const tagOptions = tags.map(t => ({ id: t.id, name: t.name }))
 
   return (
-    <div className="mx-auto max-w-3xl space-y-8 p-4">
-      <div>
-        <h1 className="text-2xl font-semibold">Moduli per il sito</h1>
-        <p className="text-muted-foreground">
-          Un modulo di contatto da incollare in qualsiasi sito: chi lo compila arriva tra i contatti, con l’etichetta che scegli e il consenso registrato.
-        </p>
-      </div>
+    <div className="mx-auto max-w-3xl space-y-8 p-4 md:p-6">
+      <PageHeader
+        back={{ href: '/impostazioni', label: 'Impostazioni' }}
+        title={<>Moduli per il sito</>}
+        description={
+          <>Un modulo di contatto da incollare in qualsiasi sito: chi lo compila arriva tra i contatti, con l’etichetta che scegli e il consenso registrato.</>
+        }
+      />
 
       {forms.map(f => (
         <section key={f.id} className="space-y-4 rounded-lg border p-4">

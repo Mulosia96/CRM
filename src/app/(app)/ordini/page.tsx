@@ -18,7 +18,7 @@ export const metadata = { title: 'Ordini' }
 
 const PAGE_SIZE = 50
 
-const selectClass = 'h-9 rounded-md border bg-background px-2 text-sm'
+const selectClass = 'h-9 rounded-lg border border-input bg-card px-2 text-sm'
 
 function pick<T extends string>(value: string | string[] | undefined, allowed: readonly T[]): T | undefined {
   return typeof value === 'string' && (allowed as readonly string[]).includes(value) ? (value as T) : undefined
@@ -82,11 +82,11 @@ export default async function OrdersPage({ searchParams }: PageProps<'/ordini'>)
         </form>
       }
     >
-      <p className="rounded-md border p-3 text-sm">
+      <p className="rounded-lg border bg-card p-3 text-sm">
         {sumLabel} nel periodo: <strong>{formatEuro(data.sumCents)}</strong>
       </p>
 
-      <ul className="divide-y rounded-md border">
+      <ul className="divide-y overflow-hidden rounded-xl border bg-card">
         {data.rows.length === 0 && <li className="p-4 text-sm text-muted-foreground">Nessun ordine in questo periodo.</li>}
         {data.rows.map(o => (
           <li key={o.id}>

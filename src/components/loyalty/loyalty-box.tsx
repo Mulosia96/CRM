@@ -61,7 +61,7 @@ export function LoyaltyBox({ contactId, status, history, isOwner }: Props) {
         </Button>
       ) : (
         <>
-          <div className="rounded-md border p-3">
+          <div className="rounded-lg border bg-card p-3">
             <p data-testid="loyalty-points" className="text-2xl font-semibold">
               {status.points} punti
             </p>
@@ -86,7 +86,12 @@ export function LoyaltyBox({ contactId, status, history, isOwner }: Props) {
               <Label htmlFor="bday-month" className="text-xs">
                 Mese
               </Label>
-              <select id="bday-month" className="h-9 rounded-md border bg-background px-2 text-sm" value={month} onChange={e => setMonth(e.target.value)}>
+              <select
+                id="bday-month"
+                className="h-9 rounded-lg border border-input bg-card px-2 text-sm"
+                value={month}
+                onChange={e => setMonth(e.target.value)}
+              >
                 <option value="">—</option>
                 {MONTHS.map((m, i) => (
                   <option key={m} value={i + 1}>
@@ -100,7 +105,7 @@ export function LoyaltyBox({ contactId, status, history, isOwner }: Props) {
             </Button>
           </form>
 
-          <ul className="divide-y rounded-md border text-sm">
+          <ul className="divide-y overflow-hidden rounded-xl border bg-card text-sm">
             {history.length === 0 && <li className="p-2 text-muted-foreground">Ancora nessun movimento.</li>}
             {history.map(m => (
               <li key={m.id} className="flex justify-between gap-2 p-2">
@@ -119,7 +124,7 @@ export function LoyaltyBox({ contactId, status, history, isOwner }: Props) {
           {isOwner &&
             (adjusting ? (
               <form
-                className="space-y-2 rounded-md border p-3"
+                className="space-y-2 rounded-lg border bg-card p-3"
                 onSubmit={e => {
                   e.preventDefault()
                   run(

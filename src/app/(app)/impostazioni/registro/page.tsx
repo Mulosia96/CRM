@@ -7,6 +7,7 @@ import { listAudit } from '@/features/audit/record'
 import { listMembers } from '@/features/members/service'
 import { getAppContext } from '@/lib/context'
 import { formatDateTime } from '@/lib/format'
+import { PageHeader } from '@/components/layout/page-header'
 
 export const metadata = { title: 'Registro delle attività' }
 
@@ -39,9 +40,12 @@ export default async function AuditPage({ searchParams }: PageProps<'/impostazio
 
   if (!can(ctx.role, 'settings', 'edit')) {
     return (
-      <div className="mx-auto max-w-3xl p-4">
-        <h1 className="text-2xl font-semibold">Registro delle attività</h1>
-        <p className="text-muted-foreground">Solo il titolare può vedere il registro.</p>
+      <div className="mx-auto max-w-3xl p-4 md:p-6">
+        <PageHeader
+          back={{ href: '/impostazioni', label: 'Impostazioni' }}
+          title="Registro delle attività"
+          description="Solo il titolare può vedere il registro."
+        />
       </div>
     )
   }
@@ -53,11 +57,12 @@ export default async function AuditPage({ searchParams }: PageProps<'/impostazio
   const emailOf = new Map(members.map(m => [m.userId, m.email]))
 
   return (
-    <div className="mx-auto max-w-3xl space-y-4 p-4">
-      <div>
-        <h1 className="text-2xl font-semibold">Registro delle attività</h1>
-        <p className="text-muted-foreground">Chi ha esportato, eliminato o cambiato qualcosa di importante. Le voci non si possono modificare.</p>
-      </div>
+    <div className="mx-auto max-w-3xl space-y-4 p-4 md:p-6">
+      <PageHeader
+        back={{ href: '/impostazioni', label: 'Impostazioni' }}
+        title={<>Registro delle attività</>}
+        description={<>Chi ha esportato, eliminato o cambiato qualcosa di importante. Le voci non si possono modificare.</>}
+      />
       <nav aria-label="Filtra per azione" className="flex flex-wrap gap-2 text-sm">
         <Link href="/impostazioni/registro" className={!action ? 'font-medium underline' : 'text-muted-foreground'}>
           Tutto
@@ -68,7 +73,7 @@ export default async function AuditPage({ searchParams }: PageProps<'/impostazio
           </Link>
         ))}
       </nav>
-      <ul className="divide-y rounded-md border">
+      <ul className="divide-y overflow-hidden rounded-xl border bg-card">
         {entries.length === 0 && <li className="p-3 text-sm text-muted-foreground">Nessuna voce.</li>}
         {entries.map(e => (
           <li key={e.id} className="p-3">

@@ -104,7 +104,7 @@ export function RewardsManager({ rewards, canManage }: { rewards: Reward[]; canM
 
   return (
     <div className="space-y-3">
-      <ul className="divide-y rounded-md border">
+      <ul className="divide-y overflow-hidden rounded-xl border bg-card">
         {rewards.length === 0 && <li className="p-3 text-sm text-muted-foreground">Nessun premio ancora.</li>}
         {rewards.map((r, i) => (
           <RewardRow

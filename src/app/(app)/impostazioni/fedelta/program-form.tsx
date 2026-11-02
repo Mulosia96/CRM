@@ -56,7 +56,7 @@ function toProgram(d: Draft): LoyaltyProgram | string {
   }
 }
 
-const selectClass = 'h-9 rounded-md border bg-background px-2 text-sm disabled:opacity-50'
+const selectClass = 'h-9 rounded-lg border border-input bg-card px-2 text-sm disabled:opacity-50'
 
 /** Loyalty rules: points per euro, welcome bonus, multiplied days, birthday gift, level thresholds. */
 export function ProgramForm({ program, rewards, canManage }: { program: LoyaltyProgram; rewards: { id: string; name: string }[]; canManage: boolean }) {

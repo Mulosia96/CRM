@@ -4,6 +4,7 @@ import { can } from '@/features/members/permissions'
 import { listSiteKeys } from '@/features/sites/service'
 import { getAppContext } from '@/lib/context'
 import { SiteKeysManager } from './site-keys-manager'
+import { PageHeader } from '@/components/layout/page-header'
 
 export const metadata = { title: 'Siti collegati' }
 
@@ -12,13 +13,14 @@ export default async function SiteKeysPage() {
   guard(ctx, 'sites')
   const keys = await withUserDb(ctx.userId, tx => listSiteKeys(tx, ctx.account.id))
   return (
-    <div className="mx-auto max-w-3xl space-y-4 p-4">
-      <div>
-        <h1 className="text-2xl font-semibold">Siti collegati</h1>
-        <p className="text-muted-foreground">
-          Ogni sito collegato al CRM usa una chiave segreta per mandare clienti, ordini e punti. La chiave va solo nel server del sito, mai nelle pagine.
-        </p>
-      </div>
+    <div className="mx-auto max-w-3xl space-y-4 p-4 md:p-6">
+      <PageHeader
+        back={{ href: '/impostazioni', label: 'Impostazioni' }}
+        title={<>Siti collegati</>}
+        description={
+          <>Ogni sito collegato al CRM usa una chiave segreta per mandare clienti, ordini e punti. La chiave va solo nel server del sito, mai nelle pagine.</>
+        }
+      />
       <SiteKeysManager
         keys={keys.map(k => ({
           ...k,

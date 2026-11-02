@@ -131,7 +131,7 @@ export function FormEditor({
             <Label htmlFor={`${key}-tag`}>Etichetta da aggiungere</Label>
             <select
               id={`${key}-tag`}
-              className="h-9 rounded-md border bg-background px-2 text-sm"
+              className="h-9 rounded-lg border border-input bg-card px-2 text-sm"
               value={f.tagId}
               onChange={e => setF({ ...f, tagId: e.target.value })}
             >

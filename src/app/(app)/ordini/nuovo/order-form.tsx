@@ -66,7 +66,7 @@ export function OrderForm({ initialCustomer }: { initialCustomer: Customer | nul
       <div className="space-y-2">
         <Label htmlFor="order-customer">Cliente</Label>
         {customer ? (
-          <div className="flex items-center justify-between gap-2 rounded-md border p-2 text-sm">
+          <div className="flex items-center justify-between gap-2 rounded-lg border bg-card p-2 text-sm">
             <span className="truncate">{customer.label}</span>
             <Button type="button" variant="ghost" size="sm" onClick={() => setCustomer(null)}>
               Cambia
@@ -76,7 +76,7 @@ export function OrderForm({ initialCustomer }: { initialCustomer: Customer | nul
           <>
             <Input id="order-customer" placeholder="Cerca per nome o telefono (facoltativo)" value={q} onChange={e => setQ(e.target.value)} />
             {q.trim().length >= 2 && (
-              <ul className="divide-y rounded-md border">
+              <ul className="divide-y overflow-hidden rounded-xl border bg-card">
                 {matches.length === 0 && <li className="p-2 text-sm text-muted-foreground">Nessun cliente trovato.</li>}
                 {matches.map(m => (
                   <li key={m.id}>
@@ -103,7 +103,7 @@ export function OrderForm({ initialCustomer }: { initialCustomer: Customer | nul
         <Label htmlFor="order-channel">Canale</Label>
         <select
           id="order-channel"
-          className="h-9 w-full rounded-md border bg-background px-2 text-sm"
+          className="h-9 w-full rounded-lg border border-input bg-card px-2 text-sm"
           value={channel}
           onChange={e => setChannel(e.target.value as typeof channel)}
         >

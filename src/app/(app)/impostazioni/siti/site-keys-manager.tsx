@@ -18,7 +18,7 @@ export function SiteKeysManager({ keys, canManage }: { keys: KeyRow[]; canManage
 
   return (
     <div className="space-y-6">
-      <ul className="divide-y rounded-md border">
+      <ul className="divide-y overflow-hidden rounded-xl border bg-card">
         {keys.length === 0 && <li className="p-3 text-sm text-muted-foreground">Nessuna chiave: nessun sito è collegato.</li>}
         {keys.map(k => (
           <li key={k.id} className="flex flex-wrap items-center gap-3 p-3">
@@ -26,7 +26,11 @@ export function SiteKeysManager({ keys, canManage }: { keys: KeyRow[]; canManage
               <span className="block font-medium">{k.name}</span>
               <span className="block text-sm text-muted-foreground">
                 <code>{k.prefix}…</code> · creata il {formatDateTime(k.createdAt)} ·{' '}
-                {k.revokedAt ? `revocata il ${formatDateTime(k.revokedAt)}` : k.lastUsedAt ? `usata l’ultima volta il ${formatDateTime(k.lastUsedAt)}` : 'mai usata'}
+                {k.revokedAt
+                  ? `revocata il ${formatDateTime(k.revokedAt)}`
+                  : k.lastUsedAt
+                    ? `usata l’ultima volta il ${formatDateTime(k.lastUsedAt)}`
+                    : 'mai usata'}
               </span>
             </span>
             {canManage && !k.revokedAt && (
@@ -50,9 +54,9 @@ export function SiteKeysManager({ keys, canManage }: { keys: KeyRow[]; canManage
       </ul>
 
       {created && (
-        <div role="status" className="space-y-2 rounded-md border border-amber-500/50 bg-amber-50 p-3 text-sm dark:bg-amber-950/30">
+        <div role="status" className="space-y-2 rounded-lg border border-warning/60 bg-warning/10 p-3 text-sm">
           <p className="font-medium">Ecco la nuova chiave. Non la vedrai più: incollala ora nel server del sito.</p>
-          <code className="block break-all rounded bg-background p-2">{created}</code>
+          <code className="block break-all rounded-md border bg-background p-2">{created}</code>
           <Button
             size="sm"
             variant="outline"
@@ -68,7 +72,7 @@ export function SiteKeysManager({ keys, canManage }: { keys: KeyRow[]; canManage
 
       {canManage ? (
         <form
-          className="flex flex-wrap items-end gap-3 rounded-md border p-4"
+          className="flex flex-wrap items-end gap-3 rounded-xl border bg-card p-4"
           onSubmit={e => {
             e.preventDefault()
             setError(null)

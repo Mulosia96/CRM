@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Card, CardContent, CardDescription, CardHeader } from '@/components/ui/card'
 import { AuthForm } from '@/components/auth/auth-form'
 import { signUp } from '../actions'
 
@@ -7,7 +7,7 @@ export default function SignUpPage() {
   return (
     <Card className="w-full max-w-sm">
       <CardHeader>
-        <CardTitle>Crea il tuo account</CardTitle>
+        <h1 className="text-xl font-semibold tracking-tight">Crea il tuo account</h1>
         <CardDescription>Ti servono solo email e password. Il resto lo configuriamo insieme.</CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">

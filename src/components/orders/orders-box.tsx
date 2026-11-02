@@ -19,7 +19,7 @@ export function OrdersBox({ orders, total, newHref }: { orders: OrderRow[]; tota
           </Button>
         )}
       </div>
-      <ul className="divide-y rounded-md border text-sm">
+      <ul className="divide-y overflow-hidden rounded-xl border bg-card text-sm">
         {orders.length === 0 && <li className="p-2 text-muted-foreground">Nessun ordine.</li>}
         {orders.map(o => (
           <li key={o.id}>

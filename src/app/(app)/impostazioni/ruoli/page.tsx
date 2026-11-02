@@ -3,6 +3,7 @@ import { withUserDb } from '@/db/client'
 import { listRoles } from '@/features/members/roles'
 import { getAppContext } from '@/lib/context'
 import { RolesManager } from './roles-manager'
+import { PageHeader } from '@/components/layout/page-header'
 
 export const metadata = { title: 'Ruoli e permessi' }
 
@@ -11,14 +12,17 @@ export default async function RolesPage() {
   if (!ctx.role.owner) redirect('/accesso-negato')
   const roles = await withUserDb(ctx.userId, tx => listRoles(tx, ctx.account.id))
   return (
-    <div className="mx-auto max-w-4xl space-y-4 p-4">
-      <div>
-        <h1 className="text-2xl font-semibold">Ruoli e permessi</h1>
-        <p className="text-muted-foreground">
-          Cosa può fare chi lavora nel CRM di {ctx.account.name}. Ogni persona ha un ruolo, che scegli in Utenti. I cambi valgono dalla pagina successiva che
-          apre.
-        </p>
-      </div>
+    <div className="mx-auto max-w-4xl space-y-4 p-4 md:p-6">
+      <PageHeader
+        back={{ href: '/impostazioni', label: 'Impostazioni' }}
+        title={<>Ruoli e permessi</>}
+        description={
+          <>
+            Cosa può fare chi lavora nel CRM di {ctx.account.name}. Ogni persona ha un ruolo, che scegli in Utenti. I cambi valgono dalla pagina successiva che
+            apre.
+          </>
+        }
+      />
       <RolesManager roles={roles} />
     </div>
   )

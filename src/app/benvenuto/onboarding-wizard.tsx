@@ -3,7 +3,7 @@
 import { useRouter } from 'next/navigation'
 import { useState, useTransition } from 'react'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Card, CardContent, CardDescription, CardHeader } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
@@ -44,12 +44,7 @@ export function OnboardingWizard() {
         <div className="space-y-4">
           <div className="space-y-2">
             <Label htmlFor="businessName">Nome dell’attività</Label>
-            <Input
-              id="businessName"
-              value={answers.businessName}
-              onChange={e => setAnswers({ ...answers, businessName: e.target.value })}
-              autoFocus
-            />
+            <Input id="businessName" value={answers.businessName} onChange={e => setAnswers({ ...answers, businessName: e.target.value })} autoFocus />
           </div>
           <div className="space-y-2">
             <Label htmlFor="businessType">Che lavoro fate?</Label>
@@ -67,13 +62,9 @@ export function OnboardingWizard() {
     {
       title: 'A chi vendi?',
       body: (
-        <RadioGroup
-          value={answers.sellsTo}
-          onValueChange={v => setAnswers({ ...answers, sellsTo: v as OnboardingAnswers['sellsTo'] })}
-          className="space-y-3"
-        >
+        <RadioGroup value={answers.sellsTo} onValueChange={v => setAnswers({ ...answers, sellsTo: v as OnboardingAnswers['sellsTo'] })} className="space-y-3">
           {SELLS_TO.map(o => (
-            <Label key={o.value} htmlFor={`sells-${o.value}`} className="flex cursor-pointer items-start gap-3 rounded-md border p-3">
+            <Label key={o.value} htmlFor={`sells-${o.value}`} className="flex cursor-pointer items-start gap-3 rounded-lg border bg-card p-3">
               <RadioGroupItem id={`sells-${o.value}`} value={o.value} className="mt-1" />
               <span>
                 <span className="block font-medium">{o.label}</span>
@@ -93,14 +84,14 @@ export function OnboardingWizard() {
           onValueChange={v => setAnswers({ ...answers, wantsLoyalty: v === 'yes' })}
           className="space-y-3"
         >
-          <Label htmlFor="loyalty-yes" className="flex cursor-pointer items-start gap-3 rounded-md border p-3">
+          <Label htmlFor="loyalty-yes" className="flex cursor-pointer items-start gap-3 rounded-lg border bg-card p-3">
             <RadioGroupItem id="loyalty-yes" value="yes" className="mt-1" />
             <span>
               <span className="block font-medium">Sì</span>
               <span className="block text-sm font-normal text-muted-foreground">Punti a ogni acquisto, premi e regalo di compleanno.</span>
             </span>
           </Label>
-          <Label htmlFor="loyalty-no" className="flex cursor-pointer items-start gap-3 rounded-md border p-3">
+          <Label htmlFor="loyalty-no" className="flex cursor-pointer items-start gap-3 rounded-lg border bg-card p-3">
             <RadioGroupItem id="loyalty-no" value="no" className="mt-1" />
             <span className="font-medium">No, per ora no</span>
           </Label>
@@ -119,7 +110,7 @@ export function OnboardingWizard() {
         <CardDescription>
           Domanda {step + 1} di {steps.length} · potrai cambiare tutto dalle impostazioni
         </CardDescription>
-        <CardTitle>{current.title}</CardTitle>
+        <h1 className="text-xl font-semibold tracking-tight">{current.title}</h1>
       </CardHeader>
       <CardContent className="space-y-6">
         {current.body}

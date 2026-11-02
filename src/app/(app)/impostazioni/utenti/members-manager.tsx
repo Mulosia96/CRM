@@ -10,7 +10,7 @@ import type { Member } from '@/features/members/service'
 
 type RoleOption = { id: string; name: string }
 
-const selectClass = 'h-9 rounded-md border border-input bg-background px-2 text-sm disabled:opacity-50'
+const selectClass = 'h-9 rounded-lg border border-input bg-card px-2 text-sm disabled:opacity-50'
 
 export function MembersManager({ members, roles, canManage }: { members: Member[]; roles: RoleOption[]; canManage: boolean }) {
   const [email, setEmail] = useState('')
@@ -29,7 +29,7 @@ export function MembersManager({ members, roles, canManage }: { members: Member[
 
   return (
     <div className="space-y-6">
-      <ul className="divide-y rounded-md border">
+      <ul className="divide-y overflow-hidden rounded-xl border bg-card">
         {members.map(m => (
           <li key={m.userId} className="flex flex-wrap items-center justify-between gap-3 p-3">
             <div className="min-w-0">
@@ -74,7 +74,7 @@ export function MembersManager({ members, roles, canManage }: { members: Member[
 
       {canManage && (
         <form
-          className="space-y-3 rounded-md border p-4"
+          className="space-y-3 rounded-xl border bg-card p-4"
           onSubmit={e => {
             e.preventDefault()
             run(async () => {

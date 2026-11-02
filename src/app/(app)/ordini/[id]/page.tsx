@@ -9,6 +9,7 @@ import { getAppContext } from '@/lib/context'
 import { formatDateTime } from '@/lib/format'
 import { formatEuro } from '@/lib/money'
 import { OrderActions } from './order-actions'
+import { PageHeader } from '@/components/layout/page-header'
 
 const UUID = /^[0-9a-f-]{36}$/i
 
@@ -23,19 +24,21 @@ export default async function OrderPage({ params }: PageProps<'/ordini/[id]'>) {
 
   return (
     <div className="max-w-2xl space-y-4 p-4">
-      <div>
-        <Link href="/ordini" className="text-sm text-muted-foreground hover:underline">
-          ← Ordini
-        </Link>
-        <h1 className="flex flex-wrap items-center gap-2 text-2xl font-semibold">
-          Ordine di {formatEuro(o.totalCents)}
-          <Badge variant={o.status === 'cancelled' ? 'destructive' : o.status === 'pending' ? 'secondary' : 'default'}>{ORDER_STATUS_LABEL[o.status]}</Badge>
-        </h1>
-        <p className="text-sm text-muted-foreground">
-          {formatDateTime(o.orderedAt)} · {CHANNEL_LABEL[o.channel]}
-          {o.externalId && ` · n. ${o.externalId}`}
-        </p>
-      </div>
+      <PageHeader
+        back={{ href: '/ordini', label: 'Tutti gli ordini' }}
+        title={
+          <span className="flex flex-wrap items-center gap-2">
+            Ordine di {formatEuro(o.totalCents)}
+            <Badge variant={o.status === 'cancelled' ? 'destructive' : o.status === 'pending' ? 'secondary' : 'default'}>{ORDER_STATUS_LABEL[o.status]}</Badge>
+          </span>
+        }
+        description={
+          <>
+            {formatDateTime(o.orderedAt)} · {CHANNEL_LABEL[o.channel]}
+            {o.externalId && ` · n. ${o.externalId}`}
+          </>
+        }
+      />
 
       <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
         <dt className="text-muted-foreground">Cliente</dt>
@@ -67,7 +70,7 @@ export default async function OrderPage({ params }: PageProps<'/ordini/[id]'>) {
       </dl>
 
       {o.lines.length > 0 && (
-        <ul className="divide-y rounded-md border text-sm">
+        <ul className="divide-y overflow-hidden rounded-xl border bg-card text-sm">
           {o.lines.map(l => (
             <li key={l.id} className="flex justify-between gap-3 p-2">
               <span>

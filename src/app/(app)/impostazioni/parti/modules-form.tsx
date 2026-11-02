@@ -27,19 +27,14 @@ export function ModulesForm({ initial, canEdit }: { initial: Modules; canEdit: b
   return (
     <div className="space-y-3">
       {(Object.keys(MODULE_INFO) as (keyof Modules)[]).map(key => (
-        <div key={key} className="flex items-start justify-between gap-4 rounded-md border p-4">
+        <div key={key} className="flex items-start justify-between gap-4 rounded-xl border bg-card p-4">
           <div>
             <Label htmlFor={`module-${key}`} className="text-base">
               {MODULE_INFO[key].label}
             </Label>
             <p className="text-sm text-muted-foreground">{MODULE_INFO[key].description}</p>
           </div>
-          <Switch
-            id={`module-${key}`}
-            checked={modules[key]}
-            disabled={!canEdit || pending}
-            onCheckedChange={v => toggle(key, v)}
-          />
+          <Switch id={`module-${key}`} checked={modules[key]} disabled={!canEdit || pending} onCheckedChange={v => toggle(key, v)} />
         </div>
       ))}
       {!canEdit && <p className="text-sm text-muted-foreground">Solo il titolare può cambiare queste impostazioni.</p>}

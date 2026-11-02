@@ -12,7 +12,13 @@ const COLORS = Object.keys(COLOR_NAME)
 
 function ColorSelect({ id, value, onChange }: { id: string; value: string; onChange: (v: string) => void }) {
   return (
-    <select id={id} aria-label="Colore" className="h-9 rounded-md border bg-background px-2 text-sm" value={value} onChange={e => onChange(e.target.value)}>
+    <select
+      id={id}
+      aria-label="Colore"
+      className="h-9 rounded-lg border border-input bg-card px-2 text-sm"
+      value={value}
+      onChange={e => onChange(e.target.value)}
+    >
       {COLORS.map(c => (
         <option key={c} value={c}>
           {COLOR_NAME[c]}
@@ -39,17 +45,20 @@ export function TagsManager({ tags, canManage }: { tags: Tag[]; canManage: boole
 
   return (
     <div className="space-y-6">
-      <ul className="divide-y rounded-md border">
+      <ul className="divide-y overflow-hidden rounded-xl border bg-card">
         {tags.length === 0 && <li className="p-3 text-sm text-muted-foreground">Ancora nessuna etichetta.</li>}
         {tags.map(t => (
           <TagRow key={t.id} tag={t} pending={pending} run={run} canManage={canManage} />
         ))}
       </ul>
       <form
-        className="flex flex-wrap items-end gap-3 rounded-md border p-4"
+        className="flex flex-wrap items-end gap-3 rounded-xl border bg-card p-4"
         onSubmit={e => {
           e.preventDefault()
-          run(() => createTag({ name, color }), () => setName(''))
+          run(
+            () => createTag({ name, color }),
+            () => setName(''),
+          )
         }}
       >
         <div className="space-y-2">

@@ -7,26 +7,9 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { createRole, deleteRole, updateRole } from '@/features/members/actions'
 import { ACTION_LABEL, ACTIONS, ALLOWED, AREA_LABEL, AREAS, type Action, type Area, type PermissionSet } from '@/features/members/permissions'
+import { roleSummary } from '@/features/members/role-summary'
 
 export type EditableRole = { id: string; name: string; preset: string | null; permissions: PermissionSet; members: number }
-
-/** One line saying what a role can do, in words. */
-export function roleSummary(p: PermissionSet): string {
-  const by = (a: Action) => AREAS.filter(area => p[area]?.includes(a)).map(area => AREA_LABEL[area].toLowerCase())
-  const parts = (
-    [
-      ['vede', 'view'],
-      ['modifica', 'edit'],
-      ['cancella', 'delete'],
-      ['esporta', 'export'],
-      ['invia o accende', 'send'],
-    ] as const
-  )
-    .map(([verb, a]) => [verb, by(a)] as const)
-    .filter(([, list]) => list.length > 0)
-    .map(([verb, list]) => `${verb}: ${list.join(', ')}`)
-  return parts.length > 0 ? `Questo ruolo ${parts.join('; ')}.` : 'Questo ruolo non può fare niente: spunta almeno una casella.'
-}
 
 function toggle(p: PermissionSet, area: Area, action: Action, on: boolean): PermissionSet {
   const current = new Set(p[area] ?? [])
@@ -73,7 +56,7 @@ export function RoleEditor({ role, roles, onDone }: { role: EditableRole | null;
             <Label htmlFor="role-from">Parti da</Label>
             <select
               id="role-from"
-              className="h-9 rounded-md border border-input bg-background px-2 text-sm"
+              className="h-9 rounded-lg border border-input bg-card px-2 text-sm"
               defaultValue=""
               onChange={e => setPermissions(roles.find(r => r.id === e.target.value)?.permissions ?? {})}
             >

@@ -12,7 +12,10 @@ import { FIELD_TYPE_LABEL, type CustomFieldType } from '@/features/custom-fields
 const OBJECT_LABEL: Record<'contact' | 'company', string> = { contact: 'Persone', company: 'Aziende' }
 
 function splitOptions(text: string): string[] {
-  return text.split(',').map(o => o.trim()).filter(Boolean)
+  return text
+    .split(',')
+    .map(o => o.trim())
+    .filter(Boolean)
 }
 
 export function FieldsManager({ fields, canEdit }: { fields: CustomFieldRow[]; canEdit: boolean }) {
@@ -38,7 +41,7 @@ export function FieldsManager({ fields, canEdit }: { fields: CustomFieldRow[]; c
         <section key={ot} className="space-y-2">
           <h2 className="font-medium">{OBJECT_LABEL[ot]}</h2>
           {fields.filter(f => f.objectType === ot).length === 0 && <p className="text-sm text-muted-foreground">Nessun campo personalizzato.</p>}
-          <ul className="divide-y rounded-md border">
+          <ul className="divide-y overflow-hidden rounded-xl border bg-card">
             {fields
               .filter(f => f.objectType === ot)
               .map(f => (
@@ -50,7 +53,7 @@ export function FieldsManager({ fields, canEdit }: { fields: CustomFieldRow[]; c
 
       {canEdit && (
         <form
-          className="space-y-3 rounded-md border p-4"
+          className="space-y-3 rounded-xl border bg-card p-4"
           onSubmit={e => {
             e.preventDefault()
             run(
@@ -66,7 +69,12 @@ export function FieldsManager({ fields, canEdit }: { fields: CustomFieldRow[]; c
           <div className="grid gap-3 sm:grid-cols-3">
             <div className="space-y-2">
               <Label htmlFor="field-object">Per</Label>
-              <select id="field-object" className="h-9 w-full rounded-md border bg-background px-2 text-sm" value={objectType} onChange={e => setObjectType(e.target.value as 'contact' | 'company')}>
+              <select
+                id="field-object"
+                className="h-9 w-full rounded-lg border border-input bg-card px-2 text-sm"
+                value={objectType}
+                onChange={e => setObjectType(e.target.value as 'contact' | 'company')}
+              >
                 <option value="contact">Persone</option>
                 <option value="company">Aziende</option>
               </select>
@@ -77,7 +85,12 @@ export function FieldsManager({ fields, canEdit }: { fields: CustomFieldRow[]; c
             </div>
             <div className="space-y-2">
               <Label htmlFor="field-type">Tipo</Label>
-              <select id="field-type" className="h-9 w-full rounded-md border bg-background px-2 text-sm" value={type} onChange={e => setType(e.target.value as CustomFieldType)}>
+              <select
+                id="field-type"
+                className="h-9 w-full rounded-lg border border-input bg-card px-2 text-sm"
+                value={type}
+                onChange={e => setType(e.target.value as CustomFieldType)}
+              >
                 {(Object.keys(FIELD_TYPE_LABEL) as CustomFieldType[]).map(t => (
                   <option key={t} value={t}>
                     {FIELD_TYPE_LABEL[t]}
@@ -129,7 +142,12 @@ function FieldRow({
       )}
       {canEdit && (
         <span className="ml-auto flex gap-1">
-          <Button variant="outline" size="sm" disabled={pending} onClick={() => run(() => updateCustomField(field.id, { label, options: splitOptions(options) }))}>
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={pending}
+            onClick={() => run(() => updateCustomField(field.id, { label, options: splitOptions(options) }))}
+          >
             Salva
           </Button>
           <Button

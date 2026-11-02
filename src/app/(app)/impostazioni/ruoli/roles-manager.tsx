@@ -3,7 +3,8 @@
 import { useState } from 'react'
 import { Plus } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { RoleEditor, roleSummary, type EditableRole } from './role-editor'
+import { roleSummary } from '@/features/members/role-summary'
+import { RoleEditor, type EditableRole } from './role-editor'
 
 /** List of the roles with the number of people; one editor open at a time. */
 export function RolesManager({ roles }: { roles: EditableRole[] }) {
@@ -36,49 +37,51 @@ export function RolesManager({ roles }: { roles: EditableRole[] }) {
       </div>
       {editing === 'new' && <RoleEditor role={null} roles={roles} onDone={done} />}
 
-      <table className="w-full text-sm">
-        <thead>
-          <tr className="text-left text-muted-foreground">
-            <th className="py-2 pr-3 font-medium">Ruolo</th>
-            <th className="py-2 pr-3 font-medium">Persone</th>
-            <th className="py-2 font-medium">
-              <span className="sr-only">Azioni</span>
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          {roles.map(r => (
-            <tr key={r.id} className="border-t align-top">
-              <td className="py-3 pr-3">
-                <span className="block font-medium">{r.name}</span>
-                <span className="block text-muted-foreground">
-                  {r.preset === 'titolare' ? 'Può fare tutto, compresi utenti, ruoli e cancellazioni definitive.' : roleSummary(r.permissions)}
-                </span>
-                {editing === r.id && (
-                  <div className="mt-3">
-                    <RoleEditor role={r} roles={roles} onDone={done} />
-                  </div>
-                )}
-              </td>
-              <td className="py-3 pr-3">{r.members}</td>
-              <td className="py-3 text-right">
-                {r.preset !== 'titolare' && editing !== r.id && (
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => {
-                      setSaved(false)
-                      setEditing(r.id)
-                    }}
-                  >
-                    Modifica
-                  </Button>
-                )}
-              </td>
+      <div className="overflow-hidden rounded-xl border bg-card">
+        <table className="w-full text-sm">
+          <thead>
+            <tr className="border-b text-left text-xs text-muted-foreground">
+              <th className="px-4 py-2.5 font-medium">Ruolo</th>
+              <th className="px-4 py-2.5 font-medium">Persone</th>
+              <th className="px-4 py-2.5 font-medium">
+                <span className="sr-only">Azioni</span>
+              </th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {roles.map(r => (
+              <tr key={r.id} className="border-t align-top first:border-t-0">
+                <td className="px-4 py-3">
+                  <span className="block font-medium">{r.name}</span>
+                  <span className="block text-muted-foreground">
+                    {r.preset === 'titolare' ? 'Può fare tutto, compresi utenti, ruoli e cancellazioni definitive.' : roleSummary(r.permissions)}
+                  </span>
+                  {editing === r.id && (
+                    <div className="mt-3">
+                      <RoleEditor role={r} roles={roles} onDone={done} />
+                    </div>
+                  )}
+                </td>
+                <td className="px-4 py-3">{r.members}</td>
+                <td className="px-4 py-3 text-right">
+                  {r.preset !== 'titolare' && editing !== r.id && (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => {
+                        setSaved(false)
+                        setEditing(r.id)
+                      }}
+                    >
+                      Modifica
+                    </Button>
+                  )}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </div>
   )
 }

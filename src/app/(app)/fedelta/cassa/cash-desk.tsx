@@ -125,7 +125,7 @@ export function CashDesk() {
             <Label htmlFor="new-email">Email (facoltativa)</Label>
             <Input id="new-email" type="email" className={big} value={form.email} onChange={e => setForm({ ...form, email: e.target.value })} />
           </div>
-          <label className="flex items-start gap-3 rounded-md border p-3 text-sm">
+          <label className="flex items-start gap-3 rounded-lg border bg-card p-3 text-sm">
             <Checkbox
               checked={form.loyaltyConsent}
               onCheckedChange={v => setForm({ ...form, loyaltyConsent: v })}
@@ -134,7 +134,7 @@ export function CashDesk() {
             />
             <span>Acconsente alla raccolta punti (obbligatorio per iscriverlo)</span>
           </label>
-          <label className="flex items-start gap-3 rounded-md border p-3 text-sm">
+          <label className="flex items-start gap-3 rounded-lg border bg-card p-3 text-sm">
             <Checkbox
               checked={form.emailConsent}
               onCheckedChange={v => setForm({ ...form, emailConsent: v })}
@@ -163,7 +163,7 @@ export function CashDesk() {
                 {customer.status.enrolled ? `Livello ${LEVEL_LABEL[customer.status.level]}` : 'Non iscritto alla raccolta punti'}
               </p>
             </div>
-            <Button variant="ghost" onClick={() => setCustomer(null)}>
+            <Button variant="ghost" className="h-11" onClick={() => setCustomer(null)}>
               Cambia cliente
             </Button>
           </div>
