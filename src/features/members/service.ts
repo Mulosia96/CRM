@@ -7,27 +7,17 @@ import { withUserDb } from '@/db/client'
 import { memberships, roles } from '@/db/schema'
 import { fail, ok, type ActionResult } from '@/lib/action-result'
 import { recordAudit } from '@/features/audit/record'
-import { requireOwner, type RoleGrant as Role } from './permissions'
+import { requireOwner, type RoleGrant } from './permissions'
+import { ownerCount } from './roles'
 
-/** The two choices of the users page until stage 3 Task 7 brings every role there. */
-export type MemberRole = 'owner' | 'collaborator'
+export type MemberCtx = { userId: string; accountId: string; role: RoleGrant }
 
-async function roleIdOf(accountId: string, role: MemberRole): Promise<string> {
-  const [r] = await adminDb
-    .select({ id: roles.id })
-    .from(roles)
-    .where(and(eq(roles.accountId, accountId), eq(roles.preset, role === 'owner' ? 'titolare' : 'collaboratore')))
-  return r.id
-}
-
-export type MemberCtx = { userId: string; accountId: string; role: Role }
-
-export type Member = { userId: string; email: string; role: MemberRole; isMe: boolean }
+export type Member = { userId: string; email: string; roleId: string; roleName: string; owner: boolean; isMe: boolean }
 
 export async function listMembers(ctx: MemberCtx): Promise<Member[]> {
   const rows = await withUserDb(ctx.userId, tx =>
     tx
-      .select({ userId: memberships.userId, preset: roles.preset })
+      .select({ userId: memberships.userId, roleId: roles.id, roleName: roles.name, preset: roles.preset })
       .from(memberships)
       .innerJoin(roles, eq(roles.id, memberships.roleId))
       .where(eq(memberships.accountId, ctx.accountId)),
@@ -39,40 +29,32 @@ export async function listMembers(ctx: MemberCtx): Promise<Member[]> {
     .from(authUsers)
     .where(sql`${authUsers.id} in ${rows.map(r => r.userId)}`)
   const byId = new Map(emails.map(e => [e.id, e.email ?? '']))
-  return rows.map(r => ({ userId: r.userId, email: byId.get(r.userId) ?? '', role: r.preset === 'titolare' ? 'owner' : 'collaborator', isMe: r.userId === ctx.userId }))
-}
-
-async function ownerCount(ctx: MemberCtx): Promise<number> {
-  const rows = await withUserDb(ctx.userId, tx =>
-    tx
-      .select({ userId: memberships.userId })
-      .from(memberships)
-      .innerJoin(roles, eq(roles.id, memberships.roleId))
-      .where(and(eq(memberships.accountId, ctx.accountId), eq(roles.preset, 'titolare'))),
-  )
-  return rows.length
-}
-
-async function isOwner(ctx: MemberCtx, userId: string): Promise<boolean> {
-  const rows = await withUserDb(ctx.userId, tx =>
-    tx
-      .select({ preset: roles.preset })
-      .from(memberships)
-      .innerJoin(roles, eq(roles.id, memberships.roleId))
-      .where(and(eq(memberships.accountId, ctx.accountId), eq(memberships.userId, userId))),
-  )
-  return rows[0]?.preset === 'titolare'
+  return rows.map(r => ({
+    userId: r.userId,
+    email: byId.get(r.userId) ?? '',
+    roleId: r.roleId,
+    roleName: r.roleName,
+    owner: r.preset === 'titolare',
+    isMe: r.userId === ctx.userId,
+  }))
 }
 
 /**
- * Adds a person to the account. Existing users get the membership directly;
+ * Adds a person to the account with a role. Existing users get the membership directly;
  * new addresses get a Supabase invitation email first.
  */
-export async function addMember(ctx: MemberCtx, email: string, role: MemberRole): Promise<ActionResult<null>> {
+export async function addMember(ctx: MemberCtx, email: string, roleId: string): Promise<ActionResult<null>> {
   const denied = requireOwner(ctx)
   if (denied) return denied
   const address = email.trim().toLowerCase()
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address)) return fail('Scrivi un indirizzo email valido', 'invalid')
+  const [role] = await withUserDb(ctx.userId, tx =>
+    tx
+      .select({ id: roles.id, name: roles.name })
+      .from(roles)
+      .where(and(eq(roles.accountId, ctx.accountId), eq(roles.id, roleId))),
+  )
+  if (!role) return fail('Ruolo non trovato', 'not_found')
 
   let [user] = await adminDb.select({ id: authUsers.id }).from(authUsers).where(eq(authUsers.email, address))
   if (!user) {
@@ -87,10 +69,9 @@ export async function addMember(ctx: MemberCtx, email: string, role: MemberRole)
   }
 
   const inserted = await withUserDb(ctx.userId, async tx => {
-    const roleId = await roleIdOf(ctx.accountId, role)
     const rows = await tx.insert(memberships).values({ accountId: ctx.accountId, userId: user.id, roleId }).onConflictDoNothing().returning()
     if (rows.length > 0) {
-      await recordAudit(tx, { accountId: ctx.accountId, actorUserId: ctx.userId, action: 'member_invited', details: { email: address, role } })
+      await recordAudit(tx, { accountId: ctx.accountId, actorUserId: ctx.userId, action: 'member_invited', details: { email: address, role: role.name } })
     }
     return rows
   })
@@ -98,32 +79,20 @@ export async function addMember(ctx: MemberCtx, email: string, role: MemberRole)
   return ok(null)
 }
 
-export async function changeMemberRoleFor(ctx: MemberCtx, userId: string, role: MemberRole): Promise<ActionResult<null>> {
-  const denied = requireOwner(ctx)
-  if (denied) return denied
-  if (role === 'collaborator' && (await isOwner(ctx, userId)) && (await ownerCount(ctx)) <= 1) {
-    return fail('Serve almeno un titolare: nomina prima un altro titolare', 'conflict')
-  }
-  const roleId = await roleIdOf(ctx.accountId, role)
-  await withUserDb(ctx.userId, async tx => {
-    await tx
-      .update(memberships)
-      .set({ roleId })
-      .where(and(eq(memberships.accountId, ctx.accountId), eq(memberships.userId, userId)))
-    await recordAudit(tx, { accountId: ctx.accountId, actorUserId: ctx.userId, action: 'member_role_changed', details: { userId, role } })
-  })
-  return ok(null)
-}
-
 export async function removeMemberFor(ctx: MemberCtx, userId: string): Promise<ActionResult<null>> {
   const denied = requireOwner(ctx)
   if (denied) return denied
-  if ((await isOwner(ctx, userId)) && (await ownerCount(ctx)) <= 1) {
-    return fail('Non puoi togliere l’unico titolare dell’attività', 'conflict')
-  }
-  await withUserDb(ctx.userId, async tx => {
+  return withUserDb(ctx.userId, async tx => {
+    const [current] = await tx
+      .select({ preset: roles.preset })
+      .from(memberships)
+      .innerJoin(roles, eq(roles.id, memberships.roleId))
+      .where(and(eq(memberships.accountId, ctx.accountId), eq(memberships.userId, userId)))
+    if (current?.preset === 'titolare' && (await ownerCount(tx, ctx.accountId)) <= 1) {
+      return fail('Non puoi togliere l’unico titolare dell’attività', 'conflict')
+    }
     await tx.delete(memberships).where(and(eq(memberships.accountId, ctx.accountId), eq(memberships.userId, userId)))
     await recordAudit(tx, { accountId: ctx.accountId, actorUserId: ctx.userId, action: 'member_removed', details: { userId } })
+    return ok(null)
   })
-  return ok(null)
 }

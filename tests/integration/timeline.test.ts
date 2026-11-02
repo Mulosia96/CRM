@@ -1,12 +1,13 @@
 import { grantFor } from '@/features/members/permissions'
 import { beforeEach, expect, test } from 'vitest'
-import { eq } from 'drizzle-orm'
+import { and, eq } from 'drizzle-orm'
 import { adminDb } from '@/db/admin'
 import { withUserDb } from '@/db/client'
-import { auditLog } from '@/db/schema'
+import { auditLog, roles } from '@/db/schema'
 import { recordAudit } from '@/features/audit/record'
 import { createContactFor } from '@/features/contacts/service'
-import { addMember, changeMemberRoleFor } from '@/features/members/service'
+import { setMemberRoleFor } from '@/features/members/roles'
+import { addMember } from '@/features/members/service'
 import { addNoteFor, deleteNoteFor, listTimeline } from '@/features/timeline/service'
 import type { ServiceCtx } from '@/lib/service-ctx'
 import { createTestAccount, createTestUser, resetDb, memberWithRole } from './helpers'
@@ -77,8 +78,16 @@ test('collaborator does not see the audit log', async () => {
 
 test('member invites and role changes are written to the audit log', async () => {
   const other = await createTestUser()
-  await addMember(ctx, other.email, 'collaborator')
-  await changeMemberRoleFor(ctx, other.userId, 'owner')
+  await addMember(ctx, other.email, await presetRole(ctx.accountId, 'collaboratore'))
+  await setMemberRoleFor(ctx, other.userId, await presetRole(ctx.accountId, 'titolare'))
   const rows = await adminDb.select().from(auditLog).where(eq(auditLog.accountId, ctx.accountId))
   expect(rows.map(r => r.action).sort()).toEqual(['member_invited', 'member_role_changed'])
 })
+
+async function presetRole(accountId: string, preset: string): Promise<string> {
+  const [r] = await adminDb
+    .select({ id: roles.id })
+    .from(roles)
+    .where(and(eq(roles.accountId, accountId), eq(roles.preset, preset as never)))
+  return r.id
+}

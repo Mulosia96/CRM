@@ -1,6 +1,10 @@
 import { grantFor } from '@/features/members/permissions'
 import { beforeEach, expect, test } from 'vitest'
-import { addMember, changeMemberRoleFor, removeMemberFor } from '@/features/members/service'
+import { and, eq } from 'drizzle-orm'
+import { adminDb } from '@/db/admin'
+import { roles } from '@/db/schema'
+import { setMemberRoleFor } from '@/features/members/roles'
+import { addMember, removeMemberFor } from '@/features/members/service'
 import { createTestAccount, createTestUser, resetDb, memberWithRole } from './helpers'
 
 let owner: { userId: string }
@@ -19,19 +23,19 @@ test('removing the only owner is refused', async () => {
 })
 
 test('demoting the only owner is refused', async () => {
-  expect(await changeMemberRoleFor(ownerCtx(), owner.userId, 'collaborator')).toMatchObject({ ok: false, code: 'conflict' })
+  expect(await setMemberRoleFor(ownerCtx(), owner.userId, await presetRole(accountId, 'collaboratore'))).toMatchObject({ ok: false, code: 'conflict' })
 })
 
 test('collaborator cannot invite', async () => {
   const c = await createTestUser()
   await memberWithRole(accountId, c.userId, 'collaboratore')
-  const r = await addMember({ userId: c.userId, accountId, role: grantFor('collaboratore') }, 'nuovo@test.local', 'collaborator')
+  const r = await addMember({ userId: c.userId, accountId, role: grantFor('collaboratore') }, 'nuovo@test.local', await presetRole(accountId, 'collaboratore'))
   expect(r).toMatchObject({ ok: false, code: 'forbidden' })
 })
 
 test('owner adds an existing user as collaborator', async () => {
   const other = await createTestUser()
-  const r = await addMember(ownerCtx(), other.email, 'collaborator')
+  const r = await addMember(ownerCtx(), other.email, await presetRole(accountId, 'collaboratore'))
   expect(r).toEqual({ ok: true, data: null })
 })
 
@@ -40,3 +44,11 @@ test('owner can remove a collaborator', async () => {
   await memberWithRole(accountId, c.userId, 'collaboratore')
   expect(await removeMemberFor(ownerCtx(), c.userId)).toEqual({ ok: true, data: null })
 })
+
+async function presetRole(accountId: string, preset: string): Promise<string> {
+  const [r] = await adminDb
+    .select({ id: roles.id })
+    .from(roles)
+    .where(and(eq(roles.accountId, accountId), eq(roles.preset, preset as never)))
+  return r.id
+}

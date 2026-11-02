@@ -12,6 +12,7 @@ const SECTIONS: { href: string; title: string; text: string; module?: 'loyalty';
     need: ['settings', 'view'],
   },
   { href: '/impostazioni/utenti', title: 'Utenti', text: 'Invita collaboratori e scegli il loro ruolo.' },
+  { href: '/impostazioni/ruoli', title: 'Ruoli e permessi', text: 'Cosa può vedere e fare chi lavora con te: ruoli pronti e ruoli tuoi.', need: 'owner' },
   { href: '/impostazioni/campi', title: 'Campi personalizzati', text: 'Aggiungi le informazioni che servono al tuo lavoro.', need: ['settings', 'view'] },
   { href: '/impostazioni/etichette', title: 'Etichette', text: 'Le etichette colorate per classificare clienti e aziende.', need: ['settings', 'view'] },
   {

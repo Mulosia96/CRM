@@ -5,15 +5,17 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { changeMemberRole, inviteMember, removeMember } from '@/features/members/actions'
-import type { Member, MemberRole as Role } from '@/features/members/service'
+import type { Member } from '@/features/members/service'
 
-const ROLE_LABEL: Record<Role, string> = { owner: 'Titolare', collaborator: 'Collaboratore' }
+type RoleOption = { id: string; name: string }
 
-export function MembersManager({ members, canManage }: { members: Member[]; canManage: boolean }) {
+const selectClass = 'h-9 rounded-md border border-input bg-background px-2 text-sm disabled:opacity-50'
+
+export function MembersManager({ members, roles, canManage }: { members: Member[]; roles: RoleOption[]; canManage: boolean }) {
   const [email, setEmail] = useState('')
-  const [role, setRole] = useState<Role>('collaborator')
+  const defaultRole = roles.find(r => r.name === 'Collaboratore')?.id ?? roles[0]?.id ?? ''
+  const [roleId, setRoleId] = useState(defaultRole)
   const [feedback, setFeedback] = useState<{ kind: 'error' | 'ok'; text: string } | null>(null)
   const [pending, startTransition] = useTransition()
 
@@ -36,19 +38,22 @@ export function MembersManager({ members, canManage }: { members: Member[]; canM
             </div>
             {canManage ? (
               <div className="flex items-center gap-2">
-                <Select
-                  value={m.role}
-                  onValueChange={v => run(() => changeMemberRole(m.userId, v as Role), 'Ruolo aggiornato')}
+                <select
+                  aria-label={`Ruolo di ${m.email}`}
+                  className={selectClass}
+                  value={m.roleId}
                   disabled={pending}
+                  onChange={e => {
+                    const next = e.target.value
+                    run(() => changeMemberRole(m.userId, next), 'Ruolo aggiornato')
+                  }}
                 >
-                  <SelectTrigger className="w-40" aria-label={`Ruolo di ${m.email}`}>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="owner">Titolare</SelectItem>
-                    <SelectItem value="collaborator">Collaboratore</SelectItem>
-                  </SelectContent>
-                </Select>
+                  {roles.map(r => (
+                    <option key={r.id} value={r.id}>
+                      {r.name}
+                    </option>
+                  ))}
+                </select>
                 <Button
                   variant="outline"
                   size="sm"
@@ -61,7 +66,7 @@ export function MembersManager({ members, canManage }: { members: Member[]; canM
                 </Button>
               </div>
             ) : (
-              <Badge variant="secondary">{ROLE_LABEL[m.role]}</Badge>
+              <Badge variant="secondary">{m.roleName}</Badge>
             )}
           </li>
         ))}
@@ -73,7 +78,7 @@ export function MembersManager({ members, canManage }: { members: Member[]; canM
           onSubmit={e => {
             e.preventDefault()
             run(async () => {
-              const r = await inviteMember(email, role)
+              const r = await inviteMember(email, roleId)
               if (r.ok) setEmail('')
               return r
             }, 'Invito mandato')
@@ -85,22 +90,21 @@ export function MembersManager({ members, canManage }: { members: Member[]; canM
               <Label htmlFor="invite-email">Email</Label>
               <Input id="invite-email" type="email" value={email} onChange={e => setEmail(e.target.value)} required />
             </div>
-            <Select value={role} onValueChange={v => setRole(v as Role)}>
-              <SelectTrigger className="w-full sm:w-40" aria-label="Ruolo della persona invitata">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="collaborator">Collaboratore</SelectItem>
-                <SelectItem value="owner">Titolare</SelectItem>
-              </SelectContent>
-            </Select>
+            <div className="space-y-2">
+              <Label htmlFor="invite-role">Ruolo</Label>
+              <select id="invite-role" className={`${selectClass} w-full sm:w-48`} value={roleId} onChange={e => setRoleId(e.target.value)}>
+                {roles.map(r => (
+                  <option key={r.id} value={r.id}>
+                    {r.name}
+                  </option>
+                ))}
+              </select>
+            </div>
             <Button type="submit" disabled={pending}>
               Invita
             </Button>
           </div>
-          <p className="text-sm text-muted-foreground">
-            Il collaboratore lavora su contatti e aziende, ma non può esportare, eliminare in massa o cambiare le impostazioni.
-          </p>
+          <p className="text-sm text-muted-foreground">Cosa può fare ogni ruolo lo vedi e lo cambi in Impostazioni › Ruoli e permessi.</p>
         </form>
       )}
 

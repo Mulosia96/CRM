@@ -65,7 +65,7 @@ describe('sola lettura', () => {
 
 describe('responsabile', () => {
   test('manages site keys', async () => expect(await createSiteKeyFor(as.responsabile!, 'Sito')).toMatchObject(allowed))
-  test('cannot invite a user (owner only)', async () => expect(await addMember(as.responsabile!, 'x@test.local', 'collaborator')).toMatchObject(forbidden))
+  test('cannot invite a user (owner only)', async () => expect(await addMember(as.responsabile!, 'x@test.local', 'non-un-ruolo')).toMatchObject(forbidden))
   test('cannot erase a person (owner only)', async () => expect(await erasePersonFor(as.responsabile!, await contact())).toMatchObject(forbidden))
 })
 
