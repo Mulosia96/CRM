@@ -9,6 +9,7 @@ import { fail, ok, type ActionResult } from '@/lib/action-result'
 import type { ServiceCtx, TxCtx } from '@/lib/service-ctx'
 import type { OrderInput } from './schema'
 import { cancelOrderTx, completeOrderTx, insertOrderTx, prepareOrder } from './service'
+import { requireAnyPermission } from '@/features/members/permissions'
 
 export type OrderLoyalty = {
   join?: boolean
@@ -163,10 +164,14 @@ export async function cancelOrderWithPointsTx(tx: Tx, ctx: TxCtx, orderId: strin
 
 // Service wrappers for the order pages and the cash desk.
 export async function placeOrderFor(ctx: ServiceCtx, input: PlaceOrderInput): Promise<ActionResult<PlacedOrder>> {
+  const denied = requireAnyPermission(ctx, ['orders', 'edit'], ['loyalty_desk', 'edit'])
+  if (denied) return denied
   return withUserDb(ctx.userId, tx => placeOrderTx(tx, ctx, input))
 }
 
 export async function completeOrderFor(ctx: ServiceCtx, orderId: string): Promise<ActionResult<null>> {
+  const denied = requireAnyPermission(ctx, ['orders', 'edit'], ['loyalty_desk', 'edit'])
+  if (denied) return denied
   const r = await withUserDb(ctx.userId, tx => completeOrderWithPointsTx(tx, ctx, orderId))
   if (r === 'not_found') return fail('Ordine non trovato', 'not_found')
   if (r === 'cancelled') return fail('L’ordine è stato annullato', 'conflict')
@@ -174,6 +179,8 @@ export async function completeOrderFor(ctx: ServiceCtx, orderId: string): Promis
 }
 
 export async function cancelOrderFor(ctx: ServiceCtx, orderId: string): Promise<ActionResult<null>> {
+  const denied = requireAnyPermission(ctx, ['orders', 'edit'], ['loyalty_desk', 'edit'])
+  if (denied) return denied
   const r = await withUserDb(ctx.userId, tx => cancelOrderWithPointsTx(tx, ctx, orderId))
   if (r === 'not_found') return fail('Ordine non trovato', 'not_found')
   if (r === 'refused') return fail('Un ordine completato non si può annullare', 'conflict')

@@ -20,7 +20,7 @@ export default async function ContactsPage({ searchParams }: PageProps<'/contatt
       description="Le persone che comprano da te o con cui lavori."
       newHref="/contatti/nuovo"
       importHref="/importa?tipo=persone"
-      canExport={can(ctx.role, 'export')}
+      canExport={can(ctx.role, 'contacts', 'export')}
       exportControl={<ExportMenu object="contact" />}
       filters={
         <div className="space-y-2">
@@ -52,7 +52,7 @@ export default async function ContactsPage({ searchParams }: PageProps<'/contatt
         tagsById={data.tagsById}
         allTags={data.allTags}
         staticSegments={data.segments.filter(s => s.kind === 'static')}
-        isOwner={ctx.role.owner}
+        isOwner={can(ctx.role, 'contacts', 'delete')}
       />
       <Pagination page={data.page} pageSize={PAGE_SIZE} total={data.total} />
     </ListPage>

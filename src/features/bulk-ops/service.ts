@@ -317,7 +317,7 @@ export async function softDeleteFor(ctx: ServiceCtx, type: RecordType, ids: stri
   const unique = [...new Set(ids)]
   if (unique.length === 0) return fail('Nessuna riga selezionata', 'invalid')
   if (unique.length > 1) {
-    const denied = requirePermission(ctx, 'bulk_delete')
+    const denied = requirePermission(ctx, 'contacts', 'delete')
     if (denied) return denied
   }
   const table = tableOf(type)
@@ -343,6 +343,8 @@ export async function softDeleteFor(ctx: ServiceCtx, type: RecordType, ids: stri
 }
 
 export async function restoreFromTrashFor(ctx: ServiceCtx, type: RecordType, ids: string[]): Promise<ActionResult<{ restored: number }>> {
+  const denied = requirePermission(ctx, 'contacts', 'edit')
+  if (denied) return denied
   const table = tableOf(type)
   const rows = await withUserDb(ctx.userId, tx =>
     tx
@@ -356,7 +358,7 @@ export async function restoreFromTrashFor(ctx: ServiceCtx, type: RecordType, ids
 
 /** Permanently removes rows that are in the trash (owner only). */
 export async function emptyFromTrashFor(ctx: ServiceCtx, type: RecordType, ids: string[]): Promise<ActionResult<{ removed: number }>> {
-  const denied = requirePermission(ctx, 'bulk_delete')
+  const denied = requirePermission(ctx, 'contacts', 'delete')
   if (denied) return denied
   const table = tableOf(type)
   return withUserDb(ctx.userId, async tx => {
@@ -374,6 +376,8 @@ export async function emptyFromTrashFor(ctx: ServiceCtx, type: RecordType, ids: 
 }
 
 export async function bulkTagFor(ctx: ServiceCtx, type: TaggableType, ids: string[], tagId: string): Promise<ActionResult<{ operationId: string; added: number }>> {
+  const denied = requirePermission(ctx, 'contacts', 'edit')
+  if (denied) return denied
   return withUserDb(ctx.userId, async tx => {
     const [tag] = await tx
       .select({ id: tags.id, name: tags.name })
@@ -409,6 +413,8 @@ export async function bulkUpdateFieldFor(
   field: BulkField,
   rawValue: string,
 ): Promise<ActionResult<{ operationId: string; updated: number }>> {
+  const denied = requirePermission(ctx, 'contacts', 'edit')
+  if (denied) return denied
   const table = tableOf(type)
   return withUserDb(ctx.userId, async tx => {
     let apply: (row: { address: Record<string, unknown>; custom: Record<string, unknown> }) => Record<string, unknown>

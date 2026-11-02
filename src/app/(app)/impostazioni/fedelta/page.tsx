@@ -14,7 +14,7 @@ export default async function LoyaltySettingsPage() {
     program: await getProgram(tx, ctx.account.id),
     rewards: await listRewards(tx, ctx.account.id),
   }))
-  const canManage = can(ctx.role, 'manage_settings')
+  const canManage = can(ctx.role, 'loyalty_rules', 'edit')
   return (
     <div className="mx-auto max-w-3xl space-y-8 p-4">
       <div>

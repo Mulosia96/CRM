@@ -33,6 +33,9 @@ function isUniqueViolation(e: unknown): boolean {
 }
 
 export async function createTagFor(ctx: ServiceCtx, input: { name: string; color: string }): Promise<ActionResult<Tag>> {
+  // Tags are also created on the fly while tagging a contact: renaming and deleting them is a setting.
+  const denied = requirePermission(ctx, 'contacts', 'edit')
+  if (denied) return denied
   const t = cleanTag(input)
   if (!t) return fail('Scrivi il nome dell’etichetta', 'invalid')
   try {
@@ -47,7 +50,7 @@ export async function createTagFor(ctx: ServiceCtx, input: { name: string; color
 }
 
 export async function updateTagFor(ctx: ServiceCtx, id: string, input: { name: string; color: string }): Promise<ActionResult<null>> {
-  const denied = requirePermission(ctx, 'manage_settings')
+  const denied = requirePermission(ctx, 'settings', 'edit')
   if (denied) return denied
   const t = cleanTag(input)
   if (!t) return fail('Scrivi il nome dell’etichetta', 'invalid')
@@ -62,7 +65,7 @@ export async function updateTagFor(ctx: ServiceCtx, id: string, input: { name: s
 
 /** Removes the tag from every record, with no undo: owner only, like other mass deletions (design §5.1). */
 export async function deleteTagFor(ctx: ServiceCtx, id: string): Promise<ActionResult<null>> {
-  const denied = requirePermission(ctx, 'manage_settings')
+  const denied = requirePermission(ctx, 'settings', 'edit')
   if (denied) return denied
   await withUserDb(ctx.userId, tx => tx.delete(tags).where(and(eq(tags.accountId, ctx.accountId), eq(tags.id, id))))
   return ok(null)
@@ -90,6 +93,8 @@ async function ownTagIds(tx: Tx, accountId: string, tagIds: string[]): Promise<S
 
 /** Replaces the tags of one person or company. */
 export async function setEntityTagsFor(ctx: ServiceCtx, entityType: TaggableType, entityId: string, tagIds: string[]): Promise<ActionResult<null>> {
+  const denied = requirePermission(ctx, 'contacts', 'edit')
+  if (denied) return denied
   return withUserDb(ctx.userId, async tx => {
     const unique = [...new Set(tagIds)]
     const own = await ownTagIds(tx, ctx.accountId, unique)
@@ -112,6 +117,8 @@ export async function setEntityTagsFor(ctx: ServiceCtx, entityType: TaggableType
 }
 
 export async function addTagToManyFor(ctx: ServiceCtx, entityType: TaggableType, entityIds: string[], tagId: string): Promise<ActionResult<{ added: number }>> {
+  const denied = requirePermission(ctx, 'contacts', 'edit')
+  if (denied) return denied
   return withUserDb(ctx.userId, async tx => {
     const own = await ownTagIds(tx, ctx.accountId, [tagId])
     if (own.size === 0) return fail('Etichetta non trovata', 'not_found')

@@ -7,7 +7,7 @@ import { accounts, memberships, roles, type Modules } from '@/db/schema'
 import { fail, ok, type ActionResult } from '@/lib/action-result'
 import { createSupabaseServerClient } from '@/lib/supabase/server'
 
-import { cleanPermissions, type PresetKey, type Role } from '@/features/members/permissions'
+import { cleanPermissions, type PresetKey, type RoleGrant as Role } from '@/features/members/permissions'
 
 export type { Role }
 export type { Modules }

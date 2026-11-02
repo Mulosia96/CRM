@@ -32,7 +32,7 @@ function cleanOptions(options: string[]): string[] {
 }
 
 export async function createCustomFieldFor(ctx: ServiceCtx, f: NewField): Promise<ActionResult<{ id: string; key: string }>> {
-  const denied = requirePermission(ctx, 'manage_settings')
+  const denied = requirePermission(ctx, 'settings', 'edit')
   if (denied) return denied
   const label = f.label.trim()
   const key = fieldKeyFromLabel(label)
@@ -56,7 +56,7 @@ export async function createCustomFieldFor(ctx: ServiceCtx, f: NewField): Promis
 
 /** Label and options can change; the key and the type stay, so stored values remain valid. */
 export async function updateCustomFieldFor(ctx: ServiceCtx, id: string, f: { label: string; options: string[] }): Promise<ActionResult<null>> {
-  const denied = requirePermission(ctx, 'manage_settings')
+  const denied = requirePermission(ctx, 'settings', 'edit')
   if (denied) return denied
   if (!f.label.trim()) return fail('Scrivi il nome del campo', 'invalid')
   await withUserDb(ctx.userId, tx =>
@@ -70,7 +70,7 @@ export async function updateCustomFieldFor(ctx: ServiceCtx, id: string, f: { lab
 
 /** Removes the field and its values from every person or company of the account. */
 export async function deleteCustomFieldFor(ctx: ServiceCtx, id: string): Promise<ActionResult<{ key: string; objectType: CustomObjectType }>> {
-  const denied = requirePermission(ctx, 'manage_settings')
+  const denied = requirePermission(ctx, 'settings', 'edit')
   if (denied) return denied
   return withUserDb(ctx.userId, async tx => {
     const [def] = await tx

@@ -3,7 +3,7 @@ import { and, asc, count, desc, eq, gte, sql, sum } from 'drizzle-orm'
 import { withUserDb, type Tx } from '@/db/client'
 import { contacts, loyaltyCards, loyaltyLedger, loyaltyRewards, orders, type EnrolledVia, type LedgerKind } from '@/db/schema'
 import { DEFAULT_NOTICE, recordConsent } from '@/features/gdpr/consents'
-import { requirePermission } from '@/features/members/permissions'
+import { requirePermission, can } from '@/features/members/permissions'
 import { recordTimeline } from '@/features/timeline/service'
 import { fail, ok, type ActionResult } from '@/lib/action-result'
 import type { ServiceCtx, TxCtx } from '@/lib/service-ctx'
@@ -28,7 +28,7 @@ function rewardInput(input: { name: string; cost: number }): { name: string; cos
 }
 
 export async function createRewardFor(ctx: ServiceCtx, input: { name: string; cost: number }): Promise<ActionResult<{ id: string }>> {
-  const denied = requirePermission(ctx, 'manage_settings')
+  const denied = requirePermission(ctx, 'loyalty_rules', 'edit')
   if (denied) return denied
   const r = rewardInput(input)
   if (typeof r === 'string') return fail(r, 'invalid')
@@ -43,7 +43,7 @@ export async function createRewardFor(ctx: ServiceCtx, input: { name: string; co
 }
 
 export async function updateRewardFor(ctx: ServiceCtx, id: string, input: { name: string; cost: number; active: boolean }): Promise<ActionResult<null>> {
-  const denied = requirePermission(ctx, 'manage_settings')
+  const denied = requirePermission(ctx, 'loyalty_rules', 'edit')
   if (denied) return denied
   const r = rewardInput(input)
   if (typeof r === 'string') return fail(r, 'invalid')
@@ -58,7 +58,7 @@ export async function updateRewardFor(ctx: ServiceCtx, id: string, input: { name
 }
 
 export async function reorderRewardsFor(ctx: ServiceCtx, ids: string[]): Promise<ActionResult<null>> {
-  const denied = requirePermission(ctx, 'manage_settings')
+  const denied = requirePermission(ctx, 'loyalty_rules', 'edit')
   if (denied) return denied
   await withUserDb(ctx.userId, async tx => {
     for (const [i, id] of ids.entries()) {
@@ -241,7 +241,7 @@ export async function birthdayGiftTx(tx: Tx, ctx: TxCtx, contactId: string, orde
 
 /** Manual correction by the owner, with a reason; never below zero. */
 export async function adjustPointsFor(ctx: ServiceCtx, contactId: string, delta: number, note: string): Promise<ActionResult<null>> {
-  const denied = requirePermission(ctx, 'manage_settings')
+  const denied = requirePermission(ctx, 'loyalty_rules', 'edit')
   if (denied) return denied
   const reason = note.trim().slice(0, 300)
   if (!reason) return fail('Scrivi il motivo della correzione', 'invalid')
@@ -278,19 +278,27 @@ export async function ledgerOf(tx: Tx, accountId: string, contactId: string, lim
 
 // Service wrappers for the person page and the cash desk.
 export async function enrollFor(ctx: ServiceCtx, contactId: string, consentSource: string): Promise<ActionResult<null>> {
+  const denied = requirePermission(ctx, 'loyalty_desk', 'edit')
+  if (denied) return denied
   if (!consentSource.trim()) return fail('Serve il consenso alla raccolta punti', 'invalid')
   const r = await withUserDb(ctx.userId, tx => enrollTx(tx, ctx, contactId, 'manuale', { consentSource: consentSource.trim() }))
   return r === 'not_found' ? fail('Contatto non trovato', 'not_found') : ok(null)
 }
 
 export async function redeemFor(ctx: ServiceCtx, contactId: string, rewardId: string): Promise<ActionResult<{ ledgerId: string; points: number }>> {
+  const denied = requirePermission(ctx, 'loyalty_desk', 'edit')
+  if (denied) return denied
   return withUserDb(ctx.userId, tx => redeemTx(tx, ctx, contactId, rewardId))
 }
 
 export async function birthdayGiftFor(ctx: ServiceCtx, contactId: string): Promise<ActionResult<{ rewardName: string }>> {
+  const denied = requirePermission(ctx, 'loyalty_desk', 'edit')
+  if (denied) return denied
   return withUserDb(ctx.userId, tx => birthdayGiftTx(tx, ctx, contactId))
 }
 
 export async function setBirthdayFor(ctx: ServiceCtx, contactId: string, b: { day: number; month: number }): Promise<ActionResult<null>> {
-  return withUserDb(ctx.userId, tx => setBirthdayTx(tx, ctx, contactId, b, ctx.role.owner))
+  const denied = requirePermission(ctx, 'loyalty_desk', 'edit')
+  if (denied) return denied
+  return withUserDb(ctx.userId, tx => setBirthdayTx(tx, ctx, contactId, b, can(ctx.role, 'loyalty_rules', 'edit')))
 }

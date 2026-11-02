@@ -15,7 +15,7 @@ export default async function TagsPage() {
         <h1 className="text-2xl font-semibold">Etichette</h1>
         <p className="text-muted-foreground">Etichette colorate per classificare persone e aziende, per esempio “VIP” o “Fornitore”.</p>
       </div>
-      <TagsManager tags={tags} canManage={can(ctx.role, 'manage_settings')} />
+      <TagsManager tags={tags} canManage={can(ctx.role, 'settings', 'edit')} />
     </div>
   )
 }

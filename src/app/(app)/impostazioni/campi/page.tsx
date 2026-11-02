@@ -18,7 +18,7 @@ export default async function CustomFieldsPage() {
         <h1 className="text-2xl font-semibold">Campi personalizzati</h1>
         <p className="text-muted-foreground">Le informazioni in più che servono al tuo lavoro, per esempio “Allergie” o “Tipo di impianto”.</p>
       </div>
-      <FieldsManager fields={fields} canEdit={can(ctx.role, 'manage_settings')} />
+      <FieldsManager fields={fields} canEdit={can(ctx.role, 'settings', 'edit')} />
     </div>
   )
 }

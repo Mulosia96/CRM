@@ -1,3 +1,4 @@
+import { can } from '@/features/members/permissions'
 import { withUserDb } from '@/db/client'
 import { listRecentOperations, listTrash } from '@/features/bulk-ops/service'
 import { getAppContext } from '@/lib/context'
@@ -17,7 +18,7 @@ export default async function TrashPage() {
       <TrashView
         items={items.map(i => ({ ...i, deletedAt: i.deletedAt.toISOString() }))}
         operations={operations.map(o => ({ id: o.id, summary: o.summary, createdAt: o.createdAt.toISOString(), itemCount: o.itemCount }))}
-        isOwner={ctx.role.owner}
+        isOwner={can(ctx.role, 'contacts', 'delete')}
       />
     </div>
   )

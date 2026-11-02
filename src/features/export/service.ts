@@ -98,7 +98,7 @@ export type ExportRequest = {
 
 /** Exports a list (with its filter, segment, search and visible columns). Owner only; written to the audit log. */
 export async function exportListFor(ctx: ServiceCtx, req: ExportRequest): Promise<ActionResult<ExportFile>> {
-  const denied = requirePermission(ctx, 'export')
+  const denied = requirePermission(ctx, 'contacts', 'export') ?? (req.segmentId ? requirePermission(ctx, 'segments', 'export') : null)
   if (denied) return denied
   return withUserDb(ctx.userId, async tx => {
     const { where, error } = await listWhere(tx, ctx.accountId, req.object, req.filter ?? null, req.segmentId ?? null)
@@ -170,7 +170,7 @@ function iso(d: unknown): string {
 
 /** Zip with every table of the account, so the customer can take their data away (design §5.5). */
 export async function buildAccountExportFor(ctx: ServiceCtx): Promise<ActionResult<ExportFile>> {
-  const denied = requirePermission(ctx, 'export')
+  const denied = requirePermission(ctx, 'settings', 'export')
   if (denied) return denied
   return withUserDb(ctx.userId, async tx => {
     const a = ctx.accountId

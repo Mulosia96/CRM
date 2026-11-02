@@ -1,5 +1,5 @@
 import 'server-only'
-import type { Role } from '@/features/members/permissions'
+import type { RoleGrant as Role } from '@/features/members/permissions'
 import { getAppContext } from './context'
 
 /**

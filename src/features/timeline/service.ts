@@ -4,6 +4,7 @@ import { withUserDb, type Tx } from '@/db/client'
 import { companies, contacts, timelineEvents, type TimelineEntityType, type TimelineKind } from '@/db/schema'
 import { fail, ok, type ActionResult } from '@/lib/action-result'
 import type { ServiceCtx } from '@/lib/service-ctx'
+import { requirePermission } from '@/features/members/permissions'
 
 export type { TimelineKind }
 
@@ -76,6 +77,8 @@ async function entityExists(tx: Tx, accountId: string, entityType: TimelineEntit
 const MAX_NOTE = 5000
 
 export async function addNoteFor(ctx: ServiceCtx, entityType: TimelineEntityType, entityId: string, text: string): Promise<ActionResult<{ id: string }>> {
+  const denied = requirePermission(ctx, 'contacts', 'edit')
+  if (denied) return denied
   const clean = text.trim()
   if (!clean) return fail('Scrivi il testo della nota', 'invalid')
   if (clean.length > MAX_NOTE) return fail('La nota è troppo lunga', 'invalid')
@@ -100,6 +103,8 @@ async function editableNote(tx: Tx, ctx: ServiceCtx, id: string) {
 }
 
 export async function updateNoteFor(ctx: ServiceCtx, id: string, text: string): Promise<ActionResult<null>> {
+  const denied = requirePermission(ctx, 'contacts', 'edit')
+  if (denied) return denied
   const clean = text.trim()
   if (!clean) return fail('Scrivi il testo della nota', 'invalid')
   return withUserDb(ctx.userId, async tx => {
@@ -114,6 +119,8 @@ export async function updateNoteFor(ctx: ServiceCtx, id: string, text: string): 
 }
 
 export async function deleteNoteFor(ctx: ServiceCtx, id: string): Promise<ActionResult<null>> {
+  const denied = requirePermission(ctx, 'contacts', 'edit')
+  if (denied) return denied
   return withUserDb(ctx.userId, async tx => {
     const check = await editableNote(tx, ctx, id)
     if (check.error) return check.error

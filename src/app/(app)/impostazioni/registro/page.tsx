@@ -1,3 +1,4 @@
+import { can } from '@/features/members/permissions'
 import Link from 'next/link'
 import { withUserDb } from '@/db/client'
 import type { AuditAction } from '@/db/schema'
@@ -31,7 +32,7 @@ export default async function AuditPage({ searchParams }: PageProps<'/impostazio
   const { azione } = await searchParams
   const action = typeof azione === 'string' && azione in ACTION_LABEL ? (azione as AuditAction) : undefined
 
-  if (!ctx.role.owner) {
+  if (!can(ctx.role, 'settings', 'edit')) {
     return (
       <div className="mx-auto max-w-3xl p-4">
         <h1 className="text-2xl font-semibold">Registro delle attività</h1>

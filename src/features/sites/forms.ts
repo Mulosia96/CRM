@@ -87,7 +87,7 @@ async function checked(tx: Tx, accountId: string, input: FormInput): Promise<Act
 }
 
 export async function createFormFor(ctx: ServiceCtx, input: FormInput): Promise<ActionResult<{ id: string }>> {
-  const denied = requirePermission(ctx, 'manage_settings')
+  const denied = requirePermission(ctx, 'sites', 'edit')
   if (denied) return denied
   return withUserDb(ctx.userId, async tx => {
     const c = await checked(tx, ctx.accountId, input)
@@ -101,7 +101,7 @@ export async function createFormFor(ctx: ServiceCtx, input: FormInput): Promise<
 }
 
 export async function updateFormFor(ctx: ServiceCtx, id: string, input: FormInput): Promise<ActionResult<null>> {
-  const denied = requirePermission(ctx, 'manage_settings')
+  const denied = requirePermission(ctx, 'sites', 'edit')
   if (denied) return denied
   return withUserDb(ctx.userId, async tx => {
     const c = await checked(tx, ctx.accountId, input)

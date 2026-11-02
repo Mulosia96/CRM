@@ -9,6 +9,7 @@ import type { ServiceCtx } from '@/lib/service-ctx'
 import { getProgram } from './program'
 import { levelFor, LEVEL_ORDER, type LevelKey } from './rules'
 import { cardStatus, enrollTx, ledgerOf, type CardStatus, type LedgerRow } from './service'
+import { requirePermission } from '@/features/members/permissions'
 
 export type DeskCustomer = { id: string; name: string; phone: string | null; status: CardStatus; history: LedgerRow[] }
 
@@ -28,6 +29,8 @@ export async function deskCustomer(tx: Tx, accountId: string, contactId: string)
 }
 
 export async function deskCustomerFor(ctx: ServiceCtx, contactId: string): Promise<ActionResult<DeskCustomer>> {
+  const denied = requirePermission(ctx, 'loyalty_desk', 'view')
+  if (denied) return denied
   const c = await withUserDb(ctx.userId, tx => deskCustomer(tx, ctx.accountId, contactId))
   return c ? ok(c) : fail('Cliente non trovato', 'not_found')
 }
@@ -36,6 +39,8 @@ export type NewDeskCustomer = { firstName: string; phone: string; email?: string
 
 /** New customer at the counter: created and enrolled in one step (the loyalty consent is required). */
 export async function createDeskCustomerFor(ctx: ServiceCtx, input: NewDeskCustomer): Promise<ActionResult<{ id: string }>> {
+  const denied = requirePermission(ctx, 'loyalty_desk', 'edit')
+  if (denied) return denied
   if (!input.loyaltyConsent) return fail('Per iscriverlo serve il consenso alla raccolta punti', 'invalid')
   if (input.emailConsent && !input.email?.trim()) return fail('Per le email promozionali serve l’indirizzo email', 'invalid')
   const created = await createContactFor(ctx, {

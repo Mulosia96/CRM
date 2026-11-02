@@ -1,3 +1,4 @@
+import { can } from '@/features/members/permissions'
 import { getAppContext } from '@/lib/context'
 import { ModulesForm } from './modules-form'
 
@@ -13,7 +14,7 @@ export default async function ModulesSettingsPage() {
           Accendi solo quello che usi: le parti spente spariscono dai menu e dalla ricerca. Contatti, aziende e segmenti sono sempre attivi.
         </p>
       </div>
-      <ModulesForm initial={ctx.account.modules} canEdit={ctx.role.owner} />
+      <ModulesForm initial={ctx.account.modules} canEdit={can(ctx.role, 'settings', 'edit')} />
     </div>
   )
 }

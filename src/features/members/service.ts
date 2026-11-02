@@ -7,7 +7,7 @@ import { withUserDb } from '@/db/client'
 import { memberships, roles } from '@/db/schema'
 import { fail, ok, type ActionResult } from '@/lib/action-result'
 import { recordAudit } from '@/features/audit/record'
-import { requirePermission, type Role } from './permissions'
+import { requireOwner, type RoleGrant as Role } from './permissions'
 
 /** The two choices of the users page until stage 3 Task 7 brings every role there. */
 export type MemberRole = 'owner' | 'collaborator'
@@ -69,7 +69,7 @@ async function isOwner(ctx: MemberCtx, userId: string): Promise<boolean> {
  * new addresses get a Supabase invitation email first.
  */
 export async function addMember(ctx: MemberCtx, email: string, role: MemberRole): Promise<ActionResult<null>> {
-  const denied = requirePermission(ctx, 'manage_members')
+  const denied = requireOwner(ctx)
   if (denied) return denied
   const address = email.trim().toLowerCase()
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address)) return fail('Scrivi un indirizzo email valido', 'invalid')
@@ -99,7 +99,7 @@ export async function addMember(ctx: MemberCtx, email: string, role: MemberRole)
 }
 
 export async function changeMemberRoleFor(ctx: MemberCtx, userId: string, role: MemberRole): Promise<ActionResult<null>> {
-  const denied = requirePermission(ctx, 'manage_members')
+  const denied = requireOwner(ctx)
   if (denied) return denied
   if (role === 'collaborator' && (await isOwner(ctx, userId)) && (await ownerCount(ctx)) <= 1) {
     return fail('Serve almeno un titolare: nomina prima un altro titolare', 'conflict')
@@ -116,7 +116,7 @@ export async function changeMemberRoleFor(ctx: MemberCtx, userId: string, role: 
 }
 
 export async function removeMemberFor(ctx: MemberCtx, userId: string): Promise<ActionResult<null>> {
-  const denied = requirePermission(ctx, 'manage_members')
+  const denied = requireOwner(ctx)
   if (denied) return denied
   if ((await isOwner(ctx, userId)) && (await ownerCount(ctx)) <= 1) {
     return fail('Non puoi togliere l’unico titolare dell’attività', 'conflict')

@@ -12,6 +12,7 @@ import type { ServiceCtx } from '@/lib/service-ctx'
 import { analyzeRows, type Analysis, type CompanyData, type ContactData, type FileDuplicate, type ImportRow, type RowError } from './analyze'
 import { suggestColumnMapping, type ImportKind, type Mapping } from './mapping'
 import { ImportFileError, parseFile } from './parse'
+import { requirePermission } from '@/features/members/permissions'
 
 export type Strategy = 'skip' | 'update' | 'create'
 
@@ -34,6 +35,8 @@ export async function createUploadFor(
   ctx: ServiceCtx,
   file: { fileName: string; kind: ImportKind; bytes: Uint8Array },
 ): Promise<ActionResult<UploadInfo>> {
+  const denied = requirePermission(ctx, 'contacts', 'edit')
+  if (denied) return denied
   let parsed
   try {
     parsed = await parseFile(file.fileName, file.bytes)
@@ -134,6 +137,8 @@ function matchKeys(r: ImportRow): { key: string; matchedOn: CrmDuplicate['matche
 }
 
 export async function previewImportFor(ctx: ServiceCtx, uploadId: string, mapping: Mapping): Promise<ActionResult<Preview>> {
+  const denied = requirePermission(ctx, 'contacts', 'edit')
+  if (denied) return denied
   return withUserDb(ctx.userId, async tx => {
     const loaded = await loadAnalysis(tx, ctx, uploadId, mapping)
     if (!loaded) return fail('Il file caricato non c’è più: caricalo di nuovo.', 'not_found')
@@ -226,6 +231,8 @@ export async function runImportFor(
   strategy: Strategy,
   extraTagId?: string,
 ): Promise<ActionResult<{ operationId: string; created: number; updated: number; skipped: number }>> {
+  const denied = requirePermission(ctx, 'contacts', 'edit')
+  if (denied) return denied
   return withUserDb(ctx.userId, async tx => {
     const loaded = await loadAnalysis(tx, ctx, uploadId, mapping)
     if (!loaded) return fail('Il file caricato non c’è più: caricalo di nuovo.', 'not_found')

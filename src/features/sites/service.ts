@@ -28,7 +28,7 @@ export async function listSiteKeys(tx: Tx, accountId: string): Promise<SiteKeyRo
 
 /** Creates a key and returns it in clear, the only time it is ever available. */
 export async function createSiteKeyFor(ctx: ServiceCtx, name: string): Promise<ActionResult<{ id: string; key: string }>> {
-  const denied = requirePermission(ctx, 'manage_settings')
+  const denied = requirePermission(ctx, 'sites', 'edit')
   if (denied) return denied
   const label = name.trim().slice(0, 80)
   if (!label) return fail('Dai un nome alla chiave, per esempio il nome del sito', 'invalid')
@@ -44,7 +44,7 @@ export async function createSiteKeyFor(ctx: ServiceCtx, name: string): Promise<A
 }
 
 export async function revokeSiteKeyFor(ctx: ServiceCtx, id: string): Promise<ActionResult<null>> {
-  const denied = requirePermission(ctx, 'manage_settings')
+  const denied = requirePermission(ctx, 'sites', 'edit')
   if (denied) return denied
   return withUserDb(ctx.userId, async tx => {
     const revoked = await tx

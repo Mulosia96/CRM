@@ -1,3 +1,4 @@
+import { can } from '@/features/members/permissions'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { MessageCircle } from 'lucide-react'
@@ -7,7 +8,6 @@ import { DeleteRecordButton } from '@/components/bulk/delete-record-button'
 import { MergePicker } from '@/components/contacts/merge-picker'
 import { ConsentsCard } from '@/components/consents-card'
 import { currentConsents } from '@/features/gdpr/consents'
-import { can } from '@/features/members/permissions'
 import { LoyaltyBox } from '@/components/loyalty/loyalty-box'
 import { OrdersBox } from '@/components/orders/orders-box'
 import { RecordLayout } from '@/components/record-layout'
@@ -108,13 +108,13 @@ export default async function ContactPage({ params }: PageProps<'/contatti/[id]'
                 contactId={contact.id}
                 status={loyalty.status}
                 history={loyalty.history.map(m => ({ id: m.id, delta: m.delta, label: movementLabel(m), createdAt: m.createdAt.toISOString() }))}
-                isOwner={ctx.role.owner}
+                isOwner={can(ctx.role, 'loyalty_rules', 'edit')}
               />
             )}
             {orders && <OrdersBox orders={orders.rows} total={orders.total} newHref={`/ordini/nuovo?contatto=${contact.id}`} />}
             <TagPicker entityType="contact" entityId={contact.id} all={allTags} current={tags} />
             <CompanyLinks contactId={contact.id} links={companies} />
-            <ConsentsCard contactId={contact.id} consents={consents} canErase={can(ctx.role, 'erase_person')} />
+            <ConsentsCard contactId={contact.id} consents={consents} canErase={ctx.role.owner} />
             <MergePicker keepId={contact.id} />
           </div>
         }

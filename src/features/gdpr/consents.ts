@@ -5,6 +5,7 @@ import { consents, contacts, type ConsentPurpose, type ConsentStatus } from '@/d
 import { recordTimeline } from '@/features/timeline/service'
 import { fail, ok, type ActionResult } from '@/lib/action-result'
 import type { ServiceCtx, TxCtx } from '@/lib/service-ctx'
+import { requirePermission } from '@/features/members/permissions'
 
 export type { ConsentPurpose, ConsentStatus }
 
@@ -52,6 +53,8 @@ export async function recordConsentFor(
   source: string,
   noticeText: string = DEFAULT_NOTICE[purpose],
 ): Promise<ActionResult<null>> {
+  const denied = requirePermission(ctx, 'contacts', 'edit')
+  if (denied) return denied
   if (!CONSENT_PURPOSES.includes(purpose) || (status !== 'granted' && status !== 'revoked')) return fail('Consenso non valido', 'invalid')
   const cleanSource = source.trim()
   if (!cleanSource) return fail('Indica come è stato raccolto il consenso', 'invalid')

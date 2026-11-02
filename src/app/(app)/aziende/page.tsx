@@ -20,7 +20,7 @@ export default async function CompaniesPage({ searchParams }: PageProps<'/aziend
       description="Le aziende clienti, fornitrici o con cui sei in trattativa."
       newHref="/aziende/nuova"
       importHref="/importa?tipo=aziende"
-      canExport={can(ctx.role, 'export')}
+      canExport={can(ctx.role, 'contacts', 'export')}
       exportControl={<ExportMenu object="company" />}
       filters={
         <div className="space-y-2">
@@ -52,7 +52,7 @@ export default async function CompaniesPage({ searchParams }: PageProps<'/aziend
         tagsById={data.tagsById}
         allTags={data.allTags}
         staticSegments={data.segments.filter(s => s.kind === 'static')}
-        isOwner={ctx.role.owner}
+        isOwner={can(ctx.role, 'contacts', 'delete')}
       />
       <Pagination page={data.page} pageSize={PAGE_SIZE} total={data.total} />
     </ListPage>

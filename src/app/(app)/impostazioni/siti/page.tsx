@@ -24,7 +24,7 @@ export default async function SiteKeysPage() {
           lastUsedAt: k.lastUsedAt?.toISOString() ?? null,
           revokedAt: k.revokedAt?.toISOString() ?? null,
         }))}
-        canManage={can(ctx.role, 'manage_settings')}
+        canManage={can(ctx.role, 'sites', 'edit')}
       />
     </div>
   )

@@ -6,6 +6,7 @@ import { runBulkOperation } from '@/features/bulk-ops/run'
 import { fail, ok, type ActionResult } from '@/lib/action-result'
 import { personName } from '@/lib/format'
 import type { ServiceCtx } from '@/lib/service-ctx'
+import { requirePermission } from '@/features/members/permissions'
 
 const FILLABLE = ['firstName', 'lastName', 'email', 'phone', 'birthDate', 'notes'] as const
 
@@ -15,6 +16,8 @@ const FILLABLE = ['firstName', 'lastName', 'email', 'phone', 'birthDate', 'notes
  * Recorded as one operation, so it can be undone.
  */
 export async function mergeContactsFor(ctx: ServiceCtx, keepId: string, mergeId: string): Promise<ActionResult<{ operationId: string }>> {
+  const denied = requirePermission(ctx, 'contacts', 'edit')
+  if (denied) return denied
   if (keepId === mergeId) return fail('Scegli due contatti diversi', 'invalid')
   return withUserDb(ctx.userId, async tx => {
     const live = (id: string) => and(eq(contacts.accountId, ctx.accountId), eq(contacts.id, id), isNull(contacts.deletedAt))

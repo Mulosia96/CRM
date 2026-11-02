@@ -1,4 +1,3 @@
-import { can } from '@/features/members/permissions'
 import { listMembers } from '@/features/members/service'
 import { getAppContext } from '@/lib/context'
 import { MembersManager } from './members-manager'
@@ -14,7 +13,7 @@ export default async function MembersPage() {
         <h1 className="text-2xl font-semibold">Utenti</h1>
         <p className="text-muted-foreground">Le persone che lavorano nel CRM di {ctx.account.name}.</p>
       </div>
-      <MembersManager members={members} canManage={can(ctx.role, 'manage_members')} />
+      <MembersManager members={members} canManage={ctx.role.owner} />
     </div>
   )
 }

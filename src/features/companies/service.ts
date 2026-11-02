@@ -9,6 +9,7 @@ import type { ListOptions } from '@/features/contacts/service'
 import { checkCustomValues } from '@/features/custom-fields/apply'
 import { recordTimeline } from '@/features/timeline/service'
 import { companyInput, type CompanyInput } from './schema'
+import { requirePermission } from '@/features/members/permissions'
 
 export type CompanyRow = {
   id: string
@@ -75,6 +76,8 @@ export async function getCompany(tx: Tx, accountId: string, id: string): Promise
 }
 
 export async function createCompanyFor(ctx: ServiceCtx, input: CompanyInput): Promise<ActionResult<{ id: string }>> {
+  const denied = requirePermission(ctx, 'contacts', 'edit')
+  if (denied) return denied
   const parsed = companyInput.safeParse(input)
   if (!parsed.success) return fail(parsed.error.issues[0]?.message ?? 'Dati non validi', 'invalid')
   const { custom, ...data } = parsed.data
@@ -91,6 +94,8 @@ export async function createCompanyFor(ctx: ServiceCtx, input: CompanyInput): Pr
 }
 
 export async function updateCompanyFor(ctx: ServiceCtx, id: string, input: CompanyInput): Promise<ActionResult<{ id: string }>> {
+  const denied = requirePermission(ctx, 'contacts', 'edit')
+  if (denied) return denied
   const parsed = companyInput.safeParse(input)
   if (!parsed.success) return fail(parsed.error.issues[0]?.message ?? 'Dati non validi', 'invalid')
   const { custom, ...data } = parsed.data
@@ -116,6 +121,8 @@ export async function linkContactCompanyFor(
   role: string | null,
   isPrimary: boolean,
 ): Promise<ActionResult<null>> {
+  const denied = requirePermission(ctx, 'contacts', 'edit')
+  if (denied) return denied
   const cleanRole = role?.trim() || null
   return withUserDb(ctx.userId, async tx => {
     const [contact] = await tx
@@ -154,6 +161,8 @@ export async function linkContactCompanyFor(
 }
 
 export async function unlinkContactCompanyFor(ctx: ServiceCtx, contactId: string, companyId: string): Promise<ActionResult<null>> {
+  const denied = requirePermission(ctx, 'contacts', 'edit')
+  if (denied) return denied
   await withUserDb(ctx.userId, tx =>
     tx
       .delete(contactCompanies)

@@ -17,7 +17,7 @@ async function crmOrigin(): Promise<string> {
 export default async function FormsPage() {
   const ctx = await getAppContext()
   const { forms, tags } = await withUserDb(ctx.userId, async tx => ({ forms: await listForms(tx, ctx.account.id), tags: await listTags(tx, ctx.account.id) }))
-  const canManage = can(ctx.role, 'manage_settings')
+  const canManage = can(ctx.role, 'sites', 'edit')
   const origin = await crmOrigin()
   const tagOptions = tags.map(t => ({ id: t.id, name: t.name }))
 

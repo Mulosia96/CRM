@@ -43,7 +43,7 @@ const modulesInput = z.object({
 
 export async function updateModules(m: Modules): Promise<ActionResult<Modules>> {
   const ctx = await getAppContext()
-  const denied = requirePermission(ctx, 'manage_settings')
+  const denied = requirePermission(ctx, 'settings', 'edit')
   if (denied) return denied
   const parsed = modulesInput.safeParse(m)
   if (!parsed.success) return fail('Dati non validi', 'invalid')

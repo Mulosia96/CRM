@@ -7,6 +7,7 @@ import { fail, ok, type ActionResult } from '@/lib/action-result'
 import { formatEuro } from '@/lib/money'
 import type { ServiceCtx, TxCtx } from '@/lib/service-ctx'
 import { orderInput, type OrderInput } from './schema'
+import { requireAnyPermission } from '@/features/members/permissions'
 
 export type OrderRow = {
   id: string
@@ -129,6 +130,8 @@ export async function insertOrderTx(
 }
 
 export async function createOrderFor(ctx: ServiceCtx, input: OrderInput, status: 'pending' | 'completed' = 'completed'): Promise<ActionResult<{ id: string }>> {
+  const denied = requireAnyPermission(ctx, ['orders', 'edit'], ['loyalty_desk', 'edit'])
+  if (denied) return denied
   const prepared = prepareOrder(input)
   if (!prepared.ok) return prepared
   return withUserDb(ctx.userId, tx => insertOrderTx(tx, ctx, prepared.data, status))

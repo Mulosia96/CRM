@@ -4,7 +4,7 @@ import { and, eq, inArray, or, sql } from 'drizzle-orm'
 import { withUserDb, type Tx } from '@/db/client'
 import { bulkOperationItems, contacts, entityTags, erasureLog, orders, segmentMembers, timelineEvents } from '@/db/schema'
 import { recordAudit } from '@/features/audit/record'
-import { requirePermission } from '@/features/members/permissions'
+import { requireOwner } from '@/features/members/permissions'
 import { fail, ok, type ActionResult } from '@/lib/action-result'
 import type { ServiceCtx } from '@/lib/service-ctx'
 
@@ -72,7 +72,7 @@ async function eraseOne(tx: Tx, ctx: ServiceCtx, contactId: string) {
  * anonymous line per removed record in erasure_log.
  */
 export async function erasePersonFor(ctx: ServiceCtx, contactId: string): Promise<ActionResult<null>> {
-  const denied = requirePermission(ctx, 'erase_person')
+  const denied = requireOwner(ctx)
   if (denied) return denied
   return withUserDb(ctx.userId, async tx => {
     const [c] = await tx

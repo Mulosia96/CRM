@@ -90,9 +90,6 @@ export const PRESETS: Record<PresetKey, { name: string; permissions: PermissionS
 /** The role of the signed-in person in the account they are working in, read from the database at every request. */
 export type RoleGrant = { roleId: string | null; name: string; preset: PresetKey | null; owner: boolean; permissions: PermissionSet }
 
-/** Kept for the callers of stages 1–2; Task 4 of stage 3 moves them to RoleGrant. */
-export type Role = RoleGrant
-
 /** Permissions as they may be saved: only allowed actions, always with "view" when anything else is there. */
 export function cleanPermissions(p: unknown): PermissionSet {
   if (!p || typeof p !== 'object' || Array.isArray(p)) return {}
@@ -111,18 +108,17 @@ export function grantFor(preset: PresetKey, roleId: string | null = null): RoleG
   return { roleId, name: PRESETS[preset].name, preset, owner: preset === 'titolare', permissions: PRESETS[preset].permissions }
 }
 
-/** Old permission names of stages 1 and 2: owner-only until Task 4 moves each caller to an area. */
-export type LegacyPermission = 'export' | 'bulk_delete' | 'manage_members' | 'manage_settings' | 'erase_person'
-
-export function can(role: RoleGrant, area: Area | LegacyPermission, action?: Action): boolean {
-  if (role.owner) return true
-  if (!action) return false
-  return role.permissions[area as Area]?.includes(action) ?? false
+export function can(role: RoleGrant, area: Area, action: Action): boolean {
+  return role.owner || (role.permissions[area]?.includes(action) ?? false)
 }
 
-export function requirePermission(ctx: { role: RoleGrant }, area: Area | LegacyPermission, action?: Action): ActionResult<never> | null {
-  if (can(ctx.role, area, action)) return null
-  return action ? fail('Il tuo ruolo non permette questa azione', 'forbidden') : fail('Questa azione è riservata al titolare', 'forbidden')
+export function requirePermission(ctx: { role: RoleGrant }, area: Area, action: Action): ActionResult<never> | null {
+  return can(ctx.role, area, action) ? null : fail('Il tuo ruolo non permette questa azione', 'forbidden')
+}
+
+/** Allowed when the role can do at least one of the pairs (e.g. an order from the orders page or from the cash desk). */
+export function requireAnyPermission(ctx: { role: RoleGrant }, ...pairs: [Area, Action][]): ActionResult<never> | null {
+  return pairs.some(([area, action]) => can(ctx.role, area, action)) ? null : fail('Il tuo ruolo non permette questa azione', 'forbidden')
 }
 
 export function requireOwner(ctx: { role: RoleGrant }): ActionResult<never> | null {

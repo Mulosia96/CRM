@@ -14,7 +14,7 @@ export default async function AccountExportPage() {
         Scarica un archivio .zip con tutti i dati di {ctx.account.name}: persone, aziende, etichette, campi personalizzati, cronologia e segmenti. I dati
         sono tuoi e puoi portarli dove vuoi.
       </p>
-      {can(ctx.role, 'export') ? (
+      {can(ctx.role, 'settings', 'export') ? (
         <Button nativeButton={false} render={<a href="/esporta/account" />}>
           <Download aria-hidden />
           Scarica l’archivio

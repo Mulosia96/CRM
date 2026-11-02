@@ -8,6 +8,7 @@ import type { ServiceCtx } from '@/lib/service-ctx'
 import { getProgram } from '@/features/loyalty/program'
 import { compileFilter, FilterError, type SegmentLookup } from './compile'
 import type { FilterGroup, ObjectType } from './types'
+import { requirePermission } from '@/features/members/permissions'
 
 export type SegmentRow = {
   id: string
@@ -105,6 +106,8 @@ async function validateDefinition(tx: Tx, accountId: string, objectType: ObjectT
 }
 
 export async function saveSegmentFor(ctx: ServiceCtx, input: SegmentInput): Promise<ActionResult<{ id: string }>> {
+  const denied = requirePermission(ctx, 'segments', 'edit')
+  if (denied) return denied
   const name = input.name.trim()
   if (!name) return fail('Dai un nome al segmento', 'invalid')
   return withUserDb(ctx.userId, async tx => {
@@ -129,6 +132,8 @@ export async function saveSegmentFor(ctx: ServiceCtx, input: SegmentInput): Prom
 }
 
 export async function updateSegmentFor(ctx: ServiceCtx, id: string, input: { name: string; definition?: FilterGroup }): Promise<ActionResult<null>> {
+  const denied = requirePermission(ctx, 'segments', 'edit')
+  if (denied) return denied
   const name = input.name.trim()
   if (!name) return fail('Dai un nome al segmento', 'invalid')
   return withUserDb(ctx.userId, async tx => {
@@ -147,6 +152,8 @@ export async function updateSegmentFor(ctx: ServiceCtx, id: string, input: { nam
 }
 
 export async function deleteSegmentFor(ctx: ServiceCtx, id: string): Promise<ActionResult<null>> {
+  const denied = requirePermission(ctx, 'segments', 'delete')
+  if (denied) return denied
   await withUserDb(ctx.userId, tx => tx.delete(segments).where(and(eq(segments.accountId, ctx.accountId), eq(segments.id, id))))
   return ok(null)
 }
@@ -174,6 +181,8 @@ async function staticSegment(tx: Tx, ctx: ServiceCtx, segmentId: string) {
 }
 
 export async function addToStaticSegmentFor(ctx: ServiceCtx, segmentId: string, ids: string[]): Promise<ActionResult<{ added: number }>> {
+  const denied = requirePermission(ctx, 'segments', 'edit')
+  if (denied) return denied
   return withUserDb(ctx.userId, async tx => {
     const check = await staticSegment(tx, ctx, segmentId)
     if (check.error) return check.error
@@ -182,6 +191,8 @@ export async function addToStaticSegmentFor(ctx: ServiceCtx, segmentId: string, 
 }
 
 export async function removeFromStaticSegmentFor(ctx: ServiceCtx, segmentId: string, ids: string[]): Promise<ActionResult<null>> {
+  const denied = requirePermission(ctx, 'segments', 'edit')
+  if (denied) return denied
   return withUserDb(ctx.userId, async tx => {
     const check = await staticSegment(tx, ctx, segmentId)
     if (check.error) return check.error

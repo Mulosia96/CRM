@@ -12,7 +12,7 @@ describe('matchActions', () => {
   })
 
   test('export actions hidden for collaborator', () =>
-    expect(matchActions('esporta', allOn, grantFor('collaboratore')).filter(a => a.permission === 'export')).toEqual([]))
+    expect(matchActions('esporta', allOn, grantFor('collaboratore')).filter(a => a.permission?.[1] === 'export')).toEqual([]))
 
   test('accent-insensitive: "attivita" matches "Registro delle attività"', () =>
     expect(matchActions('attivita', allOn, grantFor('titolare')).map(a => a.label)).toContain('Registro delle attività'))

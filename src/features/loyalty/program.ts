@@ -44,7 +44,7 @@ export async function getProgram(tx: Tx, accountId: string): Promise<LoyaltyProg
 }
 
 export async function saveProgramFor(ctx: ServiceCtx, p: LoyaltyProgram): Promise<ActionResult<null>> {
-  const denied = requirePermission(ctx, 'manage_settings')
+  const denied = requirePermission(ctx, 'loyalty_rules', 'edit')
   if (denied) return denied
   const parsed = programSchema.safeParse(p)
   if (!parsed.success) return fail(parsed.error.issues[0]?.message ?? 'Regole non valide', 'invalid')

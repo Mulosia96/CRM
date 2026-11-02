@@ -9,9 +9,12 @@ import { tagsOf } from '@/features/tags/service'
 import { fail, ok, type ActionResult } from '@/lib/action-result'
 import { formatEuro } from '@/lib/money'
 import type { ServiceCtx } from '@/lib/service-ctx'
+import { requirePermission } from '@/features/members/permissions'
 
 /** Right of access (design §5.17): everything the CRM knows about one person, as JSON. */
 export async function exportPersonFor(ctx: ServiceCtx, contactId: string): Promise<ActionResult<{ filename: string; json: string }>> {
+  const denied = requirePermission(ctx, 'contacts', 'export')
+  if (denied) return denied
   return withUserDb(ctx.userId, async tx => {
     const c = await getContact(tx, ctx.accountId, contactId)
     if (!c) return fail('Contatto non trovato', 'not_found')

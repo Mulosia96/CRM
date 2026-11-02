@@ -10,6 +10,7 @@ import { recordTimeline } from '@/features/timeline/service'
 import { DEFAULT_NOTICE, recordConsent } from '@/features/gdpr/consents'
 import { findDuplicateContacts, type DuplicateMatch } from './duplicates'
 import { contactInput, type ContactInput } from './schema'
+import { requirePermission } from '@/features/members/permissions'
 
 export type ContactRow = {
   id: string
@@ -100,6 +101,8 @@ export async function createContactFor(
   ctx: ServiceCtx,
   input: ContactInput,
 ): Promise<ActionResult<{ id: string; duplicates: DuplicateMatch[] }>> {
+  const denied = requirePermission(ctx, 'contacts', 'edit')
+  if (denied) return denied
   const parsed = contactInput.safeParse(input)
   if (!parsed.success) return fail(parsed.error.issues[0]?.message ?? 'Dati non validi', 'invalid')
   const { force, custom, consentEmail, ...data } = parsed.data
@@ -119,6 +122,8 @@ export async function createContactFor(
 }
 
 export async function updateContactFor(ctx: ServiceCtx, id: string, input: ContactInput): Promise<ActionResult<{ id: string }>> {
+  const denied = requirePermission(ctx, 'contacts', 'edit')
+  if (denied) return denied
   const parsed = contactInput.safeParse(input)
   if (!parsed.success) return fail(parsed.error.issues[0]?.message ?? 'Dati non validi', 'invalid')
   // eslint-disable-next-line @typescript-eslint/no-unused-vars -- consent is recorded from the privacy box, not by editing
