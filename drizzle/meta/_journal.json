@@ -218,6 +218,13 @@
       "when": 1793635408613,
       "tag": "0030_roles_required",
       "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1793637497892,
+      "tag": "0031_permission_policies",
+      "breakpoints": true
     }
   ]
 }

@@ -1,7 +1,7 @@
 import { sql } from 'drizzle-orm'
 import { boolean, check, index, integer, pgTable, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core'
 import { authUsers } from 'drizzle-orm/supabase'
-import { memberPolicies, sitePolicies } from './_policies'
+import { permissionPolicies, sitePolicies } from './_policies'
 import { accounts } from './accounts'
 import { companies, contacts } from './contacts'
 import { siteKeys } from './sites'
@@ -41,7 +41,7 @@ export const orders = pgTable(
     uniqueIndex('orders_external_idx').on(t.accountId, t.externalId).where(sql`${t.externalId} is not null`),
     index('orders_contact_idx').on(t.accountId, t.contactId, t.status, t.orderedAt),
     index('orders_ordered_idx').on(t.accountId, t.orderedAt),
-    ...memberPolicies('orders', t.accountId),
+    ...permissionPolicies('orders', t.accountId, { read: [['orders', 'view'], ['loyalty_desk', 'view']], write: [['orders', 'edit'], ['loyalty_desk', 'edit']] }),
     ...sitePolicies('orders', t.accountId, ['select', 'insert', 'update']),
   ],
 ).enableRLS()
@@ -64,7 +64,7 @@ export const orderLines = pgTable(
     check('order_lines_quantity_check', sql`${t.quantity} > 0`),
     check('order_lines_price_check', sql`${t.unitPriceCents} >= 0`),
     index('order_lines_order_idx').on(t.orderId),
-    ...memberPolicies('order_lines', t.accountId),
+    ...permissionPolicies('order_lines', t.accountId, { read: [['orders', 'view'], ['loyalty_desk', 'view']], write: [['orders', 'edit'], ['loyalty_desk', 'edit']] }),
     ...sitePolicies('order_lines', t.accountId, ['select', 'insert']),
   ],
 ).enableRLS()

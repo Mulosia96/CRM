@@ -16,7 +16,9 @@ const FILLABLE = ['firstName', 'lastName', 'email', 'phone', 'birthDate', 'notes
  * Recorded as one operation, so it can be undone.
  */
 export async function mergeContactsFor(ctx: ServiceCtx, keepId: string, mergeId: string): Promise<ActionResult<{ operationId: string }>> {
-  const denied = requirePermission(ctx, 'contacts', 'edit')
+  // Orders, points and the card move with the person: the role must be allowed to change them too.
+  const denied =
+    requirePermission(ctx, 'contacts', 'edit') ?? requirePermission(ctx, 'orders', 'edit') ?? requirePermission(ctx, 'loyalty_desk', 'edit')
   if (denied) return denied
   if (keepId === mergeId) return fail('Scegli due contatti diversi', 'invalid')
   return withUserDb(ctx.userId, async tx => {

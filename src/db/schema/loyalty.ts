@@ -1,7 +1,7 @@
 import { sql } from 'drizzle-orm'
 import { boolean, check, index, integer, jsonb, pgPolicy, pgTable, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core'
 import { authenticatedRole, authUsers } from 'drizzle-orm/supabase'
-import { isMemberOf, memberPolicies, ownerWritePolicies, sitePolicies } from './_policies'
+import { permissionPolicies, permittedTo, sitePolicies } from './_policies'
 import { accounts } from './accounts'
 import { contacts } from './contacts'
 import { orders } from './orders'
@@ -16,7 +16,7 @@ export const loyaltyPrograms = pgTable(
     settings: jsonb('settings').$type<unknown>().notNull(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
   },
-  t => [...ownerWritePolicies('loyalty_programs', t.accountId), ...sitePolicies('loyalty_programs', t.accountId, ['select'])],
+  t => [...permissionPolicies('loyalty_programs', t.accountId, { read: [['loyalty_desk', 'view'], ['loyalty_rules', 'view'], ['orders', 'view']], write: [['loyalty_rules', 'edit']] }), ...sitePolicies('loyalty_programs', t.accountId, ['select'])],
 ).enableRLS()
 
 export const loyaltyRewards = pgTable(
@@ -33,7 +33,7 @@ export const loyaltyRewards = pgTable(
   t => [
     check('loyalty_rewards_cost_check', sql`${t.cost} > 0`),
     index('loyalty_rewards_account_idx').on(t.accountId, t.position),
-    ...ownerWritePolicies('loyalty_rewards', t.accountId),
+    ...permissionPolicies('loyalty_rewards', t.accountId, { read: [['loyalty_desk', 'view'], ['loyalty_rules', 'view'], ['orders', 'view']], write: [['loyalty_rules', 'edit']] }),
     ...sitePolicies('loyalty_rewards', t.accountId, ['select']),
   ],
 ).enableRLS()
@@ -58,7 +58,7 @@ export const loyaltyCards = pgTable(
   t => [
     check('loyalty_cards_via_check', sql`${t.enrolledVia} in ('cassa','sito','manuale','import')`),
     index('loyalty_cards_account_idx').on(t.accountId),
-    ...memberPolicies('loyalty_cards', t.accountId),
+    ...permissionPolicies('loyalty_cards', t.accountId, { read: [['orders', 'view'], ['loyalty_desk', 'view']], write: [['orders', 'edit'], ['loyalty_desk', 'edit']] }),
     ...sitePolicies('loyalty_cards', t.accountId, ['select', 'insert', 'update']),
   ],
 ).enableRLS()
@@ -89,9 +89,9 @@ export const loyaltyLedger = pgTable(
     check('loyalty_ledger_kind_check', sql`${t.kind} in ('earn','welcome','redeem','refund','adjust','birthday')`),
     uniqueIndex('loyalty_ledger_once_per_order_idx').on(t.orderId, t.kind).where(sql`${t.kind} in ('earn','welcome','refund')`),
     index('loyalty_ledger_contact_idx').on(t.accountId, t.contactId, t.createdAt.desc()),
-    pgPolicy('loyalty_ledger_select', { for: 'select', to: authenticatedRole, using: isMemberOf(t.accountId) }),
-    pgPolicy('loyalty_ledger_insert', { for: 'insert', to: authenticatedRole, withCheck: isMemberOf(t.accountId) }),
-    pgPolicy('loyalty_ledger_update', { for: 'update', to: authenticatedRole, using: isMemberOf(t.accountId), withCheck: isMemberOf(t.accountId) }),
+    pgPolicy('loyalty_ledger_select', { for: 'select', to: authenticatedRole, using: permittedTo(t.accountId, ['orders', 'view'], ['loyalty_desk', 'view']) }),
+    pgPolicy('loyalty_ledger_insert', { for: 'insert', to: authenticatedRole, withCheck: permittedTo(t.accountId, ['orders', 'edit'], ['loyalty_desk', 'edit']) }),
+    pgPolicy('loyalty_ledger_update', { for: 'update', to: authenticatedRole, using: permittedTo(t.accountId, ['orders', 'edit'], ['loyalty_desk', 'edit']), withCheck: permittedTo(t.accountId, ['orders', 'edit'], ['loyalty_desk', 'edit']) }),
     ...sitePolicies('loyalty_ledger', t.accountId, ['select', 'insert']),
   ],
 ).enableRLS()

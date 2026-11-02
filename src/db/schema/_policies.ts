@@ -1,6 +1,7 @@
 import { sql, type SQL } from 'drizzle-orm'
 import { pgPolicy, pgRole, type AnyPgColumn } from 'drizzle-orm/pg-core'
 import { authenticatedRole } from 'drizzle-orm/supabase'
+import type { Action, Area } from '@/features/members/permissions'
 
 /** Role used by requests of connected sites (created in migration 0016_site_role). */
 export const siteRole = pgRole('crm_site').existing()
@@ -23,18 +24,26 @@ export function memberPolicies(table: string, accountId: AnyPgColumn) {
   ]
 }
 
+export type Grant = [Area, Action]
+
 /**
- * Settings-like tables: members read, only owners write. The app checks the same rule
- * ('manage_settings'); this makes the database refuse it too, whoever connects.
+ * "The current user may do one of these on this row's account" (design 2026-11-02 §4.3).
+ * Area and action are fixed names from the code, written as SQL literals in the policy.
  */
-export function ownerWritePolicies(table: string, accountId: AnyPgColumn) {
-  const member = isMemberOf(accountId)
-  const owner = isOwnerOf(accountId)
+export function permittedTo(accountId: AnyPgColumn, ...grants: Grant[]): SQL {
+  const parts = grants.map(([area, action]) => sql`${accountId} in (select public.permitted_account_ids(${sql.raw(`'${area}'`)}, ${sql.raw(`'${action}'`)}))`)
+  return parts.length === 1 ? parts[0] : sql`(${sql.join(parts, sql` or `)})`
+}
+
+/** Members (or the roles in `read`) read; only roles with one of the `write` grants insert, update and delete. */
+export function permissionPolicies(table: string, accountId: AnyPgColumn, opts: { read?: Grant[]; write: Grant[] }) {
+  const read = opts.read ? permittedTo(accountId, ...opts.read) : isMemberOf(accountId)
+  const write = permittedTo(accountId, ...opts.write)
   return [
-    pgPolicy(`${table}_select`, { for: 'select', to: authenticatedRole, using: member }),
-    pgPolicy(`${table}_insert`, { for: 'insert', to: authenticatedRole, withCheck: owner }),
-    pgPolicy(`${table}_update`, { for: 'update', to: authenticatedRole, using: owner, withCheck: owner }),
-    pgPolicy(`${table}_delete`, { for: 'delete', to: authenticatedRole, using: owner }),
+    pgPolicy(`${table}_select`, { for: 'select', to: authenticatedRole, using: read }),
+    pgPolicy(`${table}_insert`, { for: 'insert', to: authenticatedRole, withCheck: write }),
+    pgPolicy(`${table}_update`, { for: 'update', to: authenticatedRole, using: write, withCheck: write }),
+    pgPolicy(`${table}_delete`, { for: 'delete', to: authenticatedRole, using: write }),
   ]
 }
 

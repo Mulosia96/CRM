@@ -1,6 +1,8 @@
 import { sql } from 'drizzle-orm'
 import { check, index, integer, pgTable, primaryKey, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core'
-import { memberPolicies, sitePolicies } from './_policies'
+import { authenticatedRole } from 'drizzle-orm/supabase'
+import { pgPolicy } from 'drizzle-orm/pg-core'
+import { isMemberOf, memberPolicies, permissionPolicies, permittedTo, sitePolicies } from './_policies'
 import { accounts } from './accounts'
 
 export type CustomObjectType = 'contact' | 'company' | 'deal'
@@ -22,7 +24,7 @@ export const customFieldDefs = pgTable(
     check('custom_field_defs_object_type_check', sql`${t.objectType} in ('contact','company','deal')`),
     check('custom_field_defs_type_check', sql`${t.type} in ('text','number','date','select','boolean')`),
     uniqueIndex('custom_field_defs_key_idx').on(t.accountId, t.objectType, t.key),
-    ...memberPolicies('custom_field_defs', t.accountId),
+    ...permissionPolicies('custom_field_defs', t.accountId, { write: [['settings', 'edit']] }),
   ],
 ).enableRLS()
 
@@ -35,7 +37,14 @@ export const tags = pgTable(
     color: text('color').notNull().default('slate'),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
-  t => [uniqueIndex('tags_name_idx').on(t.accountId, sql`lower(${t.name})`), ...memberPolicies('tags', t.accountId)],
+  t => [
+    uniqueIndex('tags_name_idx').on(t.accountId, sql`lower(${t.name})`),
+    // Tags are created while tagging a contact; renaming and deleting them is a setting.
+    pgPolicy('tags_select', { for: 'select', to: authenticatedRole, using: isMemberOf(t.accountId) }),
+    pgPolicy('tags_insert', { for: 'insert', to: authenticatedRole, withCheck: permittedTo(t.accountId, ['contacts', 'edit']) }),
+    pgPolicy('tags_update', { for: 'update', to: authenticatedRole, using: permittedTo(t.accountId, ['settings', 'edit']), withCheck: permittedTo(t.accountId, ['settings', 'edit']) }),
+    pgPolicy('tags_delete', { for: 'delete', to: authenticatedRole, using: permittedTo(t.accountId, ['settings', 'edit']) }),
+  ],
 ).enableRLS()
 
 export type TaggableType = 'contact' | 'company'

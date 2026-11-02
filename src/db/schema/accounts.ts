@@ -2,7 +2,7 @@ import { sql } from 'drizzle-orm'
 import { check, index, jsonb, pgPolicy, pgTable, primaryKey, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core'
 import { authenticatedRole, authUsers } from 'drizzle-orm/supabase'
 import type { PermissionSet, PresetKey } from '@/features/members/permissions'
-import { isMemberOf, isOwnerOf } from './_policies'
+import { isMemberOf, isOwnerOf, permittedTo } from './_policies'
 
 export type Modules = { loyalty: boolean; orders: boolean; sales: boolean; campaigns: boolean; events: boolean }
 
@@ -22,8 +22,8 @@ export const accounts = pgTable(
     pgPolicy('accounts_update', {
       for: 'update',
       to: authenticatedRole,
-      using: isOwnerOf(t.id),
-      withCheck: isOwnerOf(t.id),
+      using: permittedTo(t.id, ['settings', 'edit']),
+      withCheck: permittedTo(t.id, ['settings', 'edit']),
     }),
   ],
 ).enableRLS()

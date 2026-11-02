@@ -64,8 +64,7 @@ describe('sola lettura', () => {
 })
 
 describe('responsabile', () => {
-  // The service allows it; the database still keeps site keys to the owner until Task 5 (permission-based policies).
-  test.fails('manages site keys', async () => expect(await createSiteKeyFor(as.responsabile!, 'Sito')).toMatchObject(allowed))
+  test('manages site keys', async () => expect(await createSiteKeyFor(as.responsabile!, 'Sito')).toMatchObject(allowed))
   test('cannot invite a user (owner only)', async () => expect(await addMember(as.responsabile!, 'x@test.local', 'collaborator')).toMatchObject(forbidden))
   test('cannot erase a person (owner only)', async () => expect(await erasePersonFor(as.responsabile!, await contact())).toMatchObject(forbidden))
 })
