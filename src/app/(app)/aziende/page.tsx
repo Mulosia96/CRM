@@ -1,3 +1,4 @@
+import { guard } from '@/lib/guard'
 import Link from 'next/link'
 import { ListPage } from '@/components/app-shell/list-page'
 import { ExportMenu } from '@/components/export-menu'
@@ -12,6 +13,7 @@ export const metadata = { title: 'Aziende' }
 
 export default async function CompaniesPage({ searchParams }: PageProps<'/aziende'>) {
   const ctx = await getAppContext()
+  guard(ctx, 'contacts')
   const data = await loadListPage(ctx, 'company', await searchParams)
 
   return (

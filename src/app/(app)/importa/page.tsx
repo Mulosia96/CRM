@@ -1,3 +1,4 @@
+import { guard } from '@/lib/guard'
 import { withUserDb } from '@/db/client'
 import { listCustomFields } from '@/features/custom-fields/service'
 import { listTags } from '@/features/tags/service'
@@ -8,6 +9,7 @@ export const metadata = { title: 'Importa' }
 
 export default async function ImportPage({ searchParams }: PageProps<'/importa'>) {
   const ctx = await getAppContext()
+  guard(ctx, 'contacts', 'edit')
   const { tipo } = await searchParams
   const data = await withUserDb(ctx.userId, async tx => ({
     contactDefs: await listCustomFields(tx, ctx.account.id, 'contact'),

@@ -1,5 +1,6 @@
 import type { CustomFieldDef } from '@/features/custom-fields/validate'
 import { LEVEL_LABEL, LEVEL_ORDER } from '@/features/loyalty/rules'
+import { can, type RoleGrant } from '@/features/members/permissions'
 import type { FieldSpec, FieldType, FilterOp, ObjectType } from './types'
 
 const TEXT_OPS: FilterOp[] = ['eq', 'neq', 'contains', 'not_contains', 'starts_with', 'is_empty', 'is_not_empty']
@@ -43,7 +44,16 @@ export const BEHAVIOUR_FIELDS: FieldSpec[] = [
  * Fields a filter may use. Anything not in this list is rejected by compileFilter.
  * Behaviour fields (orders, points) exist for people; later stages add campaigns.
  */
-export function fieldCatalog(objectType: ObjectType, defs: CustomFieldDef[]): FieldSpec[] {
+/** True when the role may see the data behind a field (orders and points are parts of their own). */
+export function fieldVisible(field: string, role?: RoleGrant): boolean {
+  if (!role) return true
+  if (field.startsWith('orders.')) return can(role, 'orders', 'view')
+  if (field.startsWith('loyalty.')) return can(role, 'loyalty_desk', 'view')
+  return true
+}
+
+/** Without a role the catalogue is complete (sites, tests); with a role, fields of hidden parts are left out. */
+export function fieldCatalog(objectType: ObjectType, defs: CustomFieldDef[], role?: RoleGrant): FieldSpec[] {
   const base =
     objectType === 'contact'
       ? [
@@ -75,5 +85,5 @@ export function fieldCatalog(objectType: ObjectType, defs: CustomFieldDef[]): Fi
           spec('tags', 'Etichette', 'tags'),
           spec('segment', 'Segmento', 'segment'),
         ]
-  return [...base, ...defs.map(d => spec(`custom.${d.key}`, d.label, d.type, d.type === 'select' ? d.options : undefined))]
+  return [...base, ...defs.map(d => spec(`custom.${d.key}`, d.label, d.type, d.type === 'select' ? d.options : undefined))].filter(f => fieldVisible(f.field, role))
 }

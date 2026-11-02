@@ -1,3 +1,4 @@
+import { guardAny } from '@/lib/guard'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { Badge } from '@/components/ui/badge'
@@ -15,6 +16,7 @@ export default async function OrderPage({ params }: PageProps<'/ordini/[id]'>) {
   const { id } = await params
   if (!UUID.test(id)) notFound()
   const ctx = await getAppContext()
+  guardAny(ctx, ['orders', 'view'], ['loyalty_desk', 'view'])
   const o = await withUserDb(ctx.userId, tx => getOrder(tx, ctx.account.id, id))
   if (!o) notFound()
   const owner = o.contactId ? `/contatti/${o.contactId}` : o.companyId ? `/aziende/${o.companyId}` : null

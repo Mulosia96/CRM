@@ -101,7 +101,7 @@ export async function exportListFor(ctx: ServiceCtx, req: ExportRequest): Promis
   const denied = requirePermission(ctx, 'contacts', 'export') ?? (req.segmentId ? requirePermission(ctx, 'segments', 'export') : null)
   if (denied) return denied
   return withUserDb(ctx.userId, async tx => {
-    const { where, error } = await listWhere(tx, ctx.accountId, req.object, req.filter ?? null, req.segmentId ?? null)
+    const { where, error } = await listWhere(tx, ctx.accountId, req.object, req.filter ?? null, req.segmentId ?? null, ctx.role)
     if (error) return fail(`Il filtro non è valido: ${error}`, 'invalid')
     const defs = await listCustomFields(tx, ctx.accountId, req.object)
     const base = req.object === 'contact' ? CONTACT_COLUMNS : COMPANY_COLUMNS

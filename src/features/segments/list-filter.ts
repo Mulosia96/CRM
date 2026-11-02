@@ -3,6 +3,7 @@ import { and, type SQL } from 'drizzle-orm'
 import type { Tx } from '@/db/client'
 import { FilterError } from './compile'
 import { filterWhere, segmentWhere } from './service'
+import type { RoleGrant } from '@/features/members/permissions'
 import type { FilterGroup, ObjectType } from './types'
 
 /** Reads ?filtro=<json> and ?segmento=<id> from a list URL. */
@@ -27,11 +28,12 @@ export async function listWhere(
   objectType: ObjectType,
   filter: FilterGroup | null,
   segmentId: string | null,
+  role?: RoleGrant,
 ): Promise<{ where?: SQL; error?: string }> {
   try {
     const parts: SQL[] = []
-    if (filter && filter.conditions.length > 0) parts.push(await filterWhere(tx, accountId, objectType, filter))
-    if (segmentId) parts.push(await segmentWhere(tx, accountId, segmentId))
+    if (filter && filter.conditions.length > 0) parts.push(await filterWhere(tx, accountId, objectType, filter, role))
+    if (segmentId) parts.push(await segmentWhere(tx, accountId, segmentId, role))
     return { where: parts.length > 0 ? and(...parts) : undefined }
   } catch (e) {
     if (e instanceof FilterError) return { error: e.message }

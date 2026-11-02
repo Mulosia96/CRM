@@ -1,3 +1,4 @@
+import { guard } from '@/lib/guard'
 import { withUserDb } from '@/db/client'
 import { can } from '@/features/members/permissions'
 import { listSiteKeys } from '@/features/sites/service'
@@ -8,6 +9,7 @@ export const metadata = { title: 'Siti collegati' }
 
 export default async function SiteKeysPage() {
   const ctx = await getAppContext()
+  guard(ctx, 'sites')
   const keys = await withUserDb(ctx.userId, tx => listSiteKeys(tx, ctx.account.id))
   return (
     <div className="mx-auto max-w-3xl space-y-4 p-4">

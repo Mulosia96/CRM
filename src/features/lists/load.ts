@@ -41,7 +41,7 @@ export async function loadListPage<T extends ObjectType>(
   const accountId = ctx.account.id
 
   return withUserDb(ctx.userId, async tx => {
-    const { where, error } = await listWhere(tx, accountId, objectType, filter, segmentId)
+    const { where, error } = await listWhere(tx, accountId, objectType, filter, segmentId, ctx.role)
     const opts = { q, page, pageSize: PAGE_SIZE, where }
     const list = objectType === 'contact' ? await listContacts(tx, accountId, opts) : await listCompanies(tx, accountId, opts)
     const defs = await listCustomFields(tx, accountId, objectType)
@@ -57,7 +57,7 @@ export async function loadListPage<T extends ObjectType>(
       tagsById: await tagsForEntities(tx, accountId, objectType, list.rows.map(r => r.id)),
       allTags: await listTags(tx, accountId),
       // Behaviour fields only when that part of the CRM is on (saved filters keep working anyway).
-      catalog: fieldCatalog(objectType, defs).filter(
+      catalog: fieldCatalog(objectType, defs, ctx.role).filter(
         f => !(f.field.startsWith('orders.') && !ctx.account.modules.orders) && !(f.field.startsWith('loyalty.') && !ctx.account.modules.loyalty),
       ),
       segments: segments.map(s => ({ id: s.id, name: s.name, kind: s.kind })),

@@ -4,7 +4,8 @@ import type { CustomFieldDef } from '@/features/custom-fields/validate'
 import { DEFAULT_PROGRAM, LEVEL_ORDER, type LoyaltyProgram } from '@/features/loyalty/rules'
 import { parseItalianDate } from '@/lib/normalize'
 import { escapeLike } from '@/lib/sql-helpers'
-import { fieldCatalog } from './fields'
+import type { RoleGrant } from '@/features/members/permissions'
+import { fieldCatalog, fieldVisible } from './fields'
 import { isGroup, type FieldSpec, type FilterCondition, type FilterGroup, type ObjectType } from './types'
 
 export class FilterError extends Error {}
@@ -19,6 +20,8 @@ export type CompileCtx = {
   segments?: SegmentLookup
   /** Level thresholds for "loyalty.level" (the defaults when missing). */
   loyalty?: LoyaltyProgram
+  /** When given, fields of parts the role cannot see are refused (design 2026-11-02 §4.3). */
+  role?: RoleGrant
 }
 
 const MAX_DEPTH = 3
@@ -129,6 +132,7 @@ function uuidValue(v: unknown): string {
 function compileCondition(c: FilterCondition, ctx: CompileCtx, table: Table, catalog: Map<string, FieldSpec>, visited: Set<string>): SQL {
   const spec = catalog.get(c.field)
   if (!spec) throw new FilterError(`Campo non filtrabile: ${c.field}`)
+  if (!fieldVisible(c.field, ctx.role)) throw new FilterError('Questo filtro usa dati che il tuo ruolo non vede')
   if (!spec.ops.includes(c.op)) throw new FilterError(`Operatore non ammesso per ${spec.label}`)
 
   switch (spec.type) {

@@ -1,3 +1,4 @@
+import { guard } from '@/lib/guard'
 import { can } from '@/features/members/permissions'
 import { withUserDb } from '@/db/client'
 import { listRecentOperations, listTrash } from '@/features/bulk-ops/service'
@@ -8,6 +9,7 @@ export const metadata = { title: 'Cestino' }
 
 export default async function TrashPage() {
   const ctx = await getAppContext()
+  guard(ctx, 'contacts')
   const { items, operations } = await withUserDb(ctx.userId, async tx => ({
     items: await listTrash(tx, ctx.account.id),
     operations: await listRecentOperations(tx, ctx.account.id),

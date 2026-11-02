@@ -1,3 +1,4 @@
+import { guard } from '@/lib/guard'
 import Link from 'next/link'
 import { Badge } from '@/components/ui/badge'
 import { withUserDb } from '@/db/client'
@@ -9,9 +10,10 @@ export const metadata = { title: 'Segmenti' }
 
 export default async function SegmentsPage() {
   const ctx = await getAppContext()
+  guard(ctx, 'segments')
   const rows = await withUserDb(ctx.userId, async tx => {
     const all = await listSegments(tx, ctx.account.id)
-    return Promise.all(all.map(async s => ({ ...s, count: await countSegment(tx, ctx.account.id, s.id) })))
+    return Promise.all(all.map(async s => ({ ...s, count: await countSegment(tx, ctx.account.id, s.id, ctx.role) })))
   })
   return (
     <div className="mx-auto max-w-3xl space-y-4 p-4">

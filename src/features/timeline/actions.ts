@@ -5,7 +5,7 @@ import { withUserDb } from '@/db/client'
 import type { TimelineEntityType } from '@/db/schema'
 import { ok, type ActionResult } from '@/lib/action-result'
 import { currentServiceCtx } from '@/lib/service-ctx'
-import { addNoteFor, deleteNoteFor, listTimeline, updateNoteFor, type TimelineItem } from './service'
+import { addNoteFor, deleteNoteFor, hiddenKinds, listTimeline, updateNoteFor, type TimelineItem } from './service'
 
 function pathOf(entityType: TimelineEntityType, entityId: string) {
   return entityType === 'contact' ? `/contatti/${entityId}` : `/aziende/${entityId}`
@@ -31,6 +31,6 @@ export async function loadMoreTimeline(
   cursor: string,
 ): Promise<ActionResult<{ items: (Omit<TimelineItem, 'occurredAt'> & { occurredAt: string })[]; nextCursor: string | null }>> {
   const ctx = await currentServiceCtx()
-  const page = await withUserDb(ctx.userId, tx => listTimeline(tx, ctx.accountId, entityType, entityId, cursor))
+  const page = await withUserDb(ctx.userId, tx => listTimeline(tx, ctx.accountId, entityType, entityId, cursor, hiddenKinds(ctx.role)))
   return ok({ items: page.items.map(i => ({ ...i, occurredAt: i.occurredAt.toISOString() })), nextCursor: page.nextCursor })
 }

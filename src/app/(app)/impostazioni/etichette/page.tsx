@@ -1,3 +1,4 @@
+import { guard } from '@/lib/guard'
 import { withUserDb } from '@/db/client'
 import { listTags } from '@/features/tags/service'
 import { can } from '@/features/members/permissions'
@@ -8,6 +9,7 @@ export const metadata = { title: 'Etichette' }
 
 export default async function TagsPage() {
   const ctx = await getAppContext()
+  guard(ctx, 'settings')
   const tags = await withUserDb(ctx.userId, tx => listTags(tx, ctx.account.id))
   return (
     <div className="mx-auto max-w-2xl space-y-4 p-4">

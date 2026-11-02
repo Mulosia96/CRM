@@ -1,3 +1,4 @@
+import { guard } from '@/lib/guard'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { withUserDb } from '@/db/client'
@@ -23,13 +24,14 @@ export default async function SegmentPage({ params }: PageProps<'/segmenti/[id]'
   const { id } = await params
   if (!UUID.test(id)) notFound()
   const ctx = await getAppContext()
+  guard(ctx, 'segments')
   const data = await withUserDb(ctx.userId, async tx => {
     const segs = await listSegments(tx, ctx.account.id)
     const seg = segs.find(s => s.id === id)
     if (!seg) return null
     const defs = await listCustomFields(tx, ctx.account.id, seg.objectType)
     const tags = await listTags(tx, ctx.account.id)
-    return { seg, segs, defs, tags, count: await countSegment(tx, ctx.account.id, id) }
+    return { seg, segs, defs, tags, count: await countSegment(tx, ctx.account.id, id, ctx.role) }
   })
   if (!data) notFound()
   const { seg, segs, defs, tags, count } = data

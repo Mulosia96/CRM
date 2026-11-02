@@ -1,3 +1,4 @@
+import { guard } from '@/lib/guard'
 import { Download } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { can } from '@/features/members/permissions'
@@ -7,6 +8,7 @@ export const metadata = { title: 'Esporta tutti i dati' }
 
 export default async function AccountExportPage() {
   const ctx = await getAppContext()
+  guard(ctx, 'settings', 'export')
   return (
     <div className="mx-auto max-w-2xl space-y-4 p-4">
       <h1 className="text-2xl font-semibold">Esporta tutti i dati</h1>

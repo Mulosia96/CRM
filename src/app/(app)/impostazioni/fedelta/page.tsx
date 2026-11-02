@@ -1,3 +1,4 @@
+import { guard } from '@/lib/guard'
 import { withUserDb } from '@/db/client'
 import { getProgram } from '@/features/loyalty/program'
 import { listRewards } from '@/features/loyalty/service'
@@ -10,6 +11,7 @@ export const metadata = { title: 'Regole della fedeltà' }
 
 export default async function LoyaltySettingsPage() {
   const ctx = await getAppContext()
+  guard(ctx, 'loyalty_rules')
   const { program, rewards } = await withUserDb(ctx.userId, async tx => ({
     program: await getProgram(tx, ctx.account.id),
     rewards: await listRewards(tx, ctx.account.id),

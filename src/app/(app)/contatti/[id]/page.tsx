@@ -1,3 +1,4 @@
+import { guard } from '@/lib/guard'
 import { can } from '@/features/members/permissions'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
@@ -22,7 +23,7 @@ import { movementLabel } from '@/features/loyalty/desk'
 import { cardStatus, ledgerOf } from '@/features/loyalty/service'
 import { listOrders } from '@/features/orders/service'
 import { listTags, tagsOf } from '@/features/tags/service'
-import { listTimeline } from '@/features/timeline/service'
+import { hiddenKinds, listTimeline } from '@/features/timeline/service'
 import { getAppContext } from '@/lib/context'
 import { formatDate, formatPhone, personName, whatsappHref } from '@/lib/format'
 
@@ -32,6 +33,7 @@ export default async function ContactPage({ params }: PageProps<'/contatti/[id]'
   const { id } = await params
   if (!UUID.test(id)) notFound()
   const ctx = await getAppContext()
+  guard(ctx, 'contacts')
   const data = await withUserDb(ctx.userId, async tx => {
     const contact = await getContact(tx, ctx.account.id, id)
     if (!contact) return null
@@ -41,12 +43,12 @@ export default async function ContactPage({ params }: PageProps<'/contatti/[id]'
       defs: await listCustomFields(tx, ctx.account.id, 'contact'),
       allTags: await listTags(tx, ctx.account.id),
       tags: await tagsOf(tx, ctx.account.id, 'contact', id),
-      timeline: await listTimeline(tx, ctx.account.id, 'contact', id),
+      timeline: await listTimeline(tx, ctx.account.id, 'contact', id, undefined, hiddenKinds(ctx.role)),
       consents: await currentConsents(tx, ctx.account.id, id),
-      loyalty: ctx.account.modules.loyalty
+      loyalty: ctx.account.modules.loyalty && can(ctx.role, 'loyalty_desk', 'view')
         ? { status: await cardStatus(tx, ctx.account.id, id), history: await ledgerOf(tx, ctx.account.id, id, 10) }
         : null,
-      orders: ctx.account.modules.orders ? await listOrders(tx, ctx.account.id, { contactId: id, page: 1, pageSize: 5 }) : null,
+      orders: ctx.account.modules.orders && can(ctx.role, 'orders', 'view') ? await listOrders(tx, ctx.account.id, { contactId: id, page: 1, pageSize: 5 }) : null,
     }
   })
   if (!data) notFound()

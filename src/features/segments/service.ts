@@ -8,7 +8,7 @@ import type { ServiceCtx } from '@/lib/service-ctx'
 import { getProgram } from '@/features/loyalty/program'
 import { compileFilter, FilterError, type SegmentLookup } from './compile'
 import type { FilterGroup, ObjectType } from './types'
-import { requirePermission } from '@/features/members/permissions'
+import { requirePermission, type RoleGrant } from '@/features/members/permissions'
 
 export type SegmentRow = {
   id: string
@@ -41,24 +41,25 @@ export async function segmentLookup(tx: Tx, accountId: string): Promise<SegmentL
 }
 
 /** WHERE fragment that selects the rows of a filter, for lists, exports and later stages. */
-export async function filterWhere(tx: Tx, accountId: string, objectType: ObjectType, def: FilterGroup): Promise<SQL> {
+export async function filterWhere(tx: Tx, accountId: string, objectType: ObjectType, def: FilterGroup, role?: RoleGrant): Promise<SQL> {
   return compileFilter(def, {
     objectType,
     accountId,
     defs: await listCustomFields(tx, accountId, objectType),
     segments: await segmentLookup(tx, accountId),
     loyalty: await getProgram(tx, accountId),
+    role,
   })
 }
 
 /** WHERE fragment for the members of a segment; a segment of another account matches nothing. */
-export async function segmentWhere(tx: Tx, accountId: string, segmentId: string): Promise<SQL> {
+export async function segmentWhere(tx: Tx, accountId: string, segmentId: string, role?: RoleGrant): Promise<SQL> {
   const lookup = await segmentLookup(tx, accountId)
   const seg = lookup.get(segmentId)
   if (!seg) return sql`false`
   return compileFilter(
     { match: 'all', conditions: [{ field: 'segment', op: 'in_segment', value: segmentId }] },
-    { objectType: seg.objectType, accountId, defs: await listCustomFields(tx, accountId, seg.objectType), segments: lookup, loyalty: await getProgram(tx, accountId) },
+    { objectType: seg.objectType, accountId, defs: await listCustomFields(tx, accountId, seg.objectType), segments: lookup, loyalty: await getProgram(tx, accountId), role },
   )
 }
 
@@ -66,7 +67,7 @@ export async function segmentWhere(tx: Tx, accountId: string, segmentId: string)
  * Number of people or companies in a segment, or null when its definition no longer works
  * (for example it uses a custom field that was deleted): pages show "da correggere" instead of failing.
  */
-export async function countSegment(tx: Tx, accountId: string, segmentId: string): Promise<number | null> {
+export async function countSegment(tx: Tx, accountId: string, segmentId: string, role?: RoleGrant): Promise<number | null> {
   const [seg] = await tx
     .select({ objectType: segments.objectType })
     .from(segments)
@@ -75,7 +76,7 @@ export async function countSegment(tx: Tx, accountId: string, segmentId: string)
   const table = seg.objectType === 'contact' ? contacts : companies
   let where: SQL
   try {
-    where = await segmentWhere(tx, accountId, segmentId)
+    where = await segmentWhere(tx, accountId, segmentId, role)
   } catch (e) {
     if (e instanceof FilterError) return null
     throw e
@@ -95,9 +96,9 @@ type SegmentInput = {
   entityIds?: string[]
 }
 
-async function validateDefinition(tx: Tx, accountId: string, objectType: ObjectType, def: FilterGroup): Promise<string | null> {
+async function validateDefinition(tx: Tx, accountId: string, objectType: ObjectType, def: FilterGroup, role?: RoleGrant): Promise<string | null> {
   try {
-    await filterWhere(tx, accountId, objectType, def)
+    await filterWhere(tx, accountId, objectType, def, role)
     return null
   } catch (e) {
     if (e instanceof FilterError) return e.message
@@ -112,7 +113,7 @@ export async function saveSegmentFor(ctx: ServiceCtx, input: SegmentInput): Prom
   if (!name) return fail('Dai un nome al segmento', 'invalid')
   return withUserDb(ctx.userId, async tx => {
     if (input.kind === 'dynamic') {
-      const error = await validateDefinition(tx, ctx.accountId, input.objectType, input.definition ?? { match: 'all', conditions: [] })
+      const error = await validateDefinition(tx, ctx.accountId, input.objectType, input.definition ?? { match: 'all', conditions: [] }, ctx.role)
       if (error) return fail(error, 'invalid')
     }
     const [row] = await tx
@@ -140,7 +141,7 @@ export async function updateSegmentFor(ctx: ServiceCtx, id: string, input: { nam
     const [seg] = await tx.select().from(segments).where(and(eq(segments.accountId, ctx.accountId), eq(segments.id, id)))
     if (!seg) return fail('Segmento non trovato', 'not_found')
     if (seg.kind === 'dynamic' && input.definition) {
-      const error = await validateDefinition(tx, ctx.accountId, seg.objectType, input.definition)
+      const error = await validateDefinition(tx, ctx.accountId, seg.objectType, input.definition, ctx.role)
       if (error) return fail(error, 'invalid')
     }
     await tx

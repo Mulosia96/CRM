@@ -1,3 +1,4 @@
+import { guard } from '@/lib/guard'
 import { can } from '@/features/members/permissions'
 import Link from 'next/link'
 import { withUserDb } from '@/db/client'
@@ -29,6 +30,7 @@ const ACTION_LABEL: Record<AuditAction, string> = {
 
 export default async function AuditPage({ searchParams }: PageProps<'/impostazioni/registro'>) {
   const ctx = await getAppContext()
+  guard(ctx, 'settings', 'edit')
   const { azione } = await searchParams
   const action = typeof azione === 'string' && azione in ACTION_LABEL ? (azione as AuditAction) : undefined
 

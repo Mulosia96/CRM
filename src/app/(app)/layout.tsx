@@ -10,7 +10,7 @@ import { getAppContext } from '@/lib/context'
 
 export default async function AppLayout({ children }: LayoutProps<'/'>) {
   const ctx = await getAppContext()
-  const items = navItems(ctx.account.modules)
+  const items = navItems(ctx.account.modules, ctx.role)
   const prefs = await withUserDb(ctx.userId, tx => getPreferences(tx, ctx.userId))
   return (
     <div className="flex min-h-dvh w-full">

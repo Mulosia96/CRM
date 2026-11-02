@@ -1,3 +1,4 @@
+import { guard } from '@/lib/guard'
 import { headers } from 'next/headers'
 import { withUserDb } from '@/db/client'
 import { can } from '@/features/members/permissions'
@@ -16,6 +17,7 @@ async function crmOrigin(): Promise<string> {
 
 export default async function FormsPage() {
   const ctx = await getAppContext()
+  guard(ctx, 'sites')
   const { forms, tags } = await withUserDb(ctx.userId, async tx => ({ forms: await listForms(tx, ctx.account.id), tags: await listTags(tx, ctx.account.id) }))
   const canManage = can(ctx.role, 'sites', 'edit')
   const origin = await crmOrigin()

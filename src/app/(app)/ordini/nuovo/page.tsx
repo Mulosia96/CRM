@@ -1,3 +1,4 @@
+import { guardAny } from '@/lib/guard'
 import Link from 'next/link'
 import { withUserDb } from '@/db/client'
 import { getContact } from '@/features/contacts/service'
@@ -11,6 +12,7 @@ const UUID = /^[0-9a-f-]{36}$/i
 
 export default async function NewOrderPage({ searchParams }: PageProps<'/ordini/nuovo'>) {
   const ctx = await getAppContext()
+  guardAny(ctx, ['orders', 'edit'], ['loyalty_desk', 'edit'])
   const { contatto } = await searchParams
   const contact = typeof contatto === 'string' && UUID.test(contatto) ? await withUserDb(ctx.userId, tx => getContact(tx, ctx.account.id, contatto)) : null
   return (

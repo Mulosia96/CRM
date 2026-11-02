@@ -1,10 +1,10 @@
 import 'server-only'
-import { and, desc, eq, lt, or } from 'drizzle-orm'
+import { and, desc, eq, lt, or, notInArray } from 'drizzle-orm'
 import { withUserDb, type Tx } from '@/db/client'
 import { companies, contacts, timelineEvents, type TimelineEntityType, type TimelineKind } from '@/db/schema'
 import { fail, ok, type ActionResult } from '@/lib/action-result'
 import type { ServiceCtx } from '@/lib/service-ctx'
-import { requirePermission } from '@/features/members/permissions'
+import { requirePermission, can, type RoleGrant } from '@/features/members/permissions'
 
 export type { TimelineKind }
 
@@ -33,12 +33,21 @@ export async function recordTimeline(
 }
 
 /** Cursor = "<occurredAt ISO>|<id>" of the last item shown. */
+/** Timeline entries a role must not see: orders without orders, points without the cash desk. */
+export function hiddenKinds(role: RoleGrant): TimelineKind[] {
+  const hidden: TimelineKind[] = []
+  if (!can(role, 'orders', 'view')) hidden.push('order')
+  if (!can(role, 'loyalty_desk', 'view')) hidden.push('points', 'loyalty_joined')
+  return hidden
+}
+
 export async function listTimeline(
   tx: Tx,
   accountId: string,
   entityType: TimelineEntityType,
   entityId: string,
   cursor?: string,
+  hidden: TimelineKind[] = [],
 ): Promise<{ items: TimelineItem[]; nextCursor: string | null }> {
   let after = undefined
   if (cursor) {
@@ -57,7 +66,15 @@ export async function listTimeline(
       data: timelineEvents.data,
     })
     .from(timelineEvents)
-    .where(and(eq(timelineEvents.accountId, accountId), eq(timelineEvents.entityType, entityType), eq(timelineEvents.entityId, entityId), after))
+    .where(
+      and(
+        eq(timelineEvents.accountId, accountId),
+        eq(timelineEvents.entityType, entityType),
+        eq(timelineEvents.entityId, entityId),
+        after,
+        hidden.length > 0 ? notInArray(timelineEvents.kind, hidden) : undefined,
+      ),
+    )
     .orderBy(desc(timelineEvents.occurredAt), desc(timelineEvents.id))
     .limit(PAGE + 1)
   const items = rows.slice(0, PAGE)

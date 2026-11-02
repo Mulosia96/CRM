@@ -1,3 +1,4 @@
+import { guard } from '@/lib/guard'
 import { withUserDb } from '@/db/client'
 import { can } from '@/features/members/permissions'
 import { listCustomFields } from '@/features/custom-fields/service'
@@ -8,6 +9,7 @@ export const metadata = { title: 'Campi personalizzati' }
 
 export default async function CustomFieldsPage() {
   const ctx = await getAppContext()
+  guard(ctx, 'settings')
   const fields = await withUserDb(ctx.userId, async tx => [
     ...(await listCustomFields(tx, ctx.account.id, 'contact')),
     ...(await listCustomFields(tx, ctx.account.id, 'company')),

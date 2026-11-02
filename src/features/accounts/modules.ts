@@ -1,3 +1,4 @@
+import { can, type Action, type Area, type RoleGrant } from '@/features/members/permissions'
 import type { Modules } from '@/db/schema'
 
 export type { Modules }
@@ -46,12 +47,23 @@ const MODULE_NAV: { module: keyof Modules; item: NavItem }[] = [
   { module: 'loyalty', item: { key: 'loyalty', label: 'Fedeltà', href: '/fedelta' } },
 ]
 
-export function navItems(modules: Modules): NavItem[] {
+/** What a role must be able to see for each menu entry (design 2026-11-02 §4.3). */
+const NAV_ACCESS: Partial<Record<NavKey, [Area, Action][]>> = {
+  contacts: [['contacts', 'view']],
+  companies: [['contacts', 'view']],
+  orders: [['orders', 'view']],
+  loyalty: [['loyalty_desk', 'view'], ['loyalty_rules', 'view']],
+  segments: [['segments', 'view']],
+}
+
+/** Menu entries: built parts that are switched on and that the role may see. Without a role, every part. */
+export function navItems(modules: Modules, role?: RoleGrant): NavItem[] {
   const core: NavItem[] = [
     { key: 'home', label: 'Inizio', href: '/inizio' },
     { key: 'contacts', label: 'Contatti', href: '/contatti' },
     { key: 'companies', label: 'Aziende', href: '/aziende' },
   ]
   const optional = MODULE_NAV.filter(m => modules[m.module] && BUILT_MODULES.has(m.module)).map(m => m.item)
-  return [...core, ...optional, { key: 'segments', label: 'Segmenti', href: '/segmenti' }]
+  const visible = (i: NavItem) => !role || !NAV_ACCESS[i.key] || NAV_ACCESS[i.key]!.some(([a, x]) => can(role, a, x))
+  return [...core, ...optional, { key: 'segments' as const, label: 'Segmenti', href: '/segmenti' }].filter(visible)
 }

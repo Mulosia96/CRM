@@ -1,3 +1,4 @@
+import { guardAny } from '@/lib/guard'
 import Link from 'next/link'
 import { Store } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -11,6 +12,7 @@ export const metadata = { title: 'Fedeltà' }
 
 export default async function LoyaltyPage() {
   const ctx = await getAppContext()
+  guardAny(ctx, ['loyalty_desk', 'view'], ['loyalty_rules', 'view'])
   const o = await withUserDb(ctx.userId, tx => loyaltyOverview(tx, ctx.account.id))
   return (
     <div className="space-y-6 p-4">

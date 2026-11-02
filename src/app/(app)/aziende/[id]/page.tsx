@@ -1,3 +1,5 @@
+import { can } from '@/features/members/permissions'
+import { guard } from '@/lib/guard'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { CompanyForm } from '@/components/companies/company-form'
@@ -12,7 +14,7 @@ import { listCustomFields } from '@/features/custom-fields/service'
 import { listOrders } from '@/features/orders/service'
 import { OrdersBox } from '@/components/orders/orders-box'
 import { listTags, tagsOf } from '@/features/tags/service'
-import { listTimeline } from '@/features/timeline/service'
+import { hiddenKinds, listTimeline } from '@/features/timeline/service'
 import { getAppContext } from '@/lib/context'
 import { formatPhone, personName } from '@/lib/format'
 
@@ -22,6 +24,7 @@ export default async function CompanyPage({ params }: PageProps<'/aziende/[id]'>
   const { id } = await params
   if (!UUID.test(id)) notFound()
   const ctx = await getAppContext()
+  guard(ctx, 'contacts')
   const data = await withUserDb(ctx.userId, async tx => {
     const company = await getCompany(tx, ctx.account.id, id)
     if (!company) return null
@@ -31,8 +34,8 @@ export default async function CompanyPage({ params }: PageProps<'/aziende/[id]'>
       defs: await listCustomFields(tx, ctx.account.id, 'company'),
       allTags: await listTags(tx, ctx.account.id),
       tags: await tagsOf(tx, ctx.account.id, 'company', id),
-      timeline: await listTimeline(tx, ctx.account.id, 'company', id),
-      orders: ctx.account.modules.orders ? await listOrders(tx, ctx.account.id, { companyId: id, page: 1, pageSize: 5 }) : null,
+      timeline: await listTimeline(tx, ctx.account.id, 'company', id, undefined, hiddenKinds(ctx.role)),
+      orders: ctx.account.modules.orders && can(ctx.role, 'orders', 'view') ? await listOrders(tx, ctx.account.id, { companyId: id, page: 1, pageSize: 5 }) : null,
     }
   })
   if (!data) notFound()
