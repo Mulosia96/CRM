@@ -7,14 +7,16 @@ import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import { globalSearch, type GlobalSearchResult } from '@/features/search/actions'
 import { cn } from '@/lib/utils'
+import type { ThemeChoice } from '@/db/schema'
+import { useThemeChoice } from './app-shell/theme-switch'
 
-type Item = { key: string; group: string; title: string; subtitle?: string; href: string }
+type Item = { key: string; group: string; title: string; subtitle?: string; href?: string; theme?: ThemeChoice }
 
-const GROUP_LABEL: Record<string, string> = { action: 'Azioni', contact: 'Persone', company: 'Aziende', segment: 'Segmenti' }
+const GROUP_LABEL: Record<string, string> = { action: 'Azioni', contact: 'Persone', company: 'Aziende', segment: 'Segmenti', order: 'Ordini' }
 
 function toItems(r: GlobalSearchResult): Item[] {
   return [
-    ...r.actions.map(a => ({ key: `a-${a.id}`, group: 'action', title: a.label, href: a.href })),
+    ...r.actions.map(a => ({ key: `a-${a.id}`, group: 'action', title: a.label, href: a.href, theme: a.theme })),
     ...r.results.map(x => ({ key: `${x.type}-${x.id}`, group: x.type, title: x.title, subtitle: x.subtitle, href: x.href })),
   ]
 }
@@ -22,6 +24,7 @@ function toItems(r: GlobalSearchResult): Item[] {
 /** One search for data and actions (design §5.3): header bar on PC, icon on phones, Ctrl+K anywhere. */
 export function CommandPalette() {
   const router = useRouter()
+  const { choose } = useThemeChoice()
   const [open, setOpen] = useState(false)
   const [q, setQ] = useState('')
   const [items, setItems] = useState<Item[]>([])
@@ -58,7 +61,8 @@ export function CommandPalette() {
     setOpen(false)
     setQ('')
     setItems([])
-    router.push(item.href)
+    if (item.theme) choose(item.theme)
+    else if (item.href) router.push(item.href)
   }
 
   const shown = q.trim().length >= 2 ? items : []
@@ -89,7 +93,7 @@ export function CommandPalette() {
             <input
               autoFocus
               aria-label="Cerca persone, aziende, segmenti o azioni"
-              placeholder="Nome, email, telefono, partita IVA o cosa vuoi fare"
+              placeholder="Nome, email, telefono, partita IVA, ordine o cosa vuoi fare"
               className="h-12 flex-1 bg-transparent text-sm outline-none"
               value={q}
               onChange={e => setQ(e.target.value)}

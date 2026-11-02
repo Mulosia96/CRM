@@ -1,22 +1,46 @@
-import type { Modules } from '@/db/schema'
+import type { Modules, ThemeChoice } from '@/db/schema'
 import { can, type Action, type Area, type RoleGrant } from '@/features/members/permissions'
 
 export type AppAction = {
   id: string
   label: string
   keywords: string[]
-  href: string
+  /** Page the action opens; actions with `theme` change the theme instead. */
+  href?: string
+  theme?: ThemeChoice
   module?: keyof Modules
-  /** Part and action the role needs; `owner` = only the Titolare. */
+  /** Part and action the role needs (the same the page asks for); `owner` = only the Titolare. */
   permission?: [Area, Action]
   owner?: boolean
 }
 
 /** Actions reachable from the search bar. Later stages add theirs (with `module`). */
 export const APP_ACTIONS: AppAction[] = [
-  { id: 'new-contact', label: 'Nuovo contatto', keywords: ['aggiungi', 'persona', 'cliente', 'crea'], href: '/contatti/nuovo' },
-  { id: 'new-company', label: 'Nuova azienda', keywords: ['aggiungi', 'società', 'ditta', 'crea'], href: '/aziende/nuova' },
-  { id: 'import', label: 'Importa contatti o aziende', keywords: ['import', 'excel', 'csv', 'carica'], href: '/importa' },
+  {
+    id: 'new-contact',
+    label: 'Nuovo contatto',
+    keywords: ['aggiungi', 'persona', 'cliente', 'crea'],
+    href: '/contatti/nuovo',
+    permission: ['contacts', 'edit'],
+  },
+  { id: 'new-company', label: 'Nuova azienda', keywords: ['aggiungi', 'società', 'ditta', 'crea'], href: '/aziende/nuova', permission: ['contacts', 'edit'] },
+  {
+    id: 'new-order',
+    label: 'Nuovo ordine',
+    keywords: ['aggiungi', 'vendita', 'scontrino', 'crea'],
+    href: '/ordini/nuovo',
+    module: 'orders',
+    permission: ['orders', 'edit'],
+  },
+  {
+    id: 'cash-desk',
+    label: 'Apri la cassa',
+    keywords: ['banco', 'punti', 'tessera', 'premio'],
+    href: '/fedelta/cassa',
+    module: 'loyalty',
+    permission: ['loyalty_desk', 'edit'],
+  },
+  { id: 'import', label: 'Importa contatti o aziende', keywords: ['import', 'excel', 'csv', 'carica'], href: '/importa', permission: ['contacts', 'edit'] },
   { id: 'export-contacts', label: 'Esporta contatti', keywords: ['excel', 'csv', 'scarica'], href: '/contatti', permission: ['contacts', 'export'] },
   { id: 'export-companies', label: 'Esporta aziende', keywords: ['excel', 'csv', 'scarica'], href: '/aziende', permission: ['contacts', 'export'] },
   {
@@ -33,12 +57,59 @@ export const APP_ACTIONS: AppAction[] = [
     href: '/impostazioni/esporta',
     permission: ['settings', 'export'],
   },
-  { id: 'new-segment', label: 'Nuovo segmento', keywords: ['gruppo', 'lista', 'filtro'], href: '/segmenti' },
-  { id: 'trash', label: 'Cestino', keywords: ['eliminati', 'recupera', 'ripristina', 'annulla'], href: '/cestino' },
-  { id: 'settings-modules', label: 'Parti del CRM', keywords: ['impostazioni', 'moduli', 'attiva', 'disattiva'], href: '/impostazioni/parti' },
-  { id: 'settings-users', label: 'Utenti e collaboratori', keywords: ['impostazioni', 'invita', 'ruoli', 'dipendenti'], href: '/impostazioni/utenti' },
-  { id: 'settings-fields', label: 'Campi personalizzati', keywords: ['impostazioni', 'campo', 'informazioni'], href: '/impostazioni/campi' },
-  { id: 'settings-tags', label: 'Etichette', keywords: ['impostazioni', 'tag', 'categorie', 'classificazioni'], href: '/impostazioni/etichette' },
+  { id: 'new-segment', label: 'Nuovo segmento', keywords: ['gruppo', 'lista', 'filtro'], href: '/segmenti', permission: ['segments', 'edit'] },
+  { id: 'trash', label: 'Cestino', keywords: ['eliminati', 'recupera', 'ripristina', 'annulla'], href: '/cestino', permission: ['contacts', 'view'] },
+  {
+    id: 'loyalty-rules',
+    label: 'Regole della fedeltà',
+    keywords: ['impostazioni', 'punti', 'premi', 'programma', 'bonus'],
+    href: '/impostazioni/fedelta',
+    module: 'loyalty',
+    permission: ['loyalty_rules', 'view'],
+  },
+  {
+    id: 'sites',
+    label: 'Siti collegati',
+    keywords: ['impostazioni', 'sito', 'chiave', 'web', 'collega'],
+    href: '/impostazioni/siti',
+    permission: ['sites', 'view'],
+  },
+  {
+    id: 'site-forms',
+    label: 'Moduli per il sito',
+    keywords: ['impostazioni', 'sito', 'form', 'iscrizione', 'newsletter'],
+    href: '/impostazioni/moduli',
+    permission: ['sites', 'view'],
+  },
+  {
+    id: 'settings-modules',
+    label: 'Parti del CRM',
+    keywords: ['impostazioni', 'moduli', 'attiva', 'disattiva'],
+    href: '/impostazioni/parti',
+    permission: ['settings', 'view'],
+  },
+  { id: 'settings-users', label: 'Utenti', keywords: ['impostazioni', 'invita', 'collaboratori', 'dipendenti'], href: '/impostazioni/utenti', owner: true },
+  {
+    id: 'settings-roles',
+    label: 'Ruoli e permessi',
+    keywords: ['impostazioni', 'ruolo', 'autorizzazioni', 'accesso'],
+    href: '/impostazioni/ruoli',
+    owner: true,
+  },
+  {
+    id: 'settings-fields',
+    label: 'Campi personalizzati',
+    keywords: ['impostazioni', 'campo', 'informazioni'],
+    href: '/impostazioni/campi',
+    permission: ['settings', 'view'],
+  },
+  {
+    id: 'settings-tags',
+    label: 'Etichette',
+    keywords: ['impostazioni', 'tag', 'categorie', 'classificazioni'],
+    href: '/impostazioni/etichette',
+    permission: ['settings', 'view'],
+  },
   {
     id: 'audit',
     label: 'Registro delle attività',
@@ -46,6 +117,8 @@ export const APP_ACTIONS: AppAction[] = [
     href: '/impostazioni/registro',
     permission: ['settings', 'edit'],
   },
+  { id: 'theme-dark', label: 'Tema scuro', keywords: ['aspetto', 'notte', 'colori', 'dark'], theme: 'dark' },
+  { id: 'theme-light', label: 'Tema chiaro', keywords: ['aspetto', 'giorno', 'colori', 'light'], theme: 'light' },
 ]
 
 /** Lowercase, without accents: "Città" → "citta". */

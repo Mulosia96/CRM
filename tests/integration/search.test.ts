@@ -3,6 +3,7 @@ import { beforeEach, expect, test } from 'vitest'
 import { withUserDb } from '@/db/client'
 import { createCompanyFor } from '@/features/companies/service'
 import { createContactFor } from '@/features/contacts/service'
+import { createOrderFor } from '@/features/orders/service'
 import { searchAll } from '@/features/search/search'
 import { saveSegmentFor } from '@/features/segments/service'
 import type { ServiceCtx } from '@/lib/service-ctx'
@@ -16,7 +17,7 @@ beforeEach(async () => {
   ctx = { userId: u.userId, accountId: (await createTestAccount(u.userId)).accountId, role: grantFor('titolare') }
 })
 
-const search = (q: string, c = ctx) => withUserDb(c.userId, tx => searchAll(tx, c.accountId, q))
+const search = (q: string, c = ctx) => withUserDb(c.userId, tx => searchAll(tx, c.accountId, q, c.role))
 
 test('a phone written with spaces finds the contact', async () => {
   await createContactFor(ctx, { firstName: 'Mario', phone: '+393451234567' })
@@ -45,4 +46,23 @@ test('no results from other accounts', async () => {
 test('one character returns nothing', async () => {
   await createContactFor(ctx, { firstName: 'Anna' })
   expect(await search('a')).toEqual([])
+})
+
+test('orders are found by customer name or site number, only with orders.view', async () => {
+  const giada = await createContactFor(ctx, { firstName: 'Giada', lastName: 'Rossi' })
+  if (!giada.ok) throw new Error(giada.error)
+  const o = await createOrderFor(ctx, { contactId: giada.data.id, channel: 'banco', totalCents: 2500 })
+  if (!o.ok) throw new Error(o.error)
+  const found = await search('giada')
+  expect(found).toEqual(expect.arrayContaining([expect.objectContaining({ type: 'order', id: o.data.id, href: `/ordini/${o.data.id}` })]))
+
+  const marketing: ServiceCtx = { ...ctx, role: grantFor('marketing') }
+  expect((await search('giada', marketing)).map(r => r.type)).not.toContain('order')
+})
+
+test('people and segments stay hidden from a role that cannot see them', async () => {
+  await createContactFor(ctx, { firstName: 'Nascosta' })
+  await saveSegmentFor(ctx, { name: 'Nascosti fedeli', objectType: 'contact', kind: 'static', entityIds: [] })
+  const noContacts = { ...grantFor('sola_lettura'), permissions: {} }
+  expect(await search('nascost', { ...ctx, role: noContacts })).toEqual([])
 })

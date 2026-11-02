@@ -28,3 +28,45 @@ describe('matchActions', () => {
 
   test('at most 5 results', () => expect(matchActions('e', allOn, grantFor('titolare')).length).toBeLessThanOrEqual(5))
 })
+
+describe('actions of tappa 3', () => {
+  const labels = (q: string, preset: Parameters<typeof grantFor>[0], modules = allOn) => matchActions(q, modules, grantFor(preset)).map(a => a.label)
+
+  test('"cassa" finds "Apri la cassa" for the cash desk role, not for marketing', () => {
+    expect(labels('cassa', 'cassa')).toContain('Apri la cassa')
+    expect(labels('cassa', 'marketing')).not.toContain('Apri la cassa')
+  })
+
+  test('"Apri la cassa" needs the loyalty part switched on', () =>
+    expect(labels('cassa', 'cassa', { ...allOn, loyalty: false })).not.toContain('Apri la cassa'))
+
+  test('roles and users only for the Titolare', () => {
+    expect(matchActions('ruoli', allOn, grantFor('responsabile'))).toEqual([])
+    expect(labels('ruoli', 'titolare')).toContain('Ruoli e permessi')
+    expect(labels('utenti', 'responsabile')).toEqual([])
+  })
+
+  test('new order, loyalty rules, sites and forms', () => {
+    expect(labels('nuovo ordine', 'cassa')).toContain('Nuovo ordine')
+    expect(labels('nuovo ordine', 'marketing')).toEqual([])
+    expect(labels('regole', 'titolare')).toContain('Regole della fedeltà')
+    expect(labels('siti', 'titolare')).toContain('Siti collegati')
+    expect(labels('moduli sito', 'titolare')).toContain('Moduli per il sito')
+    expect(labels('siti', 'cassa')).not.toContain('Siti collegati')
+  })
+
+  test('"tema" offers dark and light, which change the theme instead of opening a page', () => {
+    const found = matchActions('tema', allOn, grantFor('sola_lettura'))
+    expect(found.map(a => [a.label, a.theme])).toEqual(
+      expect.arrayContaining([
+        ['Tema scuro', 'dark'],
+        ['Tema chiaro', 'light'],
+      ]),
+    )
+  })
+
+  test('actions that open a page the role cannot use are hidden', () => {
+    expect(labels('nuovo contatto', 'sola_lettura')).toEqual([])
+    expect(labels('etichette', 'cassa')).toEqual([])
+  })
+})
