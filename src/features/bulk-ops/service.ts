@@ -51,9 +51,7 @@ function restorableValues(type: RecordType, snapshot: Snapshot): Record<string, 
 /** Removes a record together with the generic relations that do not cascade. */
 async function hardDeleteRecord(tx: Tx, accountId: string, type: RecordType, id: string) {
   await tx.delete(entityTags).where(and(eq(entityTags.accountId, accountId), eq(entityTags.entityType, type), eq(entityTags.entityId, id)))
-  await tx
-    .delete(timelineEvents)
-    .where(and(eq(timelineEvents.accountId, accountId), eq(timelineEvents.entityType, type), eq(timelineEvents.entityId, id)))
+  await tx.delete(timelineEvents).where(and(eq(timelineEvents.accountId, accountId), eq(timelineEvents.entityType, type), eq(timelineEvents.entityId, id)))
   const table = tableOf(type)
   await tx.delete(table).where(and(eq(table.accountId, accountId), eq(table.id, id)))
 }
@@ -91,7 +89,15 @@ function chunks<T>(list: T[]): T[][] {
  * a tag or company link not made by the operation, a static segment): deleting them would
  * destroy the user's later work, so they count as modified.
  */
-async function laterWork(tx: Tx, accountId: string, opCreatedAt: Date, type: RecordType, ids: string[], items: Item[], keptContacts: Set<string>): Promise<Set<string>> {
+async function laterWork(
+  tx: Tx,
+  accountId: string,
+  opCreatedAt: Date,
+  type: RecordType,
+  ids: string[],
+  items: Item[],
+  keptContacts: Set<string>,
+): Promise<Set<string>> {
   const touched = new Set<string>()
   if (ids.length === 0) return touched
   const opEvents = new Set(items.filter(i => i.entityType === 'timeline_event').map(i => i.entityId))
@@ -181,9 +187,15 @@ async function decide(tx: Tx, ctx: ServiceCtx, op: { createdAt: Date }, items: I
 }
 
 async function recordExists(tx: Tx, accountId: string, id: string): Promise<boolean> {
-  const [c] = await tx.select({ id: contacts.id }).from(contacts).where(and(eq(contacts.accountId, accountId), eq(contacts.id, id)))
+  const [c] = await tx
+    .select({ id: contacts.id })
+    .from(contacts)
+    .where(and(eq(contacts.accountId, accountId), eq(contacts.id, id)))
   if (c) return true
-  const [o] = await tx.select({ id: companies.id }).from(companies).where(and(eq(companies.accountId, accountId), eq(companies.id, id)))
+  const [o] = await tx
+    .select({ id: companies.id })
+    .from(companies)
+    .where(and(eq(companies.accountId, accountId), eq(companies.id, id)))
   return !!o
 }
 
@@ -254,13 +266,19 @@ export async function undoBulkOperation(tx: Tx, ctx: ServiceCtx, operationId: st
         const back = String((item.before ?? {}).contactId)
         // The person it came from may have been removed for good since: the consent stays where it is.
         if (!(await recordExists(tx, ctx.accountId, back))) break
-        await tx.update(consents).set({ contactId: back }).where(and(eq(consents.accountId, ctx.accountId), eq(consents.id, item.entityId)))
+        await tx
+          .update(consents)
+          .set({ contactId: back })
+          .where(and(eq(consents.accountId, ctx.accountId), eq(consents.id, item.entityId)))
         break
       }
       case 'order': {
         const back = String((item.before ?? {}).contactId)
         if (!(await recordExists(tx, ctx.accountId, back))) break
-        await tx.update(orders).set({ contactId: back }).where(and(eq(orders.accountId, ctx.accountId), eq(orders.id, item.entityId)))
+        await tx
+          .update(orders)
+          .set({ contactId: back })
+          .where(and(eq(orders.accountId, ctx.accountId), eq(orders.id, item.entityId)))
         break
       }
       case 'loyalty_entry': {
@@ -316,10 +334,9 @@ export async function undoBulkOperationFor(ctx: ServiceCtx, operationId: string)
 export async function softDeleteFor(ctx: ServiceCtx, type: RecordType, ids: string[]): Promise<ActionResult<{ operationId: string }>> {
   const unique = [...new Set(ids)]
   if (unique.length === 0) return fail('Nessuna riga selezionata', 'invalid')
-  if (unique.length > 1) {
-    const denied = requirePermission(ctx, 'contacts', 'delete')
-    if (denied) return denied
-  }
+  // One row is part of editing; several at once need the delete permission.
+  const denied = requirePermission(ctx, 'contacts', unique.length > 1 ? 'delete' : 'edit')
+  if (denied) return denied
   const table = tableOf(type)
   return withUserDb(ctx.userId, async tx => {
     const label = type === 'contact' ? 'contatti' : 'aziende'
@@ -369,13 +386,26 @@ export async function emptyFromTrashFor(ctx: ServiceCtx, type: RecordType, ids: 
     for (const r of rows) await hardDeleteRecord(tx, ctx.accountId, type, r.id)
     // Undo data would otherwise keep a copy of what was just removed for good.
     if (rows.length > 0) {
-      await tx.delete(bulkOperationItems).where(and(eq(bulkOperationItems.accountId, ctx.accountId), inArray(bulkOperationItems.entityId, rows.map(r => r.id))))
+      await tx.delete(bulkOperationItems).where(
+        and(
+          eq(bulkOperationItems.accountId, ctx.accountId),
+          inArray(
+            bulkOperationItems.entityId,
+            rows.map(r => r.id),
+          ),
+        ),
+      )
     }
     return ok({ removed: rows.length })
   })
 }
 
-export async function bulkTagFor(ctx: ServiceCtx, type: TaggableType, ids: string[], tagId: string): Promise<ActionResult<{ operationId: string; added: number }>> {
+export async function bulkTagFor(
+  ctx: ServiceCtx,
+  type: TaggableType,
+  ids: string[],
+  tagId: string,
+): Promise<ActionResult<{ operationId: string; added: number }>> {
   const denied = requirePermission(ctx, 'contacts', 'edit')
   if (denied) return denied
   return withUserDb(ctx.userId, async tx => {

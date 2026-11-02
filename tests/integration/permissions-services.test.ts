@@ -61,6 +61,8 @@ describe('marketing', () => {
 
 describe('sola lettura', () => {
   test('cannot create a contact', async () => expect(await createContactFor(as.sola_lettura!, { firstName: 'Bruno' })).toMatchObject(forbidden))
+  test('cannot move even a single contact to the trash', async () =>
+    expect(await softDeleteFor(as.sola_lettura!, 'contact', [await contact()])).toMatchObject(forbidden))
 })
 
 describe('responsabile', () => {

@@ -3,7 +3,7 @@
 - Leggi sempre `PROGETTO.md` all'inizio di ogni sessione: è la memoria del progetto.
 - A fine sessione aggiorna `PROGETTO.md` (decisioni, domande aperte, registro sessioni, % contesto chiaro, data ultimo aggiornamento).
 - Lingua di lavoro: italiano.
-- Fase attuale: tappa 2 (siti e fedeltà) completata e unita in `main` (in locale, non ancora su GitHub); prossimo passo il piano della tappa 3.
+- Fase attuale: tappa 3 (aspetto Studio e ruoli) completata sul ramo `tappa-3-aspetto-ruoli`, in attesa di revisione finale e della scelta di Simone (unione, Pull Request o ramo lasciato); poi il piano della tappa 4 (email con invio vero).
 
 ## Sviluppo
 
@@ -15,3 +15,5 @@
 - Siti collegati: le richieste dei siti passano solo da `withSiteDb` (ruolo `crm_site`, grant esplicite in migrazioni dedicate); `adminDb` solo per trovare la chiave dall'hash e l'account di un modulo pubblico. Guida API: `docs/api-siti.md`.
 - Il sito Scrok (`../Sito web Sckrok`) ha un suo repository: non pubblicarlo mai online senza conferma esplicita.
 - Regole fisse: ogni tabella con dati di un'attività ha `account_id` e RLS. Le query degli utenti passano da `withUserDb`. `adminDb` solo per sistema e test.
+- Ruoli e permessi: ogni servizio controlla `requirePermission(ctx, area, azione)` (o `requireOwner`); le policy RLS usano `permissionPolicies`/`permittedTo` di `src/db/schema/_policies.ts`; le pagine usano `guard`/`guardAny` (`src/lib/guard.ts`). Un permesso nuovo va in tutti e tre i posti, e quello che un ruolo non può usare non si mostra.
+- Aspetto: colori solo come token in `src/app/globals.css` (mai classi di colore scritte a mano, tranne i colori delle etichette scelti dall'utente); pagine con `PageHeader`, `Panel`, `EmptyState` (`src/components/layout/`). Accessibilità: `npx playwright test a11y` deve restare a 0 problemi.

@@ -55,9 +55,11 @@ type Props = {
   initialCursor: string | null
   currentUserId: string
   isOwner: boolean
+  /** Writing notes needs the edit permission on the record. */
+  canWrite?: boolean
 }
 
-export function Timeline({ entityType, entityId, initial, initialCursor, currentUserId, isOwner }: Props) {
+export function Timeline({ entityType, entityId, initial, initialCursor, currentUserId, isOwner, canWrite = true }: Props) {
   const router = useRouter()
   const [extra, setExtra] = useState<TimelineEntry[]>([])
   const [cursor, setCursor] = useState(initialCursor)
@@ -81,18 +83,23 @@ export function Timeline({ entityType, entityId, initial, initialCursor, current
   return (
     <section className="space-y-3">
       <h2 className="font-medium">Cronologia</h2>
-      <form
-        className="space-y-2"
-        onSubmit={e => {
-          e.preventDefault()
-          run(() => addNote(entityType, entityId, text), () => setText(''))
-        }}
-      >
-        <Textarea aria-label="Nuova nota" placeholder="Scrivi una nota…" rows={2} value={text} onChange={e => setText(e.target.value)} />
-        <Button type="submit" size="sm" disabled={pending || !text.trim()}>
-          Aggiungi nota
-        </Button>
-      </form>
+      {canWrite && (
+        <form
+          className="space-y-2"
+          onSubmit={e => {
+            e.preventDefault()
+            run(
+              () => addNote(entityType, entityId, text),
+              () => setText(''),
+            )
+          }}
+        >
+          <Textarea aria-label="Nuova nota" placeholder="Scrivi una nota…" rows={2} value={text} onChange={e => setText(e.target.value)} />
+          <Button type="submit" size="sm" disabled={pending || !text.trim()}>
+            Aggiungi nota
+          </Button>
+        </form>
+      )}
       {error && (
         <p role="alert" className="text-sm text-destructive">
           {error}
@@ -100,7 +107,7 @@ export function Timeline({ entityType, entityId, initial, initialCursor, current
       )}
       <ol className="space-y-3 border-l pl-4">
         {items.map(e => {
-          const canEdit = e.kind === 'note' && (e.actorUserId === currentUserId || isOwner)
+          const canEdit = canWrite && e.kind === 'note' && (e.actorUserId === currentUserId || isOwner)
           return (
             <li key={e.id} className="relative">
               <span className="absolute top-1.5 -left-[21px] size-2.5 rounded-full bg-primary" aria-hidden />
@@ -110,7 +117,16 @@ export function Timeline({ entityType, entityId, initial, initialCursor, current
                   <div className="space-y-2">
                     <Textarea aria-label="Modifica nota" value={editing.text} onChange={ev => setEditing({ id: e.id, text: ev.target.value })} />
                     <div className="flex gap-2">
-                      <Button size="sm" disabled={pending} onClick={() => run(() => updateNote(e.id, editing.text), () => setEditing(null))}>
+                      <Button
+                        size="sm"
+                        disabled={pending}
+                        onClick={() =>
+                          run(
+                            () => updateNote(e.id, editing.text),
+                            () => setEditing(null),
+                          )
+                        }
+                      >
                         Salva
                       </Button>
                       <Button size="sm" variant="ghost" onClick={() => setEditing(null)}>

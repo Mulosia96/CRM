@@ -3,7 +3,7 @@
 CRM in abbonamento per attività commerciali, botteghe e piccole aziende.
 
 - Memoria del progetto: [`PROGETTO.md`](PROGETTO.md)
-- Design: [`docs/superpowers/specs/2026-10-17-crm-design.md`](docs/superpowers/specs/2026-10-17-crm-design.md)
+- Design: [`docs/superpowers/specs/2026-10-17-crm-design.md`](docs/superpowers/specs/2026-10-17-crm-design.md), aggiornato da [`2026-11-02-aspetto-ruoli-email-automazioni-report-design.md`](docs/superpowers/specs/2026-11-02-aspetto-ruoli-email-automazioni-report-design.md)
 - Piani di sviluppo: [`docs/superpowers/plans/`](docs/superpowers/plans/)
 
 ## Avvio in locale
@@ -13,6 +13,17 @@ CRM in abbonamento per attività commerciali, botteghe e piccole aziende.
 3. `npx supabase start`, poi copia URL e chiavi stampate in `.env.local` (vedi `.env.example`).
 4. `npm run db:migrate`
 5. `npm run dev` e apri http://localhost:3000
+
+## Prove
+
+- `npm run test` (unit) · `npm run test:int` (integrazione, con Supabase locale) · `npm run test:e2e` (Playwright, computer e telefono) · `npm run typecheck` · `npm run lint`.
+- `npx playwright test a11y`: controllo di accessibilità (WCAG 2 A e AA) delle pagine principali, in tema scuro e chiaro.
+
+## Ruoli, permessi e tema
+
+- Ogni persona ha un **ruolo**: pronti (Titolare, Responsabile, Collaboratore, Cassa / banco, Marketing, Solo lettura) o creati dal titolare in *Impostazioni → Ruoli e permessi*. Un ruolo dice, per ogni parte del CRM, se si può vedere, modificare, cancellare, esportare o inviare.
+- I permessi valgono ovunque: nei servizi (`can`, `requirePermission` in `src/features/members/permissions.ts`), nel database (RLS con `permitted_account_ids`) e nell'interfaccia (quello che il ruolo non vede non compare).
+- Il **tema** (scuro, chiaro o automatico) e il menu ristretto sono salvati nel profilo dell'utente (`user_preferences`) e lo seguono su ogni dispositivo. I colori sono definiti solo in `src/app/globals.css`.
 
 ## Siti collegati
 

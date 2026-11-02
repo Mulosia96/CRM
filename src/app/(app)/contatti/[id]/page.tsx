@@ -55,6 +55,8 @@ export default async function ContactPage({ params }: PageProps<'/contatti/[id]'
   })
   if (!data) notFound()
   const { contact, companies, defs, allTags, tags, timeline, consents, loyalty, orders } = data
+  // Roles that can only look see the same page without anything that changes the person.
+  const readOnly = !can(ctx.role, 'contacts', 'edit')
 
   return (
     <div className="mx-auto max-w-7xl space-y-4 p-4 md:p-6">
@@ -69,13 +71,14 @@ export default async function ContactPage({ params }: PageProps<'/contatti/[id]'
                 Scrivi su WhatsApp
               </Button>
             )}
-            <DeleteRecordButton type="contact" id={contact.id} listHref="/contatti" />
+            {!readOnly && <DeleteRecordButton type="contact" id={contact.id} listHref="/contatti" />}
           </>
         }
       />
       <RecordLayout
         data={
           <ContactForm
+            readOnly={readOnly}
             contactId={contact.id}
             customDefs={defs}
             initialCustom={contact.custom}
@@ -101,6 +104,7 @@ export default async function ContactPage({ params }: PageProps<'/contatti/[id]'
             initialCursor={timeline.nextCursor}
             currentUserId={ctx.userId}
             isOwner={ctx.role.owner}
+            canWrite={!readOnly}
           />
         }
         links={
@@ -111,13 +115,20 @@ export default async function ContactPage({ params }: PageProps<'/contatti/[id]'
                 status={loyalty.status}
                 history={loyalty.history.map(m => ({ id: m.id, delta: m.delta, label: movementLabel(m), createdAt: m.createdAt.toISOString() }))}
                 isOwner={can(ctx.role, 'loyalty_rules', 'edit')}
+                readOnly={!can(ctx.role, 'loyalty_desk', 'edit')}
               />
             )}
-            {orders && <OrdersBox orders={orders.rows} total={orders.total} newHref={`/ordini/nuovo?contatto=${contact.id}`} />}
-            <TagPicker entityType="contact" entityId={contact.id} all={allTags} current={tags} />
-            <CompanyLinks contactId={contact.id} links={companies} />
-            <ConsentsCard contactId={contact.id} consents={consents} canErase={ctx.role.owner} />
-            <MergePicker keepId={contact.id} />
+            {orders && (
+              <OrdersBox
+                orders={orders.rows}
+                total={orders.total}
+                newHref={can(ctx.role, 'orders', 'edit') || can(ctx.role, 'loyalty_desk', 'edit') ? `/ordini/nuovo?contatto=${contact.id}` : undefined}
+              />
+            )}
+            <TagPicker entityType="contact" entityId={contact.id} all={allTags} current={tags} readOnly={readOnly} />
+            <CompanyLinks contactId={contact.id} links={companies} readOnly={readOnly} />
+            <ConsentsCard contactId={contact.id} consents={consents} canErase={ctx.role.owner} readOnly={readOnly} />
+            {!readOnly && <MergePicker keepId={contact.id} />}
           </div>
         }
       />

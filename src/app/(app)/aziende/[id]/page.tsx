@@ -43,16 +43,18 @@ export default async function CompanyPage({ params }: PageProps<'/aziende/[id]'>
   if (!data) notFound()
   const { company, people, defs, allTags, tags, timeline, orders } = data
 
+  const readOnly = !can(ctx.role, 'contacts', 'edit')
   return (
     <div className="mx-auto max-w-7xl space-y-4 p-4 md:p-6">
       <PageHeader
         back={{ href: '/aziende', label: 'Tutte le aziende' }}
         title={company.name}
-        actions={<DeleteRecordButton type="company" id={company.id} listHref="/aziende" />}
+        actions={readOnly ? undefined : <DeleteRecordButton type="company" id={company.id} listHref="/aziende" />}
       />
       <RecordLayout
         data={
           <CompanyForm
+            readOnly={readOnly}
             companyId={company.id}
             customDefs={defs}
             initialCustom={company.custom}
@@ -80,12 +82,13 @@ export default async function CompanyPage({ params }: PageProps<'/aziende/[id]'>
             initialCursor={timeline.nextCursor}
             currentUserId={ctx.userId}
             isOwner={ctx.role.owner}
+            canWrite={!readOnly}
           />
         }
         links={
           <div className="space-y-6">
             {orders && <OrdersBox orders={orders.rows} total={orders.total} />}
-            <TagPicker entityType="company" entityId={company.id} all={allTags} current={tags} />
+            <TagPicker entityType="company" entityId={company.id} all={allTags} current={tags} readOnly={readOnly} />
             <section className="space-y-3">
               <h2 className="font-medium">Persone</h2>
               {people.length === 0 && <p className="text-sm text-muted-foreground">Nessuna persona collegata. Collegale dalla scheda del contatto.</p>}

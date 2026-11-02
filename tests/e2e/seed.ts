@@ -106,3 +106,10 @@ export async function setCardBirthday(contactId: string, b: { day: number; month
       birthday_set_at = now() - make_interval(days => ${b.setDaysAgo})
     where contact_id = ${contactId}`
 }
+
+/** The theme saved in the person's profile (read by the app on every page). */
+export async function setTheme(userId: string, theme: 'dark' | 'light' | 'system') {
+  await db()`
+    insert into public.user_preferences (user_id, theme) values (${userId}, ${theme})
+    on conflict (user_id) do update set theme = excluded.theme`
+}

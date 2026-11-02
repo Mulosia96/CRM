@@ -12,12 +12,12 @@ import type { CardStatus } from '@/features/loyalty/service'
 import { formatDateTime } from '@/lib/format'
 
 type Movement = { id: string; delta: number; label: string; createdAt: string }
-type Props = { contactId: string; status: CardStatus; history: Movement[]; isOwner: boolean }
+type Props = { contactId: string; status: CardStatus; history: Movement[]; isOwner: boolean; readOnly?: boolean }
 
 const MONTHS = ['gennaio', 'febbraio', 'marzo', 'aprile', 'maggio', 'giugno', 'luglio', 'agosto', 'settembre', 'ottobre', 'novembre', 'dicembre']
 
 /** "Fedeltà" box on the person page: enrolment, points, level, birthday, last movements, owner corrections. */
-export function LoyaltyBox({ contactId, status, history, isOwner }: Props) {
+export function LoyaltyBox({ contactId, status, history, isOwner, readOnly = false }: Props) {
   const router = useRouter()
   const [error, setError] = useState<string | null>(null)
   const [adjusting, setAdjusting] = useState(false)
@@ -41,7 +41,7 @@ export function LoyaltyBox({ contactId, status, history, isOwner }: Props) {
     <section className="space-y-3">
       <div className="flex items-center justify-between gap-2">
         <h2 className="font-medium">Fedeltà</h2>
-        {status.enrolled && (
+        {status.enrolled && !readOnly && (
           <Link href="/fedelta/cassa" className="text-sm text-muted-foreground hover:underline">
             Apri la cassa
           </Link>
@@ -49,16 +49,20 @@ export function LoyaltyBox({ contactId, status, history, isOwner }: Props) {
       </div>
 
       {!status.enrolled ? (
-        <Button
-          variant="outline"
-          className="w-full"
-          disabled={pending}
-          onClick={() => {
-            if (confirm('La persona acconsente alla raccolta punti?')) run(() => enroll(contactId, 'Raccolto di persona'))
-          }}
-        >
-          Iscrivi alla raccolta punti
-        </Button>
+        readOnly ? (
+          <p className="text-sm text-muted-foreground">Non è iscritto alla raccolta punti.</p>
+        ) : (
+          <Button
+            variant="outline"
+            className="w-full"
+            disabled={pending}
+            onClick={() => {
+              if (confirm('La persona acconsente alla raccolta punti?')) run(() => enroll(contactId, 'Raccolto di persona'))
+            }}
+          >
+            Iscrivi alla raccolta punti
+          </Button>
+        )
       ) : (
         <>
           <div className="rounded-lg border bg-card p-3">
@@ -69,41 +73,43 @@ export function LoyaltyBox({ contactId, status, history, isOwner }: Props) {
             <p className="text-sm text-muted-foreground">Livello {LEVEL_LABEL[status.level]}</p>
           </div>
 
-          <form
-            className="flex flex-wrap items-end gap-2"
-            onSubmit={e => {
-              e.preventDefault()
-              run(() => setBirthday(contactId, { day: Number(day), month: Number(month) }))
-            }}
-          >
-            <div className="space-y-1">
-              <Label htmlFor="bday-day" className="text-xs">
-                Giorno del compleanno
-              </Label>
-              <Input id="bday-day" inputMode="numeric" className="w-16" value={day} onChange={e => setDay(e.target.value)} />
-            </div>
-            <div className="space-y-1">
-              <Label htmlFor="bday-month" className="text-xs">
-                Mese
-              </Label>
-              <select
-                id="bday-month"
-                className="h-9 rounded-lg border border-input bg-card px-2 text-sm"
-                value={month}
-                onChange={e => setMonth(e.target.value)}
-              >
-                <option value="">—</option>
-                {MONTHS.map((m, i) => (
-                  <option key={m} value={i + 1}>
-                    {m}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <Button type="submit" variant="outline" size="sm" disabled={pending || !day || !month}>
-              Salva compleanno
-            </Button>
-          </form>
+          {!readOnly && (
+            <form
+              className="flex flex-wrap items-end gap-2"
+              onSubmit={e => {
+                e.preventDefault()
+                run(() => setBirthday(contactId, { day: Number(day), month: Number(month) }))
+              }}
+            >
+              <div className="space-y-1">
+                <Label htmlFor="bday-day" className="text-xs">
+                  Giorno del compleanno
+                </Label>
+                <Input id="bday-day" inputMode="numeric" className="w-16" value={day} onChange={e => setDay(e.target.value)} />
+              </div>
+              <div className="space-y-1">
+                <Label htmlFor="bday-month" className="text-xs">
+                  Mese
+                </Label>
+                <select
+                  id="bday-month"
+                  className="h-9 rounded-lg border border-input bg-card px-2 text-sm"
+                  value={month}
+                  onChange={e => setMonth(e.target.value)}
+                >
+                  <option value="">—</option>
+                  {MONTHS.map((m, i) => (
+                    <option key={m} value={i + 1}>
+                      {m}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <Button type="submit" variant="outline" size="sm" disabled={pending || !day || !month}>
+                Salva compleanno
+              </Button>
+            </form>
+          )}
 
           <ul className="divide-y overflow-hidden rounded-xl border bg-card text-sm">
             {history.length === 0 && <li className="p-2 text-muted-foreground">Ancora nessun movimento.</li>}
@@ -122,6 +128,7 @@ export function LoyaltyBox({ contactId, status, history, isOwner }: Props) {
           </ul>
 
           {isOwner &&
+            !readOnly &&
             (adjusting ? (
               <form
                 className="space-y-2 rounded-lg border bg-card p-3"

@@ -59,7 +59,7 @@ export function Pagination({ page, pageSize, total }: { page: number; pageSize: 
             ← Precedenti
           </Link>
         ) : (
-          <span aria-hidden className="opacity-50">
+          <span aria-hidden>
             ← Precedenti
           </span>
         )}
@@ -71,7 +71,7 @@ export function Pagination({ page, pageSize, total }: { page: number; pageSize: 
             Successivi →
           </Link>
         ) : (
-          <span aria-hidden className="opacity-50">
+          <span aria-hidden>
             Successivi →
           </span>
         )}

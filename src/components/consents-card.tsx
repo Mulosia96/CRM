@@ -15,10 +15,10 @@ const PURPOSES: { key: ConsentPurpose; label: string }[] = [
 
 const STATUS_LABEL = { granted: 'Dato', revoked: 'Revocato', unknown: 'Non indicato' } as const
 
-type Props = { contactId: string; consents: Record<ConsentPurpose, ConsentState>; canErase: boolean }
+type Props = { contactId: string; consents: Record<ConsentPurpose, ConsentState>; canErase: boolean; readOnly?: boolean }
 
 /** "Privacy" box on the person page: consents, data export, permanent erasure. */
-export function ConsentsCard({ contactId, consents, canErase }: Props) {
+export function ConsentsCard({ contactId, consents, canErase, readOnly = false }: Props) {
   const router = useRouter()
   const [source, setSource] = useState('Raccolto di persona')
   const [confirmText, setConfirmText] = useState('')
@@ -52,23 +52,25 @@ export function ConsentsCard({ contactId, consents, canErase }: Props) {
                   {formatDateTime(c.recordedAt)} · {c.source}
                 </p>
               )}
-              <div className="mt-1 flex gap-1">
-                {c.status !== 'granted' && (
-                  <Button size="sm" variant="outline" disabled={pending} onClick={() => change(p.key, 'granted')}>
-                    Registra consenso
-                  </Button>
-                )}
-                {c.status === 'granted' && (
-                  <Button size="sm" variant="ghost" disabled={pending} onClick={() => change(p.key, 'revoked')}>
-                    Registra revoca
-                  </Button>
-                )}
-              </div>
+              {!readOnly && (
+                <div className="mt-1 flex gap-1">
+                  {c.status !== 'granted' && (
+                    <Button size="sm" variant="outline" disabled={pending} onClick={() => change(p.key, 'granted')}>
+                      Registra consenso
+                    </Button>
+                  )}
+                  {c.status === 'granted' && (
+                    <Button size="sm" variant="ghost" disabled={pending} onClick={() => change(p.key, 'revoked')}>
+                      Registra revoca
+                    </Button>
+                  )}
+                </div>
+              )}
             </li>
           )
         })}
       </ul>
-      <Input aria-label="Come è stato raccolto" className="h-8" value={source} onChange={e => setSource(e.target.value)} />
+      {!readOnly && <Input aria-label="Come è stato raccolto" className="h-8" value={source} onChange={e => setSource(e.target.value)} />}
       <div className="flex flex-wrap gap-2 border-t pt-3">
         <Button
           size="sm"
@@ -98,8 +100,8 @@ export function ConsentsCard({ contactId, consents, canErase }: Props) {
       {showErase && (
         <div className="space-y-2 rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-sm">
           <p>
-            Cancella subito e per sempre la persona e tutto quello che la riguarda (note, etichette, consensi). <strong>Non si può annullare.</strong> Si
-            usa quando la persona chiede di essere dimenticata.
+            Cancella subito e per sempre la persona e tutto quello che la riguarda (note, etichette, consensi). <strong>Non si può annullare.</strong> Si usa
+            quando la persona chiede di essere dimenticata.
           </p>
           <Input aria-label="Scrivi ELIMINA per confermare" placeholder="Scrivi ELIMINA" value={confirmText} onChange={e => setConfirmText(e.target.value)} />
           <Button

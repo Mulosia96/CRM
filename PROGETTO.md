@@ -4,8 +4,8 @@
 > Regola: quello che decide Simone va in "Decisioni"; quello che propone Claude e Simone non ha ancora confermato è marcato **[ipotesi]**.
 
 - **Creato:** 2026-10-17
-- **Ultimo aggiornamento:** 2026-11-02 (nuovo design approvato, piano della tappa 3)
-- **Fase attuale:** 3 — Tappe 1 e 2 completate e su GitHub (`main`). Il 2026-11-02 Simone ha approvato un **nuovo design** ([`2026-11-02-aspetto-ruoli-email-automazioni-report-design.md`](docs/superpowers/specs/2026-11-02-aspetto-ruoli-email-automazioni-report-design.md)): aspetto "Studio" con tema scuro e chiaro, ruoli con permessi, email con editor e mailing list, automazioni, report e dashboard. Nuovo ordine delle tappe: 3 aspetto e ruoli, 4 email, 5 automazioni, 6 report. Prossimo passo: approvazione ed esecuzione del piano della tappa 3.
+- **Ultimo aggiornamento:** 2026-11-02 (tappa 3 completata sul ramo `tappa-3-aspetto-ruoli`, in attesa della revisione finale)
+- **Fase attuale:** 3 — Tappe 1 e 2 su GitHub (`main`). **Tappa 3 (nuovo aspetto e ruoli) completata** sul ramo `tappa-3-aspetto-ruoli`: aspetto "Studio" con tema scuro, chiaro o automatico salvato nel profilo, menu raggruppato e restringibile, ricerca "Cerca o scrivi un’azione", pagina iniziale a plancia, ruoli pronti e personalizzati con permessi controllati anche dal database. Prossimo passo: revisione finale del ramo, poi scelta fra unione in `main`, Pull Request o ramo lasciato com’è; dopo, il piano della tappa 4 (email con invio vero).
 - **Codice:** repository privato https://github.com/Mulosia96/crm (ramo `main`). Pull Request della tappa 1: https://github.com/Mulosia96/crm/pull/1
 - **Piani di sviluppo:** [`docs/superpowers/plans/2026-10-17-roadmap.md`](docs/superpowers/plans/2026-10-17-roadmap.md) (un piano per tappa). Piano attivo: [`tappa 3`](docs/superpowers/plans/2026-11-02-tappa-3-aspetto-ruoli.md).
 - **Contesto chiaro:** ~95% (raggiunto)
@@ -343,3 +343,12 @@ Fonti: [Supabase – guida prezzi 2026](https://www.jetadmin.io/blog/supabase-pr
 - Mostrate tre bozze dell'aspetto nel browser (Bancone, Vetrina, Studio): scelto **Studio**, con tema scuro/chiaro a scelta dell'utente.
 - Scritto e approvato il design [`2026-11-02-aspetto-ruoli-email-automazioni-report-design.md`](docs/superpowers/specs/2026-11-02-aspetto-ruoli-email-automazioni-report-design.md), controllato da un revisore indipendente. Simone ha deciso che la tappa delle email deve finire con **invii veri** (servono nome, dominio, Amazon SES e CRM online in prova).
 - Nuovo ordine delle tappe e piano della tappa 3 (aspetto e ruoli) sul ramo `tappa-3-aspetto-ruoli`.
+
+### 2026-11-02 — Sessione 5 (esecuzione tappa 3)
+- Eseguito il piano della tappa 3 in 13 passi, ognuno con le sue prove e il suo commit sul ramo `tappa-3-aspetto-ruoli`.
+- **Ruoli e permessi:** ruoli pronti (Titolare, Responsabile, Collaboratore, Cassa / banco, Marketing, Solo lettura) e ruoli personalizzati in *Impostazioni → Ruoli e permessi* (solo il titolare). I permessi sono controllati nei servizi **e** nel database (RLS); quello che un ruolo non vede sparisce da menu, ricerca, filtri, cronologia e schede.
+- **Aspetto Studio:** colori nuovi in tema scuro e chiaro (contrasti controllati), carattere Onest, tema salvato nel profilo, menu con il gruppo "Marketing" che si restringe a sole icone, barra "Cerca o scrivi un’azione" (trova anche gli ordini; azioni come "Apri la cassa" o "Tema chiaro"), pagina iniziale con numeri del periodo (oggi, 30 giorni, anno) e confronto, grafico delle 8 settimane e "Da fare oggi". Impostazioni raggruppate in riquadri.
+- Durante le prove trovato e corretto un buco: un ruolo "Solo lettura" poteva spostare un singolo contatto nel cestino. Ora serve il permesso di modifica, e chi può solo guardare vede la scheda senza pulsanti che la cambiano.
+- Prove: unit, integrazione, e2e su computer e telefono, controllo di accessibilità (WCAG 2 A e AA, 0 problemi) sulle pagine principali in entrambi i temi, 7 percorsi completi per ruolo.
+- Le decisioni prese durante l’esecuzione sono nel registro della tappa (`docs/superpowers/plans/2026-11-02-tappa-3-registro.md`, dopo la revisione finale).
+

@@ -63,9 +63,11 @@ type Props = {
   initialCustom?: Record<string, CustomValue>
   children?: React.ReactNode
   extendInput?: (input: CompanyInput) => CompanyInput
+  /** For roles that can only look: fields disabled, no save button. */
+  readOnly?: boolean
 }
 
-export function CompanyForm({ companyId, initial, customDefs = [], initialCustom = {}, children, extendInput }: Props) {
+export function CompanyForm({ companyId, initial, customDefs = [], initialCustom = {}, children, extendInput, readOnly = false }: Props) {
   const router = useRouter()
   const [values, setValues] = useState(initial)
   const [custom, setCustom] = useState(() => toFormValues(customDefs, initialCustom))
@@ -122,40 +124,44 @@ export function CompanyForm({ companyId, initial, customDefs = [], initialCustom
         save()
       }}
     >
-      <div className="grid gap-4 sm:grid-cols-2">
-        {text('name', { required: true })}
-        {text('vatNumber')}
-        {text('taxCode')}
-        {text('industry')}
-        {text('email', { type: 'email' })}
-        {text('phone', { type: 'tel' })}
-        {text('website')}
-        {text('street')}
-        {text('city')}
-        <div className="grid grid-cols-2 gap-4">
-          {text('zip', { inputMode: 'numeric' })}
-          {text('province', { maxLength: 2 })}
+      <fieldset disabled={readOnly} className="min-w-0 space-y-4">
+        <div className="grid gap-4 sm:grid-cols-2">
+          {text('name', { required: true })}
+          {text('vatNumber')}
+          {text('taxCode')}
+          {text('industry')}
+          {text('email', { type: 'email' })}
+          {text('phone', { type: 'tel' })}
+          {text('website')}
+          {text('street')}
+          {text('city')}
+          <div className="grid grid-cols-2 gap-4">
+            {text('zip', { inputMode: 'numeric' })}
+            {text('province', { maxLength: 2 })}
+          </div>
         </div>
-      </div>
-      <div className="space-y-2">
-        <Label htmlFor="company-notes">{LABELS.notes}</Label>
-        <Textarea id="company-notes" rows={3} value={values.notes} onChange={e => setValues({ ...values, notes: e.target.value })} />
-      </div>
-      <CustomFieldsInputs defs={customDefs} values={custom} onChange={setCustom} />
-      {children}
-      {error && (
-        <p role="alert" className="text-sm text-destructive">
-          {error}
-        </p>
+        <div className="space-y-2">
+          <Label htmlFor="company-notes">{LABELS.notes}</Label>
+          <Textarea id="company-notes" rows={3} value={values.notes} onChange={e => setValues({ ...values, notes: e.target.value })} />
+        </div>
+        <CustomFieldsInputs defs={customDefs} values={custom} onChange={setCustom} />
+        {children}
+        {error && (
+          <p role="alert" className="text-sm text-destructive">
+            {error}
+          </p>
+        )}
+        {saved && (
+          <p role="status" className="text-sm text-muted-foreground">
+            Salvato.
+          </p>
+        )}
+      </fieldset>
+      {!readOnly && (
+        <Button type="submit" disabled={pending}>
+          {pending ? 'Salvo…' : companyId ? 'Salva' : 'Crea azienda'}
+        </Button>
       )}
-      {saved && (
-        <p role="status" className="text-sm text-muted-foreground">
-          Salvato.
-        </p>
-      )}
-      <Button type="submit" disabled={pending}>
-        {pending ? 'Salvo…' : companyId ? 'Salva' : 'Crea azienda'}
-      </Button>
     </form>
   )
 }

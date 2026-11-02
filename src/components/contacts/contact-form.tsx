@@ -62,9 +62,11 @@ type Props = {
   children?: React.ReactNode
   /** Lets extra fields add their values to the input before saving. */
   extendInput?: (input: ContactInput) => ContactInput
+  /** For roles that can only look: fields disabled, no save button. */
+  readOnly?: boolean
 }
 
-export function ContactForm({ contactId, initial, customDefs = [], initialCustom = {}, children, extendInput }: Props) {
+export function ContactForm({ contactId, initial, customDefs = [], initialCustom = {}, children, extendInput, readOnly = false }: Props) {
   const router = useRouter()
   const [values, setValues] = useState(initial)
   const [custom, setCustom] = useState(() => toFormValues(customDefs, initialCustom))
@@ -110,83 +112,87 @@ export function ContactForm({ contactId, initial, customDefs = [], initialCustom
         save(false)
       }}
     >
-      <div className="grid gap-4 sm:grid-cols-2">
-        <div className="space-y-2">
-          <Label htmlFor="contact-firstName">Nome</Label>
-          <Input {...field('firstName')} autoComplete="off" />
-        </div>
-        <div className="space-y-2">
-          <Label htmlFor="contact-lastName">Cognome</Label>
-          <Input {...field('lastName')} autoComplete="off" />
-        </div>
-        <div className="space-y-2">
-          <Label htmlFor="contact-email">Email</Label>
-          <Input {...field('email')} type="email" autoComplete="off" />
-        </div>
-        <div className="space-y-2">
-          <Label htmlFor="contact-phone">Telefono</Label>
-          <Input {...field('phone')} type="tel" autoComplete="off" />
-        </div>
-        <div className="space-y-2">
-          <Label htmlFor="contact-birthDate">Data di nascita</Label>
-          <Input {...field('birthDate')} placeholder="gg/mm/aaaa" inputMode="numeric" />
-        </div>
-        <div className="space-y-2">
-          <Label htmlFor="contact-street">Indirizzo</Label>
-          <Input {...field('street')} />
-        </div>
-        <div className="space-y-2">
-          <Label htmlFor="contact-city">Città</Label>
-          <Input {...field('city')} />
-        </div>
-        <div className="grid grid-cols-2 gap-4">
+      <fieldset disabled={readOnly} className="min-w-0 space-y-4">
+        <div className="grid gap-4 sm:grid-cols-2">
           <div className="space-y-2">
-            <Label htmlFor="contact-zip">CAP</Label>
-            <Input {...field('zip')} inputMode="numeric" />
+            <Label htmlFor="contact-firstName">Nome</Label>
+            <Input {...field('firstName')} autoComplete="off" />
           </div>
           <div className="space-y-2">
-            <Label htmlFor="contact-province">Provincia</Label>
-            <Input {...field('province')} maxLength={2} />
+            <Label htmlFor="contact-lastName">Cognome</Label>
+            <Input {...field('lastName')} autoComplete="off" />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="contact-email">Email</Label>
+            <Input {...field('email')} type="email" autoComplete="off" />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="contact-phone">Telefono</Label>
+            <Input {...field('phone')} type="tel" autoComplete="off" />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="contact-birthDate">Data di nascita</Label>
+            <Input {...field('birthDate')} placeholder="gg/mm/aaaa" inputMode="numeric" />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="contact-street">Indirizzo</Label>
+            <Input {...field('street')} />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="contact-city">Città</Label>
+            <Input {...field('city')} />
+          </div>
+          <div className="grid grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <Label htmlFor="contact-zip">CAP</Label>
+              <Input {...field('zip')} inputMode="numeric" />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="contact-province">Provincia</Label>
+              <Input {...field('province')} maxLength={2} />
+            </div>
           </div>
         </div>
-      </div>
-      <div className="space-y-2">
-        <Label htmlFor="contact-notes">Note</Label>
-        <Textarea {...field('notes')} rows={3} />
-      </div>
-      <CustomFieldsInputs defs={customDefs} values={custom} onChange={setCustom} />
-      {children}
+        <div className="space-y-2">
+          <Label htmlFor="contact-notes">Note</Label>
+          <Textarea {...field('notes')} rows={3} />
+        </div>
+        <CustomFieldsInputs defs={customDefs} values={custom} onChange={setCustom} />
+        {children}
 
-      {error && (
-        <div role="alert" className="space-y-2 rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-sm">
-          <p className="text-destructive">{error}</p>
-          {duplicates.length > 0 && (
-            <>
-              <ul className="space-y-1">
-                {duplicates.map(d => (
-                  <li key={d.id}>
-                    <Link href={`/contatti/${d.id}`} className="underline">
-                      Apri quello esistente: {personName(d) || 'senza nome'}
-                    </Link>{' '}
-                    <span className="text-muted-foreground">(stesso {d.matchedOn === 'email' ? 'indirizzo email' : 'telefono'})</span>
-                  </li>
-                ))}
-              </ul>
-              <Button type="button" variant="outline" size="sm" onClick={() => save(true)} disabled={pending}>
-                {contactId ? 'Salva comunque' : 'Crea comunque'}
-              </Button>
-            </>
-          )}
-        </div>
+        {error && (
+          <div role="alert" className="space-y-2 rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-sm">
+            <p className="text-destructive">{error}</p>
+            {duplicates.length > 0 && (
+              <>
+                <ul className="space-y-1">
+                  {duplicates.map(d => (
+                    <li key={d.id}>
+                      <Link href={`/contatti/${d.id}`} className="underline">
+                        Apri quello esistente: {personName(d) || 'senza nome'}
+                      </Link>{' '}
+                      <span className="text-muted-foreground">(stesso {d.matchedOn === 'email' ? 'indirizzo email' : 'telefono'})</span>
+                    </li>
+                  ))}
+                </ul>
+                <Button type="button" variant="outline" size="sm" onClick={() => save(true)} disabled={pending}>
+                  {contactId ? 'Salva comunque' : 'Crea comunque'}
+                </Button>
+              </>
+            )}
+          </div>
+        )}
+        {saved && (
+          <p role="status" className="text-sm text-muted-foreground">
+            Salvato.
+          </p>
+        )}
+      </fieldset>
+      {!readOnly && (
+        <Button type="submit" disabled={pending}>
+          {pending ? 'Salvo…' : contactId ? 'Salva' : 'Crea contatto'}
+        </Button>
       )}
-      {saved && (
-        <p role="status" className="text-sm text-muted-foreground">
-          Salvato.
-        </p>
-      )}
-      <Button type="submit" disabled={pending}>
-        {pending ? 'Salvo…' : contactId ? 'Salva' : 'Crea contatto'}
-      </Button>
     </form>
   )
 }
