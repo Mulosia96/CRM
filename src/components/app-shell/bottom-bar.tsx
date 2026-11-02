@@ -8,12 +8,14 @@ import type { NavItem } from '@/features/accounts/modules'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { NAV_ICONS } from './nav-icons'
 import { isActive } from './sidebar'
+import { THEME_LABEL, useThemeChoice } from './theme-switch'
 
 const MAX_VISIBLE = 4
 
 /** Phone navigation: up to 4 items plus "Altro" for the rest. */
 export function BottomBar({ items }: { items: NavItem[] }) {
   const pathname = usePathname()
+  const { choice, choose } = useThemeChoice()
   const visible = items.slice(0, MAX_VISIBLE)
   const rest = items.slice(MAX_VISIBLE)
   return (
@@ -50,6 +52,11 @@ export function BottomBar({ items }: { items: NavItem[] }) {
           ))}
           <DropdownMenuItem render={<Link href="/cestino" />}>Cestino</DropdownMenuItem>
           <DropdownMenuItem render={<Link href="/impostazioni" />}>Impostazioni</DropdownMenuItem>
+          {(['dark', 'light', 'system'] as const).map(t => (
+            <DropdownMenuItem key={t} onClick={() => choose(t)} aria-current={choice === t ? 'true' : undefined}>
+              Tema: {THEME_LABEL[t]}
+            </DropdownMenuItem>
+          ))}
         </DropdownMenuContent>
       </DropdownMenu>
     </nav>

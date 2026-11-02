@@ -190,6 +190,13 @@
       "when": 1792396342075,
       "tag": "0026_owner_only_settings",
       "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "7",
+      "when": 1793634877420,
+      "tag": "0027_user_preferences",
+      "breakpoints": true
     }
   ]
 }

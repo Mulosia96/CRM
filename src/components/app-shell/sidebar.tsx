@@ -7,6 +7,7 @@ import { cn } from '@/lib/utils'
 import type { NavItem } from '@/features/accounts/modules'
 import { AccountSwitcher } from './account-switcher'
 import { NAV_ICONS } from './nav-icons'
+import { ThemeSwitch } from './theme-switch'
 
 type Props = {
   items: NavItem[]
@@ -57,6 +58,7 @@ export function Sidebar({ items, accountName, accounts, currentAccountId }: Prop
             <Settings className="size-4" aria-hidden />
             Impostazioni
           </Link>
+          <ThemeSwitch className="mx-1 mt-1" />
         </div>
       </nav>
     </aside>
