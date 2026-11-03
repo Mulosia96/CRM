@@ -147,3 +147,15 @@ export async function subscriptionStatus(listId: string, contactId: string): Pro
   const [row] = await db()`select status from public.list_subscriptions where list_id = ${listId} and contact_id = ${contactId}`
   return row?.status
 }
+
+/** A fixed segment of people (the static kind: who is in it is decided by hand). */
+export async function addStaticSegment(accountId: string, name: string, contactIds: string[]): Promise<string> {
+  const [s] = await db()`insert into public.segments (account_id, name, object_type, kind) values (${accountId}, ${name}, 'contact', 'static') returning id`
+  for (const id of contactIds) await db()`insert into public.segment_members (segment_id, account_id, entity_id) values (${s.id}, ${accountId}, ${id})`
+  return s.id
+}
+
+export async function addContactWithEmail(accountId: string, firstName: string, email: string): Promise<string> {
+  const [row] = await db()`insert into public.contacts (account_id, first_name, email) values (${accountId}, ${firstName}, ${email}) returning id`
+  return row.id
+}

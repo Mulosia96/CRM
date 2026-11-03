@@ -3,6 +3,8 @@ import { PageHeader } from '@/components/layout/page-header'
 import { withUserDb } from '@/db/client'
 import { contentOf, getCampaign } from '@/features/campaigns/service'
 import { cleanBlocks } from '@/features/email/sanitize'
+import { listMailingLists } from '@/features/mailing-lists/service'
+import { listSegments } from '@/features/segments/service'
 import { can } from '@/features/members/permissions'
 import { getAppContext } from '@/lib/context'
 import { guard } from '@/lib/guard'
@@ -17,8 +19,13 @@ export default async function EditCampaignPage({ params }: PageProps<'/campagne/
   if (!UUID.test(id)) notFound()
   const ctx = await getAppContext()
   guard(ctx, 'campaigns')
-  const campaign = await withUserDb(ctx.userId, tx => getCampaign(tx, ctx.account.id, id))
-  if (!campaign) notFound()
+  const data = await withUserDb(ctx.userId, async tx => {
+    const campaign = await getCampaign(tx, ctx.account.id, id)
+    if (!campaign) return null
+    return { campaign, lists: await listMailingLists(tx, ctx.account.id), segments: await listSegments(tx, ctx.account.id, 'contact') }
+  })
+  if (!data) notFound()
+  const { campaign, lists, segments } = data
   if (campaign.status !== 'draft') redirect(`/campagne/${id}`)
   const content = contentOf(campaign)
   return (
@@ -29,6 +36,9 @@ export default async function EditCampaignPage({ params }: PageProps<'/campagne/
         id={campaign.id}
         name={campaign.name}
         initial={{ ...content, blocks: cleanBlocks(content.blocks) }}
+        audience={campaign.audience}
+        lists={lists.map(l => ({ id: l.id, name: l.name, detail: l.subscribed === 1 ? '1 iscritto' : `${l.subscribed} iscritti` }))}
+        segments={segments.map(s => ({ id: s.id, name: s.name }))}
         canEdit={can(ctx.role, 'campaigns', 'edit')}
       />
     </div>

@@ -1,7 +1,9 @@
 'use client'
 
+import { useRouter } from 'next/navigation'
 import { useState, useTransition } from 'react'
-import { Save, Send } from 'lucide-react'
+import { ArrowRight, Save, Send } from 'lucide-react'
+import { AudiencePicker } from '@/components/campaigns/audience-picker'
 import { EmailEditor } from '@/components/email-editor/email-editor'
 import { previewable } from '@/components/email-editor/block-meta'
 import { Button } from '@/components/ui/button'
@@ -9,11 +11,30 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { saveCampaignDraft, sendTestEmail } from '@/features/campaigns/actions'
 import { saveTemplate } from '@/features/email/actions'
+import type { Audience } from '@/db/schema'
 import type { EmailContent } from '@/features/email/blocks'
 
 /** The draft of a campaign: its email in the block editor, saved by hand, with a test email and "save as template". */
-export function CampaignEditor({ id, name: initialName, initial, canEdit }: { id: string; name: string; initial: EmailContent; canEdit: boolean }) {
+export function CampaignEditor({
+  id,
+  name: initialName,
+  initial,
+  audience: initialAudience,
+  lists,
+  segments,
+  canEdit,
+}: {
+  id: string
+  name: string
+  initial: EmailContent
+  audience: Audience
+  lists: { id: string; name: string; detail?: string }[]
+  segments: { id: string; name: string }[]
+  canEdit: boolean
+}) {
+  const router = useRouter()
   const [content, setContent] = useState(initial)
+  const [audience, setAudience] = useState(initialAudience)
   const [name, setName] = useState(initialName)
   const [templateName, setTemplateName] = useState<string | null>(null)
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null)
@@ -35,7 +56,7 @@ export function CampaignEditor({ id, name: initialName, initial, canEdit }: { id
             <Label htmlFor="campaign-name">Nome della campagna (lo vedi solo tu)</Label>
             <Input id="campaign-name" value={name} onChange={e => setName(e.target.value)} />
           </div>
-          <Button disabled={pending} onClick={() => act(() => saveCampaignDraft(id, { name, content }), 'Bozza salvata')}>
+          <Button disabled={pending} onClick={() => act(() => saveCampaignDraft(id, { name, content, audience }), 'Bozza salvata')}>
             <Save aria-hidden />
             Salva la bozza
           </Button>
@@ -75,6 +96,31 @@ export function CampaignEditor({ id, name: initialName, initial, canEdit }: { id
         </p>
       )}
       <EmailEditor value={content} onChange={setContent} readOnly={!canEdit} />
+      <section aria-labelledby="audience-title" className="space-y-2">
+        <h2 id="audience-title" className="text-lg font-semibold">
+          A chi
+        </h2>
+        <AudiencePicker value={audience} onChange={setAudience} lists={lists} segments={segments} disabled={!canEdit} />
+      </section>
+      {canEdit && (
+        <div className="flex justify-end">
+          <Button
+            size="lg"
+            disabled={pending}
+            onClick={() =>
+              startTransition(async () => {
+                setMessage(null)
+                const r = await saveCampaignDraft(id, { name, content, audience })
+                if (!r.ok) return setMessage({ ok: false, text: r.error })
+                router.push(`/campagne/${id}/riepilogo`)
+              })
+            }
+          >
+            Vai al riepilogo
+            <ArrowRight aria-hidden />
+          </Button>
+        </div>
+      )}
     </div>
   )
 }

@@ -60,8 +60,11 @@ export async function recoverInterrupted(now = new Date()): Promise<number> {
 let lastListSync = 0
 const LIST_SYNC_EVERY_MS = 60 * 60_000
 
-/** Scheduled work run by the worker at every turn: lists linked to a segment once an hour (campaigns: Task 9). */
+/** Scheduled work run by the worker at every turn: due campaigns, and lists linked to a segment once an hour. */
 export async function dueWork(now: Date): Promise<void> {
+  // Imported here: the campaigns import rampLimit from this file.
+  const { processDueCampaigns } = await import('@/features/campaigns/send')
+  await processDueCampaigns(now)
   if (now.getTime() - lastListSync >= LIST_SYNC_EVERY_MS) {
     lastListSync = now.getTime()
     await syncLinkedLists()
