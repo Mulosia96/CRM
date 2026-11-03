@@ -3,7 +3,7 @@
 - Leggi sempre `PROGETTO.md` all'inizio di ogni sessione: è la memoria del progetto.
 - A fine sessione aggiorna `PROGETTO.md` (decisioni, domande aperte, registro sessioni, % contesto chiaro, data ultimo aggiornamento).
 - Lingua di lavoro: italiano.
-- Fase attuale: tappa 3 (aspetto Studio e ruoli) completata e rivista sul ramo `tappa-3-aspetto-ruoli`, in attesa della scelta di Simone (unione, Pull Request o ramo lasciato); poi il piano della tappa 4 (email con invio vero).
+- Fase attuale: tappa 3 (aspetto Studio e ruoli) completata e unita in `main` (in locale, non ancora su GitHub); poi il piano della tappa 4 (email con invio vero).
 
 ## Sviluppo
 
