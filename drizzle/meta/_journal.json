@@ -260,6 +260,13 @@
       "when": 1793735337136,
       "tag": "0036_forms_list",
       "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1793735903305,
+      "tag": "0037_email_images_bucket",
+      "breakpoints": true
     }
   ]
 }

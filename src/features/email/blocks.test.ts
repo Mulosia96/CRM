@@ -31,3 +31,12 @@ describe('sanitizeTextHtml', () => {
       '<p><strong>Ciao</strong> <em>a</em> <a href="https://e.it">sito</a> <a href="tel:+39123">tel</a></p>',
     ))
 })
+
+describe('image addresses', () => {
+  const image = (url: string) => ({ ...base, blocks: [{ id: 'i', type: 'image', url, alt: 'Foto', width: 'full' }] })
+  test('https images and the images uploaded to our storage are accepted; other http addresses are not', () => {
+    expect(emailSchema.safeParse(image('https://cdn.esempio.it/foto.png')).success).toBe(true)
+    expect(emailSchema.safeParse(image(`${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/email-images/a/b.png`)).success).toBe(true)
+    expect(emailSchema.safeParse(image('http://altro-sito.it/foto.png')).success).toBe(false)
+  })
+})

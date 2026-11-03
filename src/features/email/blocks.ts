@@ -9,11 +9,18 @@ const mailLink = z
   .string()
   .trim()
   .refine(v => /^https:\/\/\S+$/.test(v), 'Il collegamento deve iniziare con https://')
+/** An image: https, or one uploaded to our own Supabase Storage (http only in development). */
+export function isImageUrl(v: string): boolean {
+  if (/^https:\/\/\S+$/.test(v)) return true
+  const storage = process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/$/, '')
+  return !!storage && v.startsWith(`${storage}/storage/v1/object/public/email-images/`) && !/\s/.test(v)
+}
+const imageUrl = z.string().trim().refine(isImageUrl, 'L’immagine deve avere un indirizzo https://')
 const align = z.enum(['left', 'center', 'right'])
 const id = z.string().min(1).max(64)
 
 const text = z.object({ id, type: z.literal('text'), html: z.string().max(20_000), align })
-const image = z.object({ id, type: z.literal('image'), url: mailLink, alt: z.string().max(300), href: href.optional(), width: z.enum(['full', 'half']) })
+const image = z.object({ id, type: z.literal('image'), url: imageUrl, alt: z.string().max(300), href: href.optional(), width: z.enum(['full', 'half']) })
 const button = z.object({ id, type: z.literal('button'), label: z.string().min(1).max(80), href, align })
 
 /** Blocks allowed inside the two columns. */

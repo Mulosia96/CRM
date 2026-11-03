@@ -1,12 +1,12 @@
 import Link from 'next/link'
-import { Download, FileText, Gift, Globe, History, LayoutGrid, ListPlus, ShieldCheck, Tag, Users, type LucideIcon } from 'lucide-react'
+import { Download, FileText, Gift, Globe, History, LayoutGrid, ListPlus, Mail, ShieldCheck, Tag, Users, type LucideIcon } from 'lucide-react'
 import { PageHeader } from '@/components/layout/page-header'
 import { can, type Action, type Area } from '@/features/members/permissions'
 import { getAppContext } from '@/lib/context'
 
 export const metadata = { title: 'Impostazioni' }
 
-type Section = { href: string; title: string; text: string; icon: LucideIcon; module?: 'loyalty'; need?: [Area, Action] | 'owner' }
+type Section = { href: string; title: string; text: string; icon: LucideIcon; module?: 'loyalty' | 'campaigns' | 'events'; need?: [Area, Action] | 'owner' }
 
 /** Settings grouped by topic (design 2026-11-02, Studio); each person sees only what their role allows. */
 const GROUPS: { title: string; sections: Section[] }[] = [
@@ -33,6 +33,14 @@ const GROUPS: { title: string; sections: Section[] }[] = [
         text: 'Le etichette colorate per classificare clienti e aziende.',
         icon: Tag,
         need: ['settings', 'view'],
+      },
+      {
+        href: '/impostazioni/email',
+        title: 'Stile delle email',
+        text: 'Logo, colore e piè di pagina di ogni email.',
+        icon: Mail,
+        module: 'campaigns',
+        need: ['campaigns', 'view'],
       },
     ],
   },
