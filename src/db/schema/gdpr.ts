@@ -1,7 +1,7 @@
 import { sql } from 'drizzle-orm'
 import { check, index, pgPolicy, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core'
 import { authenticatedRole, authUsers } from 'drizzle-orm/supabase'
-import { isMemberOf, isOwnerOf, sitePolicies } from './_policies'
+import { isMemberOf, isOwnerOf, mailPolicies, sitePolicies } from './_policies'
 import { accounts } from './accounts'
 import { contacts } from './contacts'
 
@@ -16,7 +16,9 @@ export const consents = pgTable(
   'consents',
   {
     id: uuid('id').primaryKey().defaultRandom(),
-    accountId: uuid('account_id').notNull().references(() => accounts.id, { onDelete: 'cascade' }),
+    accountId: uuid('account_id')
+      .notNull()
+      .references(() => accounts.id, { onDelete: 'cascade' }),
     contactId: uuid('contact_id')
       .notNull()
       .references(() => contacts.id, { onDelete: 'cascade' }),
@@ -35,6 +37,7 @@ export const consents = pgTable(
     pgPolicy('consents_insert', { for: 'insert', to: authenticatedRole, withCheck: isMemberOf(t.accountId) }),
     pgPolicy('consents_update', { for: 'update', to: authenticatedRole, using: isMemberOf(t.accountId), withCheck: isMemberOf(t.accountId) }),
     ...sitePolicies('consents', t.accountId, ['select', 'insert']),
+    ...mailPolicies('consents', t.accountId, ['select', 'insert']),
   ],
 ).enableRLS()
 
@@ -43,7 +46,9 @@ export const erasureLog = pgTable(
   'erasure_log',
   {
     id: uuid('id').primaryKey().defaultRandom(),
-    accountId: uuid('account_id').notNull().references(() => accounts.id, { onDelete: 'cascade' }),
+    accountId: uuid('account_id')
+      .notNull()
+      .references(() => accounts.id, { onDelete: 'cascade' }),
     erasedAt: timestamp('erased_at', { withTimezone: true }).notNull().defaultNow(),
     erasedBy: uuid('erased_by').references(() => authUsers.id, { onDelete: 'set null' }),
     reference: text('reference').notNull(),

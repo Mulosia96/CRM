@@ -232,6 +232,27 @@
       "when": 1793656945765,
       "tag": "0032_timeline_hidden_kinds",
       "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1793731464017,
+      "tag": "0033_mail_role",
+      "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1793731467154,
+      "tag": "0034_email_tables",
+      "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "7",
+      "when": 1793731499045,
+      "tag": "0035_mail_grants",
+      "breakpoints": true
     }
   ]
 }

@@ -1,7 +1,7 @@
 import { sql } from 'drizzle-orm'
 import { check, index, jsonb, pgTable, primaryKey, text, timestamp, uuid } from 'drizzle-orm/pg-core'
 import { authUsers } from 'drizzle-orm/supabase'
-import { memberPolicies } from './_policies'
+import { mailPolicies, memberPolicies } from './_policies'
 import { accounts } from './accounts'
 
 /** Definition is stored as JSON (FilterGroup in features/segments/types.ts). */
@@ -9,7 +9,9 @@ export const segments = pgTable(
   'segments',
   {
     id: uuid('id').primaryKey().defaultRandom(),
-    accountId: uuid('account_id').notNull().references(() => accounts.id, { onDelete: 'cascade' }),
+    accountId: uuid('account_id')
+      .notNull()
+      .references(() => accounts.id, { onDelete: 'cascade' }),
     name: text('name').notNull(),
     objectType: text('object_type').$type<'contact' | 'company'>().notNull(),
     kind: text('kind').$type<'dynamic' | 'static'>().notNull(),
@@ -23,6 +25,7 @@ export const segments = pgTable(
     check('segments_kind_check', sql`${t.kind} in ('dynamic','static')`),
     index('segments_account_idx').on(t.accountId),
     ...memberPolicies('segments', t.accountId),
+    ...mailPolicies('segments', t.accountId, ['select']),
   ],
 ).enableRLS()
 
@@ -32,8 +35,14 @@ export const segmentMembers = pgTable(
     segmentId: uuid('segment_id')
       .notNull()
       .references(() => segments.id, { onDelete: 'cascade' }),
-    accountId: uuid('account_id').notNull().references(() => accounts.id, { onDelete: 'cascade' }),
+    accountId: uuid('account_id')
+      .notNull()
+      .references(() => accounts.id, { onDelete: 'cascade' }),
     entityId: uuid('entity_id').notNull(),
   },
-  t => [primaryKey({ columns: [t.segmentId, t.entityId] }), ...memberPolicies('segment_members', t.accountId)],
+  t => [
+    primaryKey({ columns: [t.segmentId, t.entityId] }),
+    ...memberPolicies('segment_members', t.accountId),
+    ...mailPolicies('segment_members', t.accountId, ['select']),
+  ],
 ).enableRLS()

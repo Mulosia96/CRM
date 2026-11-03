@@ -11,7 +11,9 @@ export const bulkOperations = pgTable(
   'bulk_operations',
   {
     id: uuid('id').primaryKey().defaultRandom(),
-    accountId: uuid('account_id').notNull().references(() => accounts.id, { onDelete: 'cascade' }),
+    accountId: uuid('account_id')
+      .notNull()
+      .references(() => accounts.id, { onDelete: 'cascade' }),
     kind: text('kind').$type<BulkKind>().notNull(),
     summary: text('summary').notNull(),
     createdBy: uuid('created_by').references(() => authUsers.id, { onDelete: 'set null' }),
@@ -39,7 +41,9 @@ export const bulkOperationItems = pgTable(
     operationId: uuid('operation_id')
       .notNull()
       .references(() => bulkOperations.id, { onDelete: 'cascade' }),
-    accountId: uuid('account_id').notNull().references(() => accounts.id, { onDelete: 'cascade' }),
+    accountId: uuid('account_id')
+      .notNull()
+      .references(() => accounts.id, { onDelete: 'cascade' }),
     entityType: text('entity_type').notNull(),
     entityId: uuid('entity_id').notNull(),
     before: jsonb('before').$type<Record<string, unknown>>(),

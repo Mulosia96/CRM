@@ -2,7 +2,7 @@ import { sql } from 'drizzle-orm'
 import { check, index, jsonb, pgPolicy, pgTable, primaryKey, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core'
 import { authenticatedRole, authUsers } from 'drizzle-orm/supabase'
 import type { PermissionSet, PresetKey } from '@/features/members/permissions'
-import { isMemberOf, isOwnerOf, permittedTo } from './_policies'
+import { isMemberOf, isOwnerOf, mailPolicies, permittedTo } from './_policies'
 
 export type Modules = { loyalty: boolean; orders: boolean; sales: boolean; campaigns: boolean; events: boolean }
 
@@ -13,12 +13,16 @@ export const accounts = pgTable(
     name: text('name').notNull(),
     businessType: text('business_type'),
     sellsTo: text('sells_to').$type<'people' | 'companies' | 'both'>(),
-    modules: jsonb('modules').$type<Modules>().notNull().default(sql`'{}'::jsonb`),
+    modules: jsonb('modules')
+      .$type<Modules>()
+      .notNull()
+      .default(sql`'{}'::jsonb`),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
   t => [
     check('accounts_sells_to_check', sql`${t.sellsTo} in ('people','companies','both')`),
     pgPolicy('accounts_select', { for: 'select', to: authenticatedRole, using: isMemberOf(t.id) }),
+    ...mailPolicies('accounts', t.id, ['select']),
     pgPolicy('accounts_update', {
       for: 'update',
       to: authenticatedRole,
@@ -36,15 +40,22 @@ export const roles = pgTable(
   'roles',
   {
     id: uuid('id').primaryKey().defaultRandom(),
-    accountId: uuid('account_id').notNull().references(() => accounts.id, { onDelete: 'cascade' }),
+    accountId: uuid('account_id')
+      .notNull()
+      .references(() => accounts.id, { onDelete: 'cascade' }),
     name: text('name').notNull(),
     preset: text('preset').$type<PresetKey>(),
-    permissions: jsonb('permissions').$type<PermissionSet>().notNull().default(sql`'{}'::jsonb`),
+    permissions: jsonb('permissions')
+      .$type<PermissionSet>()
+      .notNull()
+      .default(sql`'{}'::jsonb`),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
   t => [
     uniqueIndex('roles_name_idx').on(t.accountId, sql`lower(${t.name})`),
-    uniqueIndex('roles_preset_idx').on(t.accountId, t.preset).where(sql`${t.preset} is not null`),
+    uniqueIndex('roles_preset_idx')
+      .on(t.accountId, t.preset)
+      .where(sql`${t.preset} is not null`),
     check('roles_preset_check', sql`${t.preset} in ('titolare','responsabile','collaboratore','cassa','marketing','sola_lettura')`),
     pgPolicy('roles_select', { for: 'select', to: authenticatedRole, using: isMemberOf(t.accountId) }),
     pgPolicy('roles_insert', { for: 'insert', to: authenticatedRole, withCheck: isOwnerOf(t.accountId) }),
@@ -56,8 +67,12 @@ export const roles = pgTable(
 export const memberships = pgTable(
   'memberships',
   {
-    accountId: uuid('account_id').notNull().references(() => accounts.id, { onDelete: 'cascade' }),
-    userId: uuid('user_id').notNull().references(() => authUsers.id, { onDelete: 'cascade' }),
+    accountId: uuid('account_id')
+      .notNull()
+      .references(() => accounts.id, { onDelete: 'cascade' }),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => authUsers.id, { onDelete: 'cascade' }),
     roleId: uuid('role_id')
       .notNull()
       .references(() => roles.id, { onDelete: 'restrict' }),

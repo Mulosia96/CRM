@@ -38,6 +38,7 @@ export function hiddenKinds(role: RoleGrant): TimelineKind[] {
   const hidden: TimelineKind[] = []
   if (!can(role, 'orders', 'view')) hidden.push('order')
   if (!can(role, 'loyalty_desk', 'view')) hidden.push('points', 'loyalty_joined')
+  if (!can(role, 'campaigns', 'view')) hidden.push('email_sent', 'email_single')
   return hidden
 }
 
