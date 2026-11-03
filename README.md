@@ -30,6 +30,10 @@ CRM in abbonamento per attività commerciali, botteghe e piccole aziende.
 - I siti delle attività mandano persone, ordini e punti tramite le **API v1**: guida per chi collega un sito in [`docs/api-siti.md`](docs/api-siti.md). La chiave si crea in *Impostazioni → Siti collegati* e va solo nel server del sito.
 - Per i siti senza server: *Impostazioni → Moduli per il sito* dà un modulo di contatto da incollare in qualsiasi pagina.
 
+## Email
+
+- In locale le email finiscono nella casella finta Mailpit (http://127.0.0.1:54324). Per l'invio vero con Amazon SES: [`docs/email-invio.md`](docs/email-invio.md).
+
 ## Backup
 
 - `npm run backup`: copia del database (in `./backups`, oppure nell'archivio S3 in UE con le variabili `BACKUP_S3_*`). Su GitHub gira da solo ogni lunedì.
