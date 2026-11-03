@@ -45,9 +45,11 @@ test('write an email from a template: edit, add and move a block, preview on pho
   await expect(page.getByRole('status').filter({ hasText: 'Bozza salvata' })).toBeVisible()
 
   if (info.project.name === 'desktop') {
+    // A subject of this run only: Mailpit keeps the emails of the previous runs.
+    await page.getByLabel('Oggetto').fill(`Offerte ${unique}`)
     await page.getByRole('button', { name: 'Mandami una prova' }).click()
     await expect(page.getByRole('status').filter({ hasText: 'Prova in partenza' })).toBeVisible()
-    const email = await emailWithSubject('[Prova] Solo per te')
+    const email = await emailWithSubject(`[Prova] Offerte ${unique}`)
     expect(email.HTML).toContain(unique)
   }
 
