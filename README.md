@@ -33,6 +33,8 @@ CRM in abbonamento per attività commerciali, botteghe e piccole aziende.
 ## Email
 
 - In locale le email finiscono nella casella finta Mailpit (http://127.0.0.1:54324). Per l'invio vero con Amazon SES: [`docs/email-invio.md`](docs/email-invio.md).
+- Gli invii li fa il **processo in background**: `npm run worker`, oppure dentro il server web con `WORKER_IN_WEB=1` in `.env.local` (fase A e test e2e).
+- La porta SMTP di Mailpit (54325) è in `supabase/config.toml`: dopo averla cambiata serve `npx supabase stop` e `npx supabase start`.
 
 ## Backup
 

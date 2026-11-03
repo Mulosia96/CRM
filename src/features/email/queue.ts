@@ -1,0 +1,258 @@
+import 'server-only'
+import { and, eq, inArray, sql } from 'drizzle-orm'
+import { adminDb } from '@/db/admin'
+import { withMailDb, type Tx } from '@/db/client'
+import { accounts, campaigns, contacts, emailMessages, emailSettings, emailSuppressions, timelineEvents, type MessageKind } from '@/db/schema'
+import { cardStatus } from '@/features/loyalty/service'
+import { LEVEL_LABEL } from '@/features/loyalty/rules'
+import type { EmailContent } from './blocks'
+import { brandFrom } from './brand'
+import { applyMerge, type MergeData } from './merge'
+import { renderEmail } from './render'
+import { mailBaseUrl, signToken } from './tokens'
+import type { MailTransport, OutgoingEmail } from './transport'
+
+type Claimed = {
+  id: string
+  account_id: string
+  kind: MessageKind
+  campaign_id: string | null
+  contact_id: string | null
+  to_email: string
+  subject: string
+  body: Record<string, unknown> | null
+  queued_at: string | Date
+}
+
+export type QueueRun = { sent: number; skipped: number; failed: number; deferred: number }
+
+const STUCK_AFTER_MS = 10 * 60_000
+const DAY_MS = 86_400_000
+/** Dates go to raw SQL as ISO text (the driver does not take Date objects there). */
+const iso = (d: Date) => d.toISOString()
+const romeDate = (d: Date) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Rome' }).format(d)
+const romeDayNumber = (d: Date) => Date.parse(romeDate(d) + 'T00:00:00Z') / DAY_MS
+
+/** Daily limit of a new account (tappa 4 Global Constraints): 200 in days 1–7 from the first send, 1,000 in days 8–30, then none. */
+export function rampLimit(firstSendAt: Date | null, now: Date): number | null {
+  const day = firstSendAt ? romeDayNumber(now) - romeDayNumber(firstSendAt) + 1 : 1
+  if (day <= 7) return 200
+  if (day <= 30) return 1000
+  return null
+}
+
+/** Promotional emails: they need consent at queue time, count in the ramp-up, stop when the account is suspended. */
+const isPromotional = (kind: MessageKind) => kind === 'campaign'
+/** Emails whose links are tracked (clicks and opens). */
+const isTracked = (kind: MessageKind) => kind === 'campaign' || kind === 'single' || kind === 'test'
+
+/** Rows stuck in "sending" (the worker stopped between taking and finishing them): never sent again, counted apart. */
+export async function recoverInterrupted(now = new Date()): Promise<number> {
+  const rows = await adminDb
+    .update(emailMessages)
+    .set({ status: 'interrupted', error: 'Invio interrotto da un riavvio: non ripetuto per non mandare l’email due volte' })
+    .where(and(eq(emailMessages.status, 'sending'), sql`${emailMessages.claimedAt} < ${iso(new Date(now.getTime() - STUCK_AFTER_MS))}::timestamptz`))
+    .returning({ id: emailMessages.id })
+  return rows.length
+}
+
+/** Scheduled work run by the worker at every turn (linked lists, due campaigns): filled by the features that need it. */
+export async function dueWork(now: Date): Promise<void> {
+  void now
+}
+
+/** Takes up to `batch` queued emails of every account (skipping the ones another worker holds) and sends them. */
+export async function runQueueOnce(opts: { transport: MailTransport; now?: Date; batch?: number }): Promise<QueueRun> {
+  const now = opts.now ?? new Date()
+  const claimed = (await adminDb.execute<Claimed>(sql`
+    update email_messages set status = 'sending', claimed_at = ${iso(now)}::timestamptz
+    where id in (
+      select id from email_messages
+      where status = 'queued' and queued_at <= ${iso(now)}::timestamptz
+      order by queued_at
+      limit ${opts.batch ?? 50}
+      for update skip locked
+    )
+    returning id, account_id, kind, campaign_id, contact_id, to_email, subject, body, queued_at`)) as unknown as Claimed[]
+
+  const run: QueueRun = { sent: 0, skipped: 0, failed: 0, deferred: 0 }
+  // RETURNING has no order: the oldest emails go first.
+  claimed.sort((a, b) => new Date(a.queued_at).getTime() - new Date(b.queued_at).getTime())
+  for (const row of claimed) {
+    const outcome = await processOne(row, opts.transport, now)
+    run[outcome]++
+  }
+  return run
+}
+
+type Prepared = { outcome: 'skipped' | 'deferred' } | { outcome: 'send'; email: OutgoingEmail; links: string[]; campaignName: string | null; preview: string }
+
+async function processOne(row: Claimed, transport: MailTransport, now: Date): Promise<keyof QueueRun> {
+  let prepared: Prepared
+  try {
+    prepared = await withMailDb(row.account_id, tx => prepare(tx, row, now))
+  } catch (e) {
+    await finish(row, { status: 'failed', error: message(e) })
+    return 'failed'
+  }
+  if (prepared.outcome !== 'send') return prepared.outcome
+
+  try {
+    const { providerId } = await transport.send(prepared.email)
+    await withMailDb(row.account_id, async tx => {
+      await tx.update(emailMessages).set({ status: 'sent', providerId, sentAt: now, links: prepared.links }).where(eq(emailMessages.id, row.id))
+      if (isPromotional(row.kind)) {
+        await tx
+          .insert(emailSettings)
+          .values({ accountId: row.account_id, firstSendAt: now })
+          .onConflictDoUpdate({ target: emailSettings.accountId, set: { firstSendAt: sql`coalesce(${emailSettings.firstSendAt}, ${iso(now)}::timestamptz)` } })
+      }
+      if (row.contact_id && (row.kind === 'campaign' || row.kind === 'single')) {
+        await tx.insert(timelineEvents).values({
+          accountId: row.account_id,
+          entityType: 'contact',
+          entityId: row.contact_id,
+          kind: row.kind === 'campaign' ? 'email_sent' : 'email_single',
+          occurredAt: now,
+          data:
+            row.kind === 'campaign'
+              ? { messageId: row.id, campaignId: row.campaign_id, campaignName: prepared.campaignName }
+              : { messageId: row.id, subject: prepared.email.subject, preview: prepared.preview },
+        })
+      }
+    })
+    return 'sent'
+  } catch (e) {
+    await finish(row, { status: 'failed', error: message(e) })
+    return 'failed'
+  }
+}
+
+const message = (e: unknown) => (e instanceof Error ? e.message : String(e)).slice(0, 500)
+
+async function finish(row: Claimed, set: Partial<typeof emailMessages.$inferInsert>) {
+  await withMailDb(row.account_id, tx => tx.update(emailMessages).set(set).where(eq(emailMessages.id, row.id)))
+}
+
+/** Checks blocks, suspension and ramp-up, then composes the email of one row. */
+async function prepare(tx: Tx, row: Claimed, now: Date): Promise<Prepared> {
+  const skip = async (reason: string): Promise<Prepared> => {
+    await tx.update(emailMessages).set({ status: 'skipped', skipReason: reason }).where(eq(emailMessages.id, row.id))
+    return { outcome: 'skipped' }
+  }
+  const email = row.to_email.trim().toLowerCase()
+  const [blocked] = await tx.select({ email: emailSuppressions.email }).from(emailSuppressions).where(eq(emailSuppressions.email, email))
+  if (blocked) return skip('Indirizzo bloccato: un’email precedente è rimbalzata')
+
+  const [settings] = await tx.select().from(emailSettings).where(eq(emailSettings.accountId, row.account_id))
+  if (isPromotional(row.kind)) {
+    if (settings?.suspendedAt) return skip('Invii sospesi per troppe segnalazioni di spam')
+    const limit = rampLimit(settings?.firstSendAt ?? null, now)
+    if (limit !== null) {
+      const [{ today, tomorrow }] = (await tx.execute<{ today: Date; tomorrow: Date }>(sql`
+        select (date_trunc('day', ${iso(now)}::timestamptz at time zone 'Europe/Rome')) at time zone 'Europe/Rome' as today,
+               (date_trunc('day', ${iso(now)}::timestamptz at time zone 'Europe/Rome') + interval '1 day') at time zone 'Europe/Rome' as tomorrow`)) as unknown as {
+        today: Date
+        tomorrow: Date
+      }[]
+      const [{ n }] = await tx
+        .select({ n: sql<number>`count(*)::int` })
+        .from(emailMessages)
+        .where(
+          and(
+            eq(emailMessages.accountId, row.account_id),
+            eq(emailMessages.kind, 'campaign'),
+            inArray(emailMessages.status, ['sent', 'delivered', 'bounced', 'complained']),
+            sql`${emailMessages.sentAt} >= ${iso(new Date(today))}::timestamptz`,
+          ),
+        )
+      if (n >= limit) {
+        // Back in the queue for tomorrow (Rome): the worker does not pick it again every few seconds.
+        await tx
+          .update(emailMessages)
+          .set({ status: 'queued', claimedAt: null, queuedAt: new Date(tomorrow) })
+          .where(eq(emailMessages.id, row.id))
+        return { outcome: 'deferred' }
+      }
+    }
+  }
+
+  const [account] = await tx.select({ name: accounts.name }).from(accounts).where(eq(accounts.id, row.account_id))
+  let content: EmailContent
+  let campaignName: string | null = null
+  if (row.kind === 'campaign') {
+    const [c] = await tx.select().from(campaigns).where(eq(campaigns.id, row.campaign_id!))
+    if (!c) return skip('Campagna non trovata')
+    content = { subject: c.subject, preheader: c.preheader ?? undefined, blocks: c.blocks as EmailContent['blocks'] }
+    campaignName = c.name
+  } else {
+    content = row.body as EmailContent
+  }
+
+  const merge = await mergeDataFor(tx, row, content, account.name, settings?.website ?? undefined, now)
+  const base = mailBaseUrl()
+  const unsubscribeToken = signToken({ m: row.id, p: 'u' })
+  const promotional = isPromotional(row.kind) || row.kind === 'test'
+  const rendered = renderEmail(content, {
+    brand: brandFrom(settings ?? null, account.name),
+    merge,
+    promotional,
+    unsubscribeUrl: promotional ? `${base}/disiscrizione/${unsubscribeToken}` : undefined,
+    trackLink: isTracked(row.kind) ? (_url, l) => `${base}/e/c/${signToken({ m: row.id, l, p: 'c' })}` : undefined,
+    openPixelUrl: isTracked(row.kind) ? `${base}/e/o/${signToken({ m: row.id, p: 'o' })}` : undefined,
+  })
+  const fromDomain = process.env.EMAIL_FROM_DOMAIN || 'invii.localhost'
+  const senderName = brandFrom(settings ?? null, account.name).senderName.replace(/["\r\n]/g, '')
+  const headers: Record<string, string> = { 'X-CRM-Message': row.id }
+  if (promotional) {
+    headers['List-Unsubscribe'] = `<${base}/api/email/unsubscribe/${unsubscribeToken}>, <mailto:disiscrizione@${fromDomain}?subject=${unsubscribeToken}>`
+    headers['List-Unsubscribe-Post'] = 'List-Unsubscribe=One-Click'
+  }
+  return {
+    outcome: 'send',
+    links: rendered.links,
+    campaignName,
+    preview: rendered.text.slice(0, 140),
+    email: {
+      from: `"${senderName}" <${senderAddress(account.name)}@${fromDomain}>`,
+      replyTo: settings?.replyTo || undefined,
+      to: row.to_email,
+      subject: applyMerge(row.kind === 'campaign' ? content.subject : row.subject, merge),
+      html: rendered.html,
+      text: rendered.text,
+      headers,
+    },
+  }
+}
+
+/** Local part of the sender address from the business name: "Pizzeria Da Lucia" → "pizzeria-da-lucia". */
+export function senderAddress(name: string): string {
+  const slug = name
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 40)
+  return slug || 'attivita'
+}
+
+const LOYALTY_FIELD = /\{\{(punti|livello|premio)(\|[^}]*)?\}\}/
+
+/** Values of the automatic fields; loyalty data is read only when the email uses it. */
+async function mergeDataFor(tx: Tx, row: Claimed, content: EmailContent, accountName: string, site: string | undefined, now: Date): Promise<MergeData> {
+  const data: MergeData = { attivita: accountName, sito: site }
+  if (!row.contact_id) return data
+  const [person] = await tx.select({ firstName: contacts.firstName }).from(contacts).where(eq(contacts.id, row.contact_id))
+  data.nome = person?.firstName ?? undefined
+  if (LOYALTY_FIELD.test(JSON.stringify(content))) {
+    const card = await cardStatus(tx, row.account_id, row.contact_id, now)
+    if (card.enrolled) {
+      data.punti = card.points
+      data.livello = LEVEL_LABEL[card.level]
+      const best = card.rewards.filter(r => r.affordable).sort((a, b) => b.cost - a.cost)[0]
+      data.premio = best?.name
+    }
+  }
+  return data
+}
