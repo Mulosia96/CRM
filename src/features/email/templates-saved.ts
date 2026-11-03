@@ -7,6 +7,7 @@ import { requirePermission } from '@/features/members/permissions'
 import { fail, ok, type ActionResult } from '@/lib/action-result'
 import type { ServiceCtx } from '@/lib/service-ctx'
 import { emailSchema, type EmailContent } from './blocks'
+import { cleanBlocks } from './sanitize'
 
 export type SavedTemplate = { id: string; name: string; category: TemplateCategory; content: EmailContent }
 
@@ -35,7 +36,7 @@ export async function saveTemplateFor(ctx: ServiceCtx, value: z.input<typeof inp
         name: parsed.data.name,
         category: parsed.data.category,
         subject: parsed.data.content.subject,
-        blocks: parsed.data.content.blocks,
+        blocks: cleanBlocks(parsed.data.content.blocks),
         createdBy: ctx.userId,
       })
       .returning({ id: emailTemplates.id }),

@@ -40,3 +40,8 @@ describe('image addresses', () => {
     expect(emailSchema.safeParse(image('http://altro-sito.it/foto.png')).success).toBe(false)
   })
 })
+
+describe('what the browser writes in the text editor', () => {
+  test('bold, italic and new lines from the toolbar become the tags emails use', () =>
+    expect(sanitizeTextHtml('<b>Saldi</b> e <i>offerte</i><div>Seconda riga</div>')).toBe('<strong>Saldi</strong> e <em>offerte</em><p>Seconda riga</p>'))
+})

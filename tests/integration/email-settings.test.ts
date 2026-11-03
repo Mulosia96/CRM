@@ -71,3 +71,11 @@ test('the business saves its own templates, the cash desk does not', async () =>
   expect(await saveTemplateFor(as.cassa!, { name: 'X', category: 'altro', content })).toMatchObject({ ok: false, code: 'forbidden' })
   expect((await withUserDb(owner.userId, tx => listTemplates(tx, accountId))).map(t => t.name)).toEqual(['Promo di novembre'])
 })
+
+test('a saved template keeps only the safe part of the text (no scripts reach the editor of a colleague)', async () => {
+  const content = { subject: 'Promo', blocks: [{ id: 't', type: 'text' as const, html: '<p>Ciao<img src=x onerror=alert(1)><script>x</script></p>', align: 'left' as const }] }
+  const r = await saveTemplateFor(owner, { name: 'Con script', category: 'altro', content })
+  if (!r.ok) throw new Error(r.error)
+  const [t] = await withUserDb(owner.userId, tx => listTemplates(tx, accountId))
+  expect((t.content.blocks[0] as { html: string }).html).toBe('<p>Ciao</p>')
+})

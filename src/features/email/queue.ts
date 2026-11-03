@@ -249,6 +249,8 @@ const LOYALTY_FIELD = /\{\{(punti|livello|premio)(\|[^}]*)?\}\}/
 /** Values of the automatic fields; loyalty data is read only when the email uses it. */
 async function mergeDataFor(tx: Tx, row: Claimed, content: EmailContent, accountName: string, site: string | undefined, now: Date): Promise<MergeData> {
   const data: MergeData = { attivita: accountName, sito: site }
+  // A test email shows the fields filled with the example person, like the preview.
+  if (row.kind === 'test') return { ...data, nome: 'Mario', punti: 120, livello: 'Fedele', premio: 'Caffè omaggio' }
   if (!row.contact_id) return data
   const [person] = await tx.select({ firstName: contacts.firstName }).from(contacts).where(eq(contacts.id, row.contact_id))
   data.nome = person?.firstName ?? undefined
