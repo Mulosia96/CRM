@@ -24,8 +24,9 @@ export async function runImport(
   mapping: Mapping,
   strategy: Strategy,
   extraTagId?: string,
+  listId?: string,
 ): Promise<ActionResult<{ operationId: string; created: number; updated: number; skipped: number }>> {
-  const r = await runImportFor(await currentServiceCtx(), uploadId, mapping, strategy, extraTagId || undefined)
+  const r = await runImportFor(await currentServiceCtx(), uploadId, mapping, strategy, extraTagId || undefined, listId || undefined)
   revalidatePath('/', 'layout')
   return r
 }

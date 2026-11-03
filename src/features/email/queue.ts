@@ -11,6 +11,7 @@ import { applyMerge, type MergeData } from './merge'
 import { renderEmail } from './render'
 import { mailBaseUrl, signToken } from './tokens'
 import type { MailTransport, OutgoingEmail } from './transport'
+import { syncLinkedLists } from '@/features/mailing-lists/service'
 
 type Claimed = {
   id: string
@@ -56,9 +57,15 @@ export async function recoverInterrupted(now = new Date()): Promise<number> {
   return rows.length
 }
 
-/** Scheduled work run by the worker at every turn (linked lists, due campaigns): filled by the features that need it. */
+let lastListSync = 0
+const LIST_SYNC_EVERY_MS = 60 * 60_000
+
+/** Scheduled work run by the worker at every turn: lists linked to a segment once an hour (campaigns: Task 9). */
 export async function dueWork(now: Date): Promise<void> {
-  void now
+  if (now.getTime() - lastListSync >= LIST_SYNC_EVERY_MS) {
+    lastListSync = now.getTime()
+    await syncLinkedLists()
+  }
 }
 
 /** Takes up to `batch` queued emails of every account (skipping the ones another worker holds) and sends them. */

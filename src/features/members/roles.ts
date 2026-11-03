@@ -7,6 +7,7 @@ import { recordAudit } from '@/features/audit/record'
 import { fail, ok, type ActionResult } from '@/lib/action-result'
 import type { ServiceCtx } from '@/lib/service-ctx'
 import { cleanPermissions, requireOwner, type PermissionSet, type PresetKey } from './permissions'
+import { isUniqueViolation } from '@/lib/sql-helpers'
 
 export type RoleRow = { id: string; name: string; preset: PresetKey | null; permissions: PermissionSet; members: number }
 
@@ -27,11 +28,6 @@ export async function listRoles(tx: Tx, accountId: string): Promise<RoleRow[]> {
 }
 
 const roleInput = z.object({ name: z.string().trim().min(1, 'Dai un nome al ruolo').max(60), permissions: z.unknown() })
-
-function isUniqueViolation(e: unknown): boolean {
-  const err = e as { code?: string; cause?: { code?: string } }
-  return err?.code === '23505' || err?.cause?.code === '23505'
-}
 
 async function roleOf(tx: Tx, accountId: string, id: string) {
   const [r] = await tx

@@ -1,4 +1,6 @@
 import { guard } from '@/lib/guard'
+import { can } from '@/features/members/permissions'
+import { listMailingLists } from '@/features/mailing-lists/service'
 import { withUserDb } from '@/db/client'
 import { listCustomFields } from '@/features/custom-fields/service'
 import { listTags } from '@/features/tags/service'
@@ -16,11 +18,17 @@ export default async function ImportPage({ searchParams }: PageProps<'/importa'>
     contactDefs: await listCustomFields(tx, ctx.account.id, 'contact'),
     companyDefs: await listCustomFields(tx, ctx.account.id, 'company'),
     tags: await listTags(tx, ctx.account.id),
+    mailingLists: ctx.account.modules.campaigns && can(ctx.role, 'lists', 'edit') ? await listMailingLists(tx, ctx.account.id) : [],
   }))
   return (
     <div className="mx-auto max-w-4xl space-y-4 p-4 md:p-6">
       <PageHeader title="Importa" description="Porta nel CRM i clienti che hai in Excel o in un altro programma. Potrai annullare l’import per 30 giorni." />
-      <ImportWizard initialKind={tipo === 'aziende' ? 'company' : 'contact'} defs={{ contact: data.contactDefs, company: data.companyDefs }} tags={data.tags} />
+      <ImportWizard
+        initialKind={tipo === 'aziende' ? 'company' : 'contact'}
+        defs={{ contact: data.contactDefs, company: data.companyDefs }}
+        tags={data.tags}
+        mailingLists={data.mailingLists.map(l => ({ id: l.id, name: l.name }))}
+      />
     </div>
   )
 }

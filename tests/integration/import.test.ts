@@ -5,11 +5,12 @@ import { beforeEach, describe, expect, test } from 'vitest'
 import { eq } from 'drizzle-orm'
 import { adminDb } from '@/db/admin'
 import { withUserDb } from '@/db/client'
-import { auditLog, contacts } from '@/db/schema'
+import { auditLog, contacts, listSubscriptions } from '@/db/schema'
 import { undoBulkOperationFor } from '@/features/bulk-ops/service'
 import { companiesOfContact, listCompanies } from '@/features/companies/service'
 import { createContactFor, getContact, listContacts } from '@/features/contacts/service'
 import { createUploadFor, previewImportFor, runImportFor } from '@/features/import/service'
+import { createListFor } from '@/features/mailing-lists/service'
 import { tagsOf } from '@/features/tags/service'
 import type { ServiceCtx } from '@/lib/service-ctx'
 import { createTestAccount, createTestUser, resetDb } from './helpers'
@@ -134,4 +135,21 @@ describe('run', () => {
     expect(r).toMatchObject({ ok: true, data: { created: 1000 } })
     expect(elapsed).toBeLessThan(10_000)
   }, 60_000)
+})
+
+describe('mailing list chosen for the import', () => {
+  test('people with the consent from the file enter the list; the others are skipped', async () => {
+    const r0 = await createListFor(ctx, { name: 'Newsletter' })
+    if (!r0.ok) throw new Error(r0.error)
+    const up = await upload('Nome;Email;Consenso email\nAnna;anna@example.it;sì\nBruno;bruno@example.it;no\n')
+    const r = await runImportFor(ctx, up.uploadId, up.mapping, 'skip', undefined, r0.data.id)
+    if (!r.ok) throw new Error(r.error)
+    const people = await all()
+    const anna = people.find(p => p.firstName === 'Anna')!
+    const bruno = people.find(p => p.firstName === 'Bruno')!
+    const subs = await adminDb.select().from(listSubscriptions).where(eq(listSubscriptions.listId, r0.data.id))
+    expect(subs.map(s => s.contactId)).toEqual([anna.id])
+    expect(subs[0]).toMatchObject({ status: 'subscribed', source: 'import' })
+    expect(bruno).toBeDefined()
+  })
 })
