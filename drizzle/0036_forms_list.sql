@@ -1,0 +1,1 @@
+ALTER TABLE "forms" ADD COLUMN "list_id" uuid;

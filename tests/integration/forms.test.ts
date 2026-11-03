@@ -1,10 +1,12 @@
 import { grantFor } from '@/features/members/permissions'
 import { beforeEach, describe, expect, test } from 'vitest'
-import { eq } from 'drizzle-orm'
+import { and, eq } from 'drizzle-orm'
 import { adminDb } from '@/db/admin'
-import { consents, contacts, entityTags, timelineEvents } from '@/db/schema'
+import { consents, contacts, emailMessages, entityTags, listSubscriptions, timelineEvents } from '@/db/schema'
 import { createFormFor, listForms, submitForm, updateFormFor, type FormInput } from '@/features/sites/forms'
 import { createTagFor } from '@/features/tags/service'
+import { confirmSubscription } from '@/features/email/unsubscribe'
+import { createListFor } from '@/features/mailing-lists/service'
 import { withUserDb } from '@/db/client'
 import type { ServiceCtx } from '@/lib/service-ctx'
 import { createTestAccount, createTestUser, resetDb } from './helpers'
@@ -100,5 +102,68 @@ describe('embedded form', () => {
 
   test('members list the forms of their account only', async () => {
     expect((await withUserDb(a.userId, tx => listForms(tx, a.accountId))).map(f => f.name)).toEqual(['Contatti'])
+  })
+})
+
+describe('form that subscribes to a mailing list (double opt-in)', () => {
+  let listId: string
+  let listFormId: string
+
+  beforeEach(async () => {
+    const l = await createListFor(a, { name: 'Newsletter' })
+    if (!l.ok) throw new Error(l.error)
+    listId = l.data.id
+    const f = await createFormFor(a, { ...base, name: 'Iscriviti', listId })
+    if (!f.ok) throw new Error(f.error)
+    listFormId = f.data.id
+  })
+
+  const subscription = async (contactId: string) =>
+    (await adminDb.select().from(listSubscriptions).where(and(eq(listSubscriptions.listId, listId), eq(listSubscriptions.contactId, contactId))))[0]
+  const person = async () => (await rowsOf(a.accountId)).find(c => c.email === 'anna@example.com')!
+  const confirmEmails = () => adminDb.select().from(emailMessages).where(eq(emailMessages.kind, 'confirm')).orderBy(emailMessages.queuedAt)
+  /** The confirmation token inside the queued email (base64url characters and the dot). */
+  const tokenOf = (body: unknown) => /\/conferma\/([A-Za-z0-9_.-]+)/.exec(JSON.stringify(body))![1]
+
+  test('the subscription waits for the confirmation; no consent yet; the confirmation email is queued', async () => {
+    expect(await submitForm(listFormId, { email: 'anna@example.com', consentEmail: true })).toMatchObject({ ok: true })
+    const anna = await person()
+    expect(await subscription(anna.id)).toMatchObject({ status: 'pending', source: 'form', formId: listFormId, confirmTokenHash: expect.any(String) })
+    expect(await adminDb.select().from(consents).where(eq(consents.contactId, anna.id))).toEqual([])
+    const queued = await confirmEmails()
+    expect(queued).toHaveLength(1)
+    expect(queued[0]).toMatchObject({ toEmail: 'anna@example.com', status: 'queued', contactId: anna.id })
+    expect(JSON.stringify(queued[0].body)).toContain('/conferma/')
+  })
+
+  test('without the consent ticked nobody is subscribed and no email leaves', async () => {
+    await submitForm(listFormId, { email: 'anna@example.com', consentEmail: false })
+    expect(await subscription((await person()).id)).toBeUndefined()
+    expect(await confirmEmails()).toEqual([])
+  })
+
+  test('the link of the email confirms and records the consent of the form', async () => {
+    await submitForm(listFormId, { email: 'anna@example.com', consentEmail: true })
+    const [m] = await confirmEmails()
+    const token = tokenOf(m.body)
+    expect(await confirmSubscription(token)).toMatchObject({ ok: true, data: { list: 'Newsletter', already: false } })
+    const anna = await person()
+    expect(await subscription(anna.id)).toMatchObject({ status: 'subscribed' })
+    expect(await adminDb.select().from(consents).where(eq(consents.contactId, anna.id))).toMatchObject([
+      { status: 'granted', source: 'Modulo: Iscriviti', noticeText: 'Voglio ricevere le offerte' },
+    ])
+  })
+
+  test('who left the list comes back only this way: pending again, a new email, then subscribed after the click', async () => {
+    await submitForm(listFormId, { email: 'anna@example.com', consentEmail: true })
+    const anna = await person()
+    await adminDb.update(listSubscriptions).set({ status: 'unsubscribed', unsubscribedAt: new Date() }).where(eq(listSubscriptions.contactId, anna.id))
+    await submitForm(listFormId, { email: 'anna@example.com', consentEmail: true })
+    expect(await subscription(anna.id)).toMatchObject({ status: 'pending' })
+    const emails = await confirmEmails()
+    expect(emails).toHaveLength(2)
+    const latest = tokenOf(emails.at(-1)!.body)
+    expect(await confirmSubscription(latest)).toMatchObject({ ok: true })
+    expect(await subscription(anna.id)).toMatchObject({ status: 'subscribed' })
   })
 })

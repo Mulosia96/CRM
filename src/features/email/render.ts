@@ -34,7 +34,8 @@ export function renderEmail(email: EmailContent, opts: RenderOptions): RenderedE
   const link = (raw: string | undefined): string | null => {
     if (!raw) return null
     const url = raw === '{{sito}}' ? (merge.sito ?? null) : raw
-    if (!url || !/^https:\/\//.test(url)) return url && /^(mailto|tel):/.test(url) ? url : null
+    // User content is https only (emailSchema); service emails carry links to the CRM, http in development.
+    if (!url || !/^https?:\/\//.test(url)) return url && /^(mailto|tel):/.test(url) ? url : null
     links.push(url)
     return opts.trackLink ? opts.trackLink(url, links.length - 1) : url
   }

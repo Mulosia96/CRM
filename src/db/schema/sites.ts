@@ -39,6 +39,8 @@ export const forms = pgTable(
     requireConsentEmail: boolean('require_consent_email').notNull().default(false),
     consentText: text('consent_text'),
     tagId: uuid('tag_id').references(() => tags.id, { onDelete: 'set null' }),
+    /** Mailing list the form subscribes to, with a confirmation email (no foreign key: email.ts already refers to forms). */
+    listId: uuid('list_id'),
     successMessage: text('success_message').notNull().default('Grazie! Ti ricontatteremo presto.'),
     active: boolean('active').notNull().default(true),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
