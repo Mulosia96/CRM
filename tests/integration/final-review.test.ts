@@ -142,7 +142,10 @@ describe('tags (re-graded): collaborators cannot wipe tags; entities must belong
     if (!t.ok) throw new Error('tag')
     const c = await createTestUser()
     await memberWithRole(ctx.accountId, c.userId, 'collaboratore')
-    expect(await deleteTagFor({ userId: c.userId, accountId: ctx.accountId, role: grantFor('collaboratore') }, t.data.id)).toMatchObject({ ok: false, code: 'forbidden' })
+    expect(await deleteTagFor({ userId: c.userId, accountId: ctx.accountId, role: grantFor('collaboratore') }, t.data.id)).toMatchObject({
+      ok: false,
+      code: 'forbidden',
+    })
   })
 
   test('tagging an id that is not a contact of the account is refused', async () => {

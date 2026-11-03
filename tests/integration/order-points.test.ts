@@ -86,7 +86,12 @@ describe('idempotency and cancellation', () => {
     const b = await pending(9999, { externalId: 'scrok-1' })
     expect(a.created).toBe(true)
     expect(b).toMatchObject({ id: a.id, created: false })
-    expect(await adminDb.select().from(orders).where(and(eq(orders.accountId, ctx.accountId), eq(orders.externalId, 'scrok-1')))).toHaveLength(1)
+    expect(
+      await adminDb
+        .select()
+        .from(orders)
+        .where(and(eq(orders.accountId, ctx.accountId), eq(orders.externalId, 'scrok-1'))),
+    ).toHaveLength(1)
   })
 
   test('cancel after a redemption refunds once and earns nothing', async () => {
@@ -139,7 +144,9 @@ describe('idempotency and cancellation', () => {
   test('a reward that cannot be paid stops the whole order', async () => {
     const reward = await createRewardFor(ctx, { name: 'Pizza', cost: 60 })
     if (!reward.ok) throw new Error('reward')
-    const r = await tx(t => placeOrderTx(t, ctx, { contactId: anna, channel: 'sito', totalCents: 1000, status: 'pending', loyalty: { rewardId: reward.data.id } }))
+    const r = await tx(t =>
+      placeOrderTx(t, ctx, { contactId: anna, channel: 'sito', totalCents: 1000, status: 'pending', loyalty: { rewardId: reward.data.id } }),
+    )
     expect(r).toMatchObject({ ok: false, code: 'conflict' })
     expect(await adminDb.select().from(orders).where(eq(orders.accountId, ctx.accountId))).toEqual([])
   })

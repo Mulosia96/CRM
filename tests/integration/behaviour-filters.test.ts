@@ -30,17 +30,15 @@ const DAY = 86_400_000
 
 async function order(contactId: string, euros: number, o: { status?: 'pending' | 'completed' | 'cancelled'; daysAgo?: number } = {}) {
   const cents = Math.round(euros * 100)
-  await adminDb
-    .insert(orders)
-    .values({
-      accountId: ctx.accountId,
-      contactId,
-      channel: 'banco',
-      status: o.status ?? 'completed',
-      totalCents: cents,
-      paidCents: cents,
-      orderedAt: new Date(Date.now() - (o.daysAgo ?? 1) * DAY),
-    })
+  await adminDb.insert(orders).values({
+    accountId: ctx.accountId,
+    contactId,
+    channel: 'banco',
+    status: o.status ?? 'completed',
+    totalCents: cents,
+    paidCents: cents,
+    orderedAt: new Date(Date.now() - (o.daysAgo ?? 1) * DAY),
+  })
 }
 
 async function matching(...conditions: FilterCondition[]): Promise<string[]> {

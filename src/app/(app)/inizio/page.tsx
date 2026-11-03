@@ -137,7 +137,9 @@ export default async function HomePage({ searchParams }: PageProps<'/inizio'>) {
                       <li key={seg.id}>
                         <Link href={`/segmenti/${seg.id}`} className="-mx-2 flex justify-between rounded-lg px-2 py-2.5 text-sm hover:bg-accent">
                           <span>{seg.name}</span>
-                          <span className="font-medium tabular-nums">{seg.count === null ? 'da correggere' : seg.count.toLocaleString('it-IT')}</span>
+                          <span className="font-medium tabular-nums">
+                            {seg.count === null ? 'da correggere' : seg.count === 'hidden' ? 'non visibile' : seg.count.toLocaleString('it-IT')}
+                          </span>
                         </Link>
                       </li>
                     ))}

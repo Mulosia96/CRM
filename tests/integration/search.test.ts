@@ -48,6 +48,14 @@ test('one character returns nothing', async () => {
   expect(await search('a')).toEqual([])
 })
 
+test('a desk-only role (no orders.view) does not find orders', async () => {
+  const giada = await createContactFor(ctx, { firstName: 'Giada' })
+  if (!giada.ok) throw new Error(giada.error)
+  await createOrderFor(ctx, { contactId: giada.data.id, channel: 'banco', totalCents: 2500 })
+  const deskOnly = { ...grantFor('sola_lettura'), preset: null, permissions: { contacts: ['view'], loyalty_desk: ['view', 'edit'] } } as ServiceCtx['role']
+  expect((await search('giada', { ...ctx, role: deskOnly })).map(r => r.type)).toEqual(['contact'])
+})
+
 test('orders are found by customer name or site number, only with orders.view', async () => {
   const giada = await createContactFor(ctx, { firstName: 'Giada', lastName: 'Rossi' })
   if (!giada.ok) throw new Error(giada.error)

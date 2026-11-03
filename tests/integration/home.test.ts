@@ -117,6 +117,18 @@ test('pending orders link to the orders to complete', async () => {
   expect((await stats()).todo.find(i => i.key === 'pendingOrders')).toEqual({ key: 'pendingOrders', count: 1, href: '/ordini?stato=pending' })
 })
 
+test('a desk-only role (no orders.view) sees no sales and no orders to complete', async () => {
+  const anna = await contact('Anna')
+  await order(anna, 5000, new Date())
+  await order(anna, 1000, new Date(), 'pending')
+  const deskOnly = { ...grantFor('sola_lettura'), preset: null, permissions: { contacts: ['view'], loyalty_desk: ['view', 'edit'] } } as RoleGrant
+  const s = await stats('30g', deskOnly)
+  expect(s.kpis.map(k => k.key)).not.toContain('sales')
+  expect(s.weeklyOf).toBe('newContacts')
+  expect(s.todo.map(i => i.key)).not.toContain('pendingOrders')
+  expect(s.todo.map(i => i.key)).not.toContain('lapsed')
+})
+
 test('marketing: no sales figure, the chart counts new contacts', async () => {
   const anna = await contact('Anna')
   await contact('Bruno')

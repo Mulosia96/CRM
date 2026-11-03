@@ -9,7 +9,8 @@ import { formatDateTime } from '@/lib/format'
 
 type KeyRow = { id: string; name: string; prefix: string; createdAt: string; lastUsedAt: string | null; revokedAt: string | null }
 
-export function SiteKeysManager({ keys, canManage }: { keys: KeyRow[]; canManage: boolean }) {
+/** `canManage` revokes keys; `canCreate` also needs orders and cash desk rights, because a key records sales and points. */
+export function SiteKeysManager({ keys, canManage, canCreate }: { keys: KeyRow[]; canManage: boolean; canCreate: boolean }) {
   const [name, setName] = useState('')
   const [created, setCreated] = useState<string | null>(null)
   const [copied, setCopied] = useState(false)
@@ -70,7 +71,7 @@ export function SiteKeysManager({ keys, canManage }: { keys: KeyRow[]; canManage
         </div>
       )}
 
-      {canManage ? (
+      {canCreate ? (
         <form
           className="flex flex-wrap items-end gap-3 rounded-xl border bg-card p-4"
           onSubmit={e => {
@@ -94,7 +95,9 @@ export function SiteKeysManager({ keys, canManage }: { keys: KeyRow[]; canManage
           </Button>
         </form>
       ) : (
-        <p className="text-sm text-muted-foreground">Solo il titolare può creare o revocare le chiavi.</p>
+        <p className="text-sm text-muted-foreground">
+          Una chiave può registrare vendite e dare punti: per crearla il tuo ruolo deve poter modificare siti, ordini e cassa.
+        </p>
       )}
       {error && (
         <p role="alert" className="text-sm text-destructive">

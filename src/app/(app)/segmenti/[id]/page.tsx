@@ -1,4 +1,5 @@
 import { guard } from '@/lib/guard'
+import { can } from '@/features/members/permissions'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { withUserDb } from '@/db/client'
@@ -51,6 +52,10 @@ export default async function SegmentPage({ params }: PageProps<'/segmenti/[id]'
         {seg.kind === 'dynamic' ? 'Segmento dinamico: si aggiorna da solo.' : 'Segmento fisso: contiene chi ci aggiungi tu.'}{' '}
         {count === null ? (
           <strong>Da correggere: usa un campo personalizzato o un valore che non esiste più. Eliminalo e ricrealo dai filtri.</strong>
+        ) : count === 'hidden' ? (
+          <span className="text-muted-foreground">
+            Usa dati che il tuo ruolo non vede: per te il numero non è disponibile. Il segmento funziona per chi può vederli.
+          </span>
         ) : (
           <>
             <strong>{count}</strong> {seg.objectType === 'contact' ? 'persone' : 'aziende'} ora.
@@ -63,7 +68,14 @@ export default async function SegmentPage({ params }: PageProps<'/segmenti/[id]'
       <Link href={listHref} className="inline-block underline">
         Apri l’elenco del segmento
       </Link>
-      <SegmentActions id={seg.id} name={seg.name} />
+      {(can(ctx.role, 'segments', 'edit') || can(ctx.role, 'segments', 'delete')) && (
+        <SegmentActions
+          id={seg.id}
+          name={seg.name}
+          canRename={can(ctx.role, 'segments', 'edit')}
+          canDelete={can(ctx.role, 'segments', 'delete') && count !== 'hidden'}
+        />
+      )}
     </div>
   )
 }

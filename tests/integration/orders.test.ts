@@ -80,9 +80,13 @@ test('listOrders does not show orders of other accounts', async () => {
 })
 
 test('the same external id twice in one account is refused by the database', async () => {
-  await adminDb.insert(orders).values({ accountId: ctx.accountId, externalId: 'x-1', channel: 'sito', status: 'pending', totalCents: 0, paidCents: 0, orderedAt: new Date() })
+  await adminDb
+    .insert(orders)
+    .values({ accountId: ctx.accountId, externalId: 'x-1', channel: 'sito', status: 'pending', totalCents: 0, paidCents: 0, orderedAt: new Date() })
   await expect(
-    adminDb.insert(orders).values({ accountId: ctx.accountId, externalId: 'x-1', channel: 'sito', status: 'pending', totalCents: 0, paidCents: 0, orderedAt: new Date() }),
+    adminDb
+      .insert(orders)
+      .values({ accountId: ctx.accountId, externalId: 'x-1', channel: 'sito', status: 'pending', totalCents: 0, paidCents: 0, orderedAt: new Date() }),
   ).rejects.toThrow()
   const rows = await adminDb.select().from(orders).where(eq(orders.externalId, 'x-1'))
   expect(rows).toHaveLength(1)

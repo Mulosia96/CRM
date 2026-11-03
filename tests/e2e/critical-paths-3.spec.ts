@@ -129,7 +129,7 @@ test('6. the manager creates a site key, but roles and permissions are not for t
   await page.goto('/impostazioni/siti')
   await page.getByLabel('Nome della chiave').fill('Sito pizzeria')
   await page.getByRole('button', { name: 'Nuova chiave' }).click()
-  await expect(page.locator('code', { hasText: 'crm_site_' })).toBeVisible()
+  await expect(page.getByRole('status').filter({ hasText: 'Ecco la nuova chiave' }).locator('code')).toContainText('crm_site_')
   await page.goto('/impostazioni/ruoli')
   await expect(page.getByRole('heading', { name: 'Non hai accesso' })).toBeVisible()
 })

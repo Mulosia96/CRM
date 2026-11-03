@@ -1,4 +1,4 @@
-import { guardAny } from '@/lib/guard'
+import { guard } from '@/lib/guard'
 import Link from 'next/link'
 import { ListPage } from '@/components/app-shell/list-page'
 import { Badge } from '@/components/ui/badge'
@@ -26,7 +26,7 @@ function pick<T extends string>(value: string | string[] | undefined, allowed: r
 
 export default async function OrdersPage({ searchParams }: PageProps<'/ordini'>) {
   const ctx = await getAppContext()
-  guardAny(ctx, ['orders', 'view'], ['loyalty_desk', 'view'])
+  guard(ctx, 'orders')
   const sp = await searchParams
   const status = pick<OrderStatus>(sp.stato, ['pending', 'completed', 'cancelled'])
   const channel = pick<OrderChannel>(sp.canale, CHANNELS)

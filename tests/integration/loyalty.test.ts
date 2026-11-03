@@ -8,15 +8,7 @@ import { createContactFor } from '@/features/contacts/service'
 import { currentConsents } from '@/features/gdpr/consents'
 import { getProgram, saveProgramFor } from '@/features/loyalty/program'
 import { DEFAULT_PROGRAM } from '@/features/loyalty/rules'
-import {
-  adjustPointsFor,
-  birthdayGiftTx,
-  cardStatus,
-  createRewardFor,
-  enrollTx,
-  redeemTx,
-  setBirthdayTx,
-} from '@/features/loyalty/service'
+import { adjustPointsFor, birthdayGiftTx, cardStatus, createRewardFor, enrollTx, redeemTx, setBirthdayTx } from '@/features/loyalty/service'
 import type { ServiceCtx } from '@/lib/service-ctx'
 import { createTestAccount, createTestUser, resetDb, memberWithRole } from './helpers'
 
@@ -85,7 +77,9 @@ describe('redemptions', () => {
 
   test('pending points cannot be spent', async () => {
     await enroll()
-    await adminDb.insert(orders).values({ accountId: ctx.accountId, contactId: anna, channel: 'sito', status: 'pending', totalCents: 5000, paidCents: 5000, pointsExpected: 50 })
+    await adminDb
+      .insert(orders)
+      .values({ accountId: ctx.accountId, contactId: anna, channel: 'sito', status: 'pending', totalCents: 5000, paidCents: 5000, pointsExpected: 50 })
     const rid = await reward()
     expect((await status()).pendingPoints).toBe(50)
     expect(await tx(t => redeemTx(t, ctx, anna, rid))).toMatchObject({ ok: false, code: 'conflict' })
@@ -186,4 +180,3 @@ describe('adjustments and program', () => {
     expect(s).toMatchObject({ orders12m: 1, spentCents12m: 1000, level: 'nuovo' })
   })
 })
-

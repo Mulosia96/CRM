@@ -65,7 +65,10 @@ describe('undo', () => {
 
   test('undo refused after 30 days', async () => {
     const { operationId } = await fakeImport(['Uno'])
-    await adminDb.update(bulkOperations).set({ createdAt: sql`now() - interval '31 days'` }).where(eq(bulkOperations.id, operationId))
+    await adminDb
+      .update(bulkOperations)
+      .set({ createdAt: sql`now() - interval '31 days'` })
+      .where(eq(bulkOperations.id, operationId))
     expect(await undoBulkOperationFor(ctx, operationId)).toMatchObject({ ok: false, code: 'conflict' })
   })
 
@@ -115,8 +118,14 @@ describe('trash', () => {
   test('purge_expired removes contacts deleted 31 days ago but not 29', async () => {
     const old = await contact('Vecchio')
     const recent = await contact('Recente')
-    await adminDb.update(contacts).set({ deletedAt: sql`now() - interval '31 days'` }).where(eq(contacts.id, old))
-    await adminDb.update(contacts).set({ deletedAt: sql`now() - interval '29 days'` }).where(eq(contacts.id, recent))
+    await adminDb
+      .update(contacts)
+      .set({ deletedAt: sql`now() - interval '31 days'` })
+      .where(eq(contacts.id, old))
+    await adminDb
+      .update(contacts)
+      .set({ deletedAt: sql`now() - interval '29 days'` })
+      .where(eq(contacts.id, recent))
     await adminDb.execute(sql`select public.purge_expired()`)
     const left = await adminDb.select({ id: contacts.id }).from(contacts)
     expect(left.map(r => r.id)).toEqual([recent])

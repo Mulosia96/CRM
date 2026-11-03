@@ -69,7 +69,9 @@ test('deleting a custom field removes its values', async () => {
 })
 
 test('collaborator cannot create custom fields', async () => {
-  expect(await createCustomFieldFor({ ...ctx, role: grantFor('collaboratore') }, { objectType: 'contact', label: 'X', type: 'text', options: [] })).toMatchObject({
+  expect(
+    await createCustomFieldFor({ ...ctx, role: grantFor('collaboratore') }, { objectType: 'contact', label: 'X', type: 'text', options: [] }),
+  ).toMatchObject({
     ok: false,
     code: 'forbidden',
   })

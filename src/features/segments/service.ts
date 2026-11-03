@@ -6,7 +6,7 @@ import { listCustomFields } from '@/features/custom-fields/service'
 import { fail, ok, type ActionResult } from '@/lib/action-result'
 import type { ServiceCtx } from '@/lib/service-ctx'
 import { getProgram } from '@/features/loyalty/program'
-import { compileFilter, FilterError, type SegmentLookup } from './compile'
+import { compileFilter, FilterError, HiddenFieldError, type SegmentLookup } from './compile'
 import type { FilterGroup, ObjectType } from './types'
 import { requirePermission, type RoleGrant } from '@/features/members/permissions'
 
@@ -59,7 +59,14 @@ export async function segmentWhere(tx: Tx, accountId: string, segmentId: string,
   if (!seg) return sql`false`
   return compileFilter(
     { match: 'all', conditions: [{ field: 'segment', op: 'in_segment', value: segmentId }] },
-    { objectType: seg.objectType, accountId, defs: await listCustomFields(tx, accountId, seg.objectType), segments: lookup, loyalty: await getProgram(tx, accountId), role },
+    {
+      objectType: seg.objectType,
+      accountId,
+      defs: await listCustomFields(tx, accountId, seg.objectType),
+      segments: lookup,
+      loyalty: await getProgram(tx, accountId),
+      role,
+    },
   )
 }
 
@@ -67,7 +74,8 @@ export async function segmentWhere(tx: Tx, accountId: string, segmentId: string,
  * Number of people or companies in a segment, or null when its definition no longer works
  * (for example it uses a custom field that was deleted): pages show "da correggere" instead of failing.
  */
-export async function countSegment(tx: Tx, accountId: string, segmentId: string, role?: RoleGrant): Promise<number | null> {
+/** People in the segment; null when the definition no longer works, 'hidden' when it uses data the role cannot see. */
+export async function countSegment(tx: Tx, accountId: string, segmentId: string, role?: RoleGrant): Promise<SegmentCount> {
   const [seg] = await tx
     .select({ objectType: segments.objectType })
     .from(segments)
@@ -78,6 +86,7 @@ export async function countSegment(tx: Tx, accountId: string, segmentId: string,
   try {
     where = await segmentWhere(tx, accountId, segmentId, role)
   } catch (e) {
+    if (e instanceof HiddenFieldError) return 'hidden'
     if (e instanceof FilterError) return null
     throw e
   }
@@ -87,6 +96,8 @@ export async function countSegment(tx: Tx, accountId: string, segmentId: string,
     .where(and(eq(table.accountId, accountId), isNull(table.deletedAt), where))
   return n
 }
+
+export type SegmentCount = number | null | 'hidden'
 
 type SegmentInput = {
   name: string
@@ -138,7 +149,10 @@ export async function updateSegmentFor(ctx: ServiceCtx, id: string, input: { nam
   const name = input.name.trim()
   if (!name) return fail('Dai un nome al segmento', 'invalid')
   return withUserDb(ctx.userId, async tx => {
-    const [seg] = await tx.select().from(segments).where(and(eq(segments.accountId, ctx.accountId), eq(segments.id, id)))
+    const [seg] = await tx
+      .select()
+      .from(segments)
+      .where(and(eq(segments.accountId, ctx.accountId), eq(segments.id, id)))
     if (!seg) return fail('Segmento non trovato', 'not_found')
     if (seg.kind === 'dynamic' && input.definition) {
       const error = await validateDefinition(tx, ctx.accountId, seg.objectType, input.definition, ctx.role)
@@ -175,7 +189,10 @@ async function addMembers(tx: Tx, ctx: ServiceCtx, segmentId: string, objectType
 }
 
 async function staticSegment(tx: Tx, ctx: ServiceCtx, segmentId: string) {
-  const [seg] = await tx.select().from(segments).where(and(eq(segments.accountId, ctx.accountId), eq(segments.id, segmentId)))
+  const [seg] = await tx
+    .select()
+    .from(segments)
+    .where(and(eq(segments.accountId, ctx.accountId), eq(segments.id, segmentId)))
   if (!seg) return { error: fail('Segmento non trovato', 'not_found') }
   if (seg.kind !== 'static') return { error: fail('Si possono aggiungere persone solo ai segmenti fissi', 'invalid') }
   return { seg }

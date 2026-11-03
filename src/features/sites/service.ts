@@ -4,7 +4,7 @@ import { adminDb } from '@/db/admin'
 import { withUserDb, type Tx } from '@/db/client'
 import { siteKeys } from '@/db/schema'
 import { recordAudit } from '@/features/audit/record'
-import { requirePermission } from '@/features/members/permissions'
+import { requirePermission, type Action, type Area } from '@/features/members/permissions'
 import { fail, ok, type ActionResult } from '@/lib/action-result'
 import type { ServiceCtx } from '@/lib/service-ctx'
 import { generateSiteKey, hashSiteKey, keyFromHeader } from './keys'
@@ -26,10 +26,20 @@ export async function listSiteKeys(tx: Tx, accountId: string): Promise<SiteKeyRo
     .orderBy(desc(siteKeys.createdAt))
 }
 
+/** What a role needs to create a site key (the key can do all of this through the API). */
+export const SITE_KEY_GRANTS: [Area, Action][] = [
+  ['sites', 'edit'],
+  ['orders', 'edit'],
+  ['loyalty_desk', 'edit'],
+]
+
 /** Creates a key and returns it in clear, the only time it is ever available. */
 export async function createSiteKeyFor(ctx: ServiceCtx, name: string): Promise<ActionResult<{ id: string; key: string }>> {
-  const denied = requirePermission(ctx, 'sites', 'edit')
-  if (denied) return denied
+  // A key records sales and gives points: whoever creates it must be allowed to do the same.
+  for (const [area, action] of SITE_KEY_GRANTS) {
+    const denied = requirePermission(ctx, area, action)
+    if (denied) return denied
+  }
   const label = name.trim().slice(0, 80)
   if (!label) return fail('Dai un nome alla chiave, per esempio il nome del sito', 'invalid')
   const k = generateSiteKey()

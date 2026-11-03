@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, test } from 'vitest'
 import { eq } from 'drizzle-orm'
 import { adminDb } from '@/db/admin'
 import { withUserDb } from '@/db/client'
-import { accounts, auditLog, contacts, loyaltyCards, loyaltyLedger, loyaltyRewards, orders, siteKeys, tags } from '@/db/schema'
+import { accounts, auditLog, contacts, loyaltyCards, loyaltyLedger, loyaltyRewards, orders, siteKeys, tags, timelineEvents } from '@/db/schema'
 import { mergeContactsFor } from '@/features/contacts/merge'
 import { grantFor, type PresetKey } from '@/features/members/permissions'
 import { createSiteKeyFor } from '@/features/sites/service'
@@ -34,6 +34,18 @@ beforeEach(async () => {
 const as = <T>(preset: PresetKey, fn: Parameters<typeof withUserDb<T>>[1]) => withUserDb(user[preset]!, fn)
 
 describe('marketing does not see orders and points, even asking the database', () => {
+  test('timeline events about orders and points are not readable, the others are', async () => {
+    await adminDb.insert(timelineEvents).values([
+      { accountId, entityType: 'contact', entityId: anna, kind: 'order', data: { total: '10,00 €' } },
+      { accountId, entityType: 'contact', entityId: anna, kind: 'points', data: { delta: 10 } },
+      { accountId, entityType: 'contact', entityId: anna, kind: 'loyalty_joined', data: {} },
+      { accountId, entityType: 'contact', entityId: anna, kind: 'note', data: { text: 'Ciao' } },
+    ])
+    const kinds = (preset: PresetKey) => as(preset, async tx => (await tx.select({ kind: timelineEvents.kind }).from(timelineEvents)).map(e => e.kind).sort())
+    expect(await kinds('marketing')).toEqual(['note'])
+    expect(await kinds('cassa')).toEqual(['loyalty_joined', 'note', 'order', 'points'])
+  })
+
   test('select returns nothing', async () => {
     expect(await as('marketing', tx => tx.select().from(orders))).toEqual([])
     expect(await as('marketing', tx => tx.select().from(loyaltyLedger))).toEqual([])

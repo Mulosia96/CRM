@@ -1,7 +1,7 @@
 import { guard } from '@/lib/guard'
 import { withUserDb } from '@/db/client'
 import { can } from '@/features/members/permissions'
-import { listSiteKeys } from '@/features/sites/service'
+import { listSiteKeys, SITE_KEY_GRANTS } from '@/features/sites/service'
 import { getAppContext } from '@/lib/context'
 import { SiteKeysManager } from './site-keys-manager'
 import { PageHeader } from '@/components/layout/page-header'
@@ -29,6 +29,7 @@ export default async function SiteKeysPage() {
           revokedAt: k.revokedAt?.toISOString() ?? null,
         }))}
         canManage={can(ctx.role, 'sites', 'edit')}
+        canCreate={SITE_KEY_GRANTS.every(([area, action]) => can(ctx.role, area, action))}
       />
     </div>
   )

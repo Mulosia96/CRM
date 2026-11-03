@@ -6,7 +6,8 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { deleteSegment, updateSegment } from '@/features/segments/actions'
 
-export function SegmentActions({ id, name: initialName }: { id: string; name: string }) {
+/** Rename and delete, each shown only to roles that may do it; a segment using data the role cannot see is not deleted from here. */
+export function SegmentActions({ id, name: initialName, canRename, canDelete }: { id: string; name: string; canRename: boolean; canDelete: boolean }) {
   const router = useRouter()
   const [name, setName] = useState(initialName)
   const [message, setMessage] = useState<string | null>(null)
@@ -14,33 +15,39 @@ export function SegmentActions({ id, name: initialName }: { id: string; name: st
   return (
     <div className="space-y-2 border-t pt-4">
       <div className="flex flex-wrap items-center gap-2">
-        <Input aria-label="Nome del segmento" className="max-w-64" value={name} onChange={e => setName(e.target.value)} />
-        <Button
-          variant="outline"
-          disabled={pending}
-          onClick={() =>
-            startTransition(async () => {
-              const r = await updateSegment(id, { name })
-              setMessage(r.ok ? 'Nome salvato.' : r.error)
-            })
-          }
-        >
-          Rinomina
-        </Button>
-        <Button
-          variant="ghost"
-          disabled={pending}
-          onClick={() => {
-            if (!confirm('Eliminare il segmento? Le persone e le aziende non vengono toccate.')) return
-            startTransition(async () => {
-              const r = await deleteSegment(id)
-              if (r.ok) router.push('/segmenti')
-              else setMessage(r.error)
-            })
-          }}
-        >
-          Elimina segmento
-        </Button>
+        {canRename && (
+          <>
+            <Input aria-label="Nome del segmento" className="max-w-64" value={name} onChange={e => setName(e.target.value)} />
+            <Button
+              variant="outline"
+              disabled={pending}
+              onClick={() =>
+                startTransition(async () => {
+                  const r = await updateSegment(id, { name })
+                  setMessage(r.ok ? 'Nome salvato.' : r.error)
+                })
+              }
+            >
+              Rinomina
+            </Button>
+          </>
+        )}
+        {canDelete && (
+          <Button
+            variant="ghost"
+            disabled={pending}
+            onClick={() => {
+              if (!confirm('Eliminare il segmento? Le persone e le aziende non vengono toccate.')) return
+              startTransition(async () => {
+                const r = await deleteSegment(id)
+                if (r.ok) router.push('/segmenti')
+                else setMessage(r.error)
+              })
+            }}
+          >
+            Elimina segmento
+          </Button>
+        )}
       </div>
       {message && (
         <p role="status" className="text-sm">

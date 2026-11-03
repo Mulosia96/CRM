@@ -56,7 +56,8 @@ test('3. site key: an order from the API reaches the CRM; a revoked key gets 401
   await page.goto('/impostazioni/siti')
   await page.getByLabel('Nome della chiave').fill('Sito pizzeria')
   await page.getByRole('button', { name: 'Nuova chiave' }).click()
-  const key = (await page.locator('code', { hasText: 'crm_site_' }).first().textContent())!.trim()
+  // The full key is only in the "new key" box; the list below shows prefixes ending in "…".
+  const key = (await page.getByRole('status').filter({ hasText: 'Ecco la nuova chiave' }).locator('code').textContent())!.trim()
   const order = {
     externalId: 'web-1',
     person: { name: 'Giada Rossi', email: 'giada@example.com' },
@@ -126,6 +127,6 @@ test('5. a collaborator uses the cash desk but cannot correct points nor create 
   await expect(page.getByRole('button', { name: 'Correggi punti' })).toHaveCount(0)
 
   await page.goto('/impostazioni/siti')
-  await expect(page.getByText('Solo il titolare può creare o revocare le chiavi.')).toBeVisible()
+  await expect(page.getByText(/per crearla il tuo ruolo deve poter modificare siti, ordini e cassa/)).toBeVisible()
   await expect(page.getByRole('button', { name: 'Nuova chiave' })).toHaveCount(0)
 })

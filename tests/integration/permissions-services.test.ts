@@ -3,6 +3,7 @@ import { softDeleteFor } from '@/features/bulk-ops/service'
 import { createContactFor } from '@/features/contacts/service'
 import { exportListFor } from '@/features/export/service'
 import { erasePersonFor } from '@/features/gdpr/erase'
+import { exportPersonFor } from '@/features/gdpr/person-export'
 import { enrollFor } from '@/features/loyalty/service'
 import { saveProgramFor } from '@/features/loyalty/program'
 import { DEFAULT_PROGRAM } from '@/features/loyalty/rules'
@@ -67,12 +68,19 @@ describe('sola lettura', () => {
 
 describe('responsabile', () => {
   test('manages site keys', async () => expect(await createSiteKeyFor(as.responsabile!, 'Sito')).toMatchObject(allowed))
+  test('a role with only "sites: edit" cannot create a key, which records sales and points', async () => {
+    const webDesigner = { ...as.sola_lettura!, role: { ...as.sola_lettura!.role, preset: null, permissions: { sites: ['view', 'edit'] } } } as ServiceCtx
+    expect(await createSiteKeyFor(webDesigner, 'Sito')).toMatchObject(forbidden)
+  })
   test('cannot invite a user (owner only)', async () => expect(await addMember(as.responsabile!, 'x@test.local', 'non-un-ruolo')).toMatchObject(forbidden))
   test('cannot erase a person (owner only)', async () => expect(await erasePersonFor(as.responsabile!, await contact())).toMatchObject(forbidden))
 })
 
 describe('collaboratore: exactly as before the roles', () => {
   test('deletes a single contact', async () => expect(await softDeleteFor(as.collaboratore!, 'contact', [await contact()])).toMatchObject(allowed))
+  test("downloads one person's data (right of access), as before", async () =>
+    expect(await exportPersonFor(as.collaboratore!, await contact())).toMatchObject(allowed))
+  test("read only cannot download a person's data", async () => expect(await exportPersonFor(as.sola_lettura!, await contact())).toMatchObject(forbidden))
   test('cannot delete two contacts at once', async () =>
     expect(await softDeleteFor(as.collaboratore!, 'contact', [await contact('A'), await contact('B')])).toMatchObject(forbidden))
   test('cannot export', async () => expect(await exportListFor(as.collaboratore!, { object: 'contact', format: 'csv' })).toMatchObject(forbidden))

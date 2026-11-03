@@ -85,5 +85,7 @@ export function fieldCatalog(objectType: ObjectType, defs: CustomFieldDef[], rol
           spec('tags', 'Etichette', 'tags'),
           spec('segment', 'Segmento', 'segment'),
         ]
-  return [...base, ...defs.map(d => spec(`custom.${d.key}`, d.label, d.type, d.type === 'select' ? d.options : undefined))].filter(f => fieldVisible(f.field, role))
+  return [...base, ...defs.map(d => spec(`custom.${d.key}`, d.label, d.type, d.type === 'select' ? d.options : undefined))].filter(f =>
+    fieldVisible(f.field, role),
+  )
 }

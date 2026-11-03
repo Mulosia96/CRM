@@ -3,13 +3,7 @@
 import { revalidatePath } from 'next/cache'
 import type { ActionResult } from '@/lib/action-result'
 import { currentServiceCtx } from '@/lib/service-ctx'
-import {
-  addToStaticSegmentFor,
-  deleteSegmentFor,
-  removeFromStaticSegmentFor,
-  saveSegmentFor,
-  updateSegmentFor,
-} from './service'
+import { addToStaticSegmentFor, deleteSegmentFor, removeFromStaticSegmentFor, saveSegmentFor, updateSegmentFor } from './service'
 import type { FilterGroup, ObjectType } from './types'
 
 export async function saveSegment(input: {

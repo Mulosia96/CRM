@@ -7,7 +7,7 @@ import { grantFor } from '@/features/members/permissions'
 import { placeOrderFor } from '@/features/orders/with-loyalty'
 import { FilterError } from '@/features/segments/compile'
 import { fieldCatalog } from '@/features/segments/fields'
-import { filterWhere, saveSegmentFor } from '@/features/segments/service'
+import { countSegment, filterWhere, saveSegmentFor } from '@/features/segments/service'
 import { hiddenKinds, listTimeline } from '@/features/timeline/service'
 import type { ServiceCtx } from '@/lib/service-ctx'
 import { createTestAccount, createTestUser, memberWithRole, resetDb } from './helpers'
@@ -56,5 +56,13 @@ describe('a role without orders and loyalty', () => {
       ok: false,
       code: 'invalid',
     })
+  })
+
+  test("the owner's segment on spending is 'hidden' for marketing, not 'broken'", async () => {
+    const def = { match: 'all' as const, conditions: [{ field: 'orders.total_12m', op: 'gt' as const, value: 10 }] }
+    const seg = await saveSegmentFor(owner, { name: 'Clienti top', objectType: 'contact', kind: 'dynamic', definition: def })
+    if (!seg.ok) throw new Error(seg.error)
+    expect(await withUserDb(owner.userId, tx => countSegment(tx, owner.accountId, seg.data.id, owner.role))).toBe(1)
+    expect(await withUserDb(marketing.userId, tx => countSegment(tx, marketing.accountId, seg.data.id, marketing.role))).toBe('hidden')
   })
 })

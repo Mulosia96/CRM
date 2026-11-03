@@ -10,6 +10,9 @@ import { isGroup, type FieldSpec, type FilterCondition, type FilterGroup, type O
 
 export class FilterError extends Error {}
 
+/** The filter is fine, but uses data the current role cannot see (it works for the owner). */
+export class HiddenFieldError extends FilterError {}
+
 export type SegmentLookup = Map<string, { objectType: ObjectType; kind: 'dynamic' | 'static'; definition: FilterGroup | null }>
 
 export type CompileCtx = {
@@ -132,7 +135,7 @@ function uuidValue(v: unknown): string {
 function compileCondition(c: FilterCondition, ctx: CompileCtx, table: Table, catalog: Map<string, FieldSpec>, visited: Set<string>): SQL {
   const spec = catalog.get(c.field)
   if (!spec) throw new FilterError(`Campo non filtrabile: ${c.field}`)
-  if (!fieldVisible(c.field, ctx.role)) throw new FilterError('Questo filtro usa dati che il tuo ruolo non vede')
+  if (!fieldVisible(c.field, ctx.role)) throw new HiddenFieldError('Questo filtro usa dati che il tuo ruolo non vede')
   if (!spec.ops.includes(c.op)) throw new FilterError(`Operatore non ammesso per ${spec.label}`)
 
   switch (spec.type) {
@@ -195,7 +198,10 @@ function compileCondition(c: FilterCondition, ctx: CompileCtx, table: Table, cat
       if (c.op === 'in') {
         if (!Array.isArray(c.value) || c.value.length === 0) throw new FilterError('Scegli almeno un valore')
         const values = c.value.map(v => check(textValue(v)))
-        return sql`${col} in (${sql.join(values.map(v => sql`${v}`), sql`, `)})`
+        return sql`${col} in (${sql.join(
+          values.map(v => sql`${v}`),
+          sql`, `,
+        )})`
       }
       const v = check(textValue(c.value))
       return c.op === 'eq' ? sql`${col} = ${v}` : sql`(${col} is null or ${col} <> ${v})`
@@ -232,19 +238,14 @@ function compileCondition(c: FilterCondition, ctx: CompileCtx, table: Table, cat
   throw new FilterError(`Operatore non ammesso per ${spec.label}`)
 }
 
-function compileGroup(
-  group: FilterGroup,
-  ctx: CompileCtx,
-  table: Table,
-  catalog: Map<string, FieldSpec>,
-  depth: number,
-  visited: Set<string>,
-): SQL {
+function compileGroup(group: FilterGroup, ctx: CompileCtx, table: Table, catalog: Map<string, FieldSpec>, depth: number, visited: Set<string>): SQL {
   if (depth > MAX_DEPTH) throw new FilterError('Troppi gruppi uno dentro l’altro (massimo 3)')
   if (group.match !== 'all' && group.match !== 'any') throw new FilterError('Gruppo non valido')
   if (!Array.isArray(group.conditions)) throw new FilterError('Gruppo non valido')
   if (group.conditions.length === 0) return sql`true`
-  const parts = group.conditions.map(c => (isGroup(c) ? compileGroup(c, ctx, table, catalog, depth + 1, visited) : compileCondition(c, ctx, table, catalog, visited)))
+  const parts = group.conditions.map(c =>
+    isGroup(c) ? compileGroup(c, ctx, table, catalog, depth + 1, visited) : compileCondition(c, ctx, table, catalog, visited),
+  )
   return sql`(${sql.join(parts, group.match === 'all' ? sql` and ` : sql` or `)})`
 }
 

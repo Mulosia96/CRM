@@ -43,7 +43,7 @@ export function ListPage({ title, description, newHref, importHref, exportContro
             {canExport && exportControl ? (
               exportControl
             ) : (
-              <Button size="sm" variant="outline" disabled title={canExport ? 'Esportazione non disponibile qui' : 'Solo il titolare può esportare'}>
+              <Button size="sm" variant="outline" disabled title={canExport ? 'Esportazione non disponibile qui' : 'Il tuo ruolo non può esportare'}>
                 <Download aria-hidden />
                 Esporta
               </Button>
@@ -51,7 +51,7 @@ export function ListPage({ title, description, newHref, importHref, exportContro
           </>
         }
       />
-      {!canExport && <p className="sr-only">Solo il titolare può esportare</p>}
+      {!canExport && <p className="sr-only">Il tuo ruolo non può esportare</p>}
       {filters}
       {bulkActions}
       {children}

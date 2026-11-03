@@ -120,7 +120,10 @@ describe('right to be forgotten', () => {
     const id = await person()
     const c = await createTestUser()
     await memberWithRole(ctx.accountId, c.userId, 'collaboratore')
-    expect(await erasePersonFor({ userId: c.userId, accountId: ctx.accountId, role: grantFor('collaboratore') }, id)).toMatchObject({ ok: false, code: 'forbidden' })
+    expect(await erasePersonFor({ userId: c.userId, accountId: ctx.accountId, role: grantFor('collaboratore') }, id)).toMatchObject({
+      ok: false,
+      code: 'forbidden',
+    })
   })
 })
 
@@ -146,7 +149,11 @@ describe('collecting consent', () => {
   })
 
   test('an import column "Consenso email" records the consent for rows with sì', async () => {
-    const up = await createUploadFor(ctx, { fileName: 'lista.csv', kind: 'contact', bytes: new TextEncoder().encode('Nome;Consenso email\nAnna;sì\nLuca;no\n') })
+    const up = await createUploadFor(ctx, {
+      fileName: 'lista.csv',
+      kind: 'contact',
+      bytes: new TextEncoder().encode('Nome;Consenso email\nAnna;sì\nLuca;no\n'),
+    })
     if (!up.ok) throw new Error(up.error)
     expect(up.data.mapping['Consenso email']).toBe('consent_email')
     const r = await runImportFor(ctx, up.data.uploadId, up.data.mapping, 'skip')

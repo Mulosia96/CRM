@@ -68,7 +68,7 @@ export function BulkBar({ entityType, selected, tags, customDefs, staticSegments
           size="sm"
           variant="destructive"
           disabled={!canDelete || pending}
-          title={canDelete ? undefined : 'Solo il titolare può eliminare più righe insieme'}
+          title={canDelete ? undefined : 'Il tuo ruolo non può eliminare più righe insieme'}
           onClick={() => {
             if (confirm(`Spostare ${n === 1 ? 'questa riga' : `queste ${n} righe`} nel cestino? Potrai recuperarle per 30 giorni.`)) {
               run(() => softDelete(entityType, selected), n === 1 ? 'Spostato nel cestino.' : `${n} righe spostate nel cestino.`)
@@ -80,7 +80,12 @@ export function BulkBar({ entityType, selected, tags, customDefs, staticSegments
       </div>
       {mode === 'tag' && (
         <div className="flex flex-wrap items-center gap-2">
-          <select aria-label="Etichetta" className="h-9 rounded-lg border border-input bg-card px-2 text-sm" value={tagId} onChange={e => setTagId(e.target.value)}>
+          <select
+            aria-label="Etichetta"
+            className="h-9 rounded-lg border border-input bg-card px-2 text-sm"
+            value={tagId}
+            onChange={e => setTagId(e.target.value)}
+          >
             <option value="">Scegli un’etichetta</option>
             {tags.map(t => (
               <option key={t.id} value={t.id}>
@@ -92,10 +97,13 @@ export function BulkBar({ entityType, selected, tags, customDefs, staticSegments
             size="sm"
             disabled={!tagId || pending}
             onClick={() =>
-              run(async () => {
-                const r = await bulkTag(entityType, selected, tagId)
-                return r
-              }, `Etichetta aggiunta a ${n === 1 ? '1 riga' : `${n} righe`}.`)
+              run(
+                async () => {
+                  const r = await bulkTag(entityType, selected, tagId)
+                  return r
+                },
+                `Etichetta aggiunta a ${n === 1 ? '1 riga' : `${n} righe`}.`,
+              )
             }
           >
             Applica
@@ -105,7 +113,12 @@ export function BulkBar({ entityType, selected, tags, customDefs, staticSegments
       )}
       {mode === 'field' && (
         <div className="flex flex-wrap items-center gap-2">
-          <select aria-label="Campo" className="h-9 rounded-lg border border-input bg-card px-2 text-sm" value={field} onChange={e => setField(e.target.value as BulkField)}>
+          <select
+            aria-label="Campo"
+            className="h-9 rounded-lg border border-input bg-card px-2 text-sm"
+            value={field}
+            onChange={e => setField(e.target.value as BulkField)}
+          >
             {fields.map(f => (
               <option key={f.value} value={f.value}>
                 {f.label}
@@ -113,14 +126,23 @@ export function BulkBar({ entityType, selected, tags, customDefs, staticSegments
             ))}
           </select>
           <Input aria-label="Nuovo valore" className="h-8 max-w-56" placeholder="Nuovo valore" value={value} onChange={e => setValue(e.target.value)} />
-          <Button size="sm" disabled={pending} onClick={() => run(() => bulkUpdateField(entityType, selected, field, value), `${n === 1 ? '1 riga modificata' : `${n} righe modificate`}.`)}>
+          <Button
+            size="sm"
+            disabled={pending}
+            onClick={() => run(() => bulkUpdateField(entityType, selected, field, value), `${n === 1 ? '1 riga modificata' : `${n} righe modificate`}.`)}
+          >
             Applica
           </Button>
         </div>
       )}
       {mode === 'segment' && (
         <div className="flex flex-wrap items-center gap-2">
-          <select aria-label="Segmento fisso" className="h-9 rounded-lg border border-input bg-card px-2 text-sm" value={segmentId} onChange={e => setSegmentId(e.target.value)}>
+          <select
+            aria-label="Segmento fisso"
+            className="h-9 rounded-lg border border-input bg-card px-2 text-sm"
+            value={segmentId}
+            onChange={e => setSegmentId(e.target.value)}
+          >
             <option value="">Scegli un segmento fisso</option>
             {staticSegments.map(s => (
               <option key={s.id} value={s.id}>

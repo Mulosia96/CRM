@@ -72,25 +72,27 @@ export function ConsentsCard({ contactId, consents, canErase, readOnly = false }
       </ul>
       {!readOnly && <Input aria-label="Come è stato raccolto" className="h-8" value={source} onChange={e => setSource(e.target.value)} />}
       <div className="flex flex-wrap gap-2 border-t pt-3">
-        <Button
-          size="sm"
-          variant="outline"
-          disabled={pending}
-          onClick={() =>
-            startTransition(async () => {
-              const r = await exportPerson(contactId)
-              if (!r.ok) return setMessage(r.error)
-              const url = URL.createObjectURL(new Blob([r.data.json], { type: 'application/json' }))
-              const a = document.createElement('a')
-              a.href = url
-              a.download = r.data.filename
-              a.click()
-              URL.revokeObjectURL(url)
-            })
-          }
-        >
-          Esporta i dati di questa persona
-        </Button>
+        {!readOnly && (
+          <Button
+            size="sm"
+            variant="outline"
+            disabled={pending}
+            onClick={() =>
+              startTransition(async () => {
+                const r = await exportPerson(contactId)
+                if (!r.ok) return setMessage(r.error)
+                const url = URL.createObjectURL(new Blob([r.data.json], { type: 'application/json' }))
+                const a = document.createElement('a')
+                a.href = url
+                a.download = r.data.filename
+                a.click()
+                URL.revokeObjectURL(url)
+              })
+            }
+          >
+            Esporta i dati di questa persona
+          </Button>
+        )}
         {canErase && (
           <Button size="sm" variant="destructive" onClick={() => setShowErase(!showErase)}>
             Elimina definitivamente

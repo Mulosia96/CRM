@@ -112,6 +112,7 @@ export function FormEditor({
                 <Checkbox
                   checked={f.fields.includes(field.key)}
                   onCheckedChange={v => setF({ ...f, fields: v ? [...f.fields, field.key] : f.fields.filter(x => x !== field.key) })}
+                  aria-label={field.label}
                 />
                 {field.label}
               </label>
@@ -123,7 +124,11 @@ export function FormEditor({
           <Textarea id={`${key}-consent`} value={f.consentText} onChange={e => setF({ ...f, consentText: e.target.value })} />
         </div>
         <label className="flex items-center gap-2 text-sm">
-          <Checkbox checked={f.requireConsentEmail} onCheckedChange={v => setF({ ...f, requireConsentEmail: v })} />
+          <Checkbox
+            checked={f.requireConsentEmail}
+            onCheckedChange={v => setF({ ...f, requireConsentEmail: v })}
+            aria-label="Il consenso è obbligatorio per inviare"
+          />
           Il consenso è obbligatorio per inviare (per esempio per l’iscrizione alla newsletter)
         </label>
         <div className="flex flex-wrap gap-4">

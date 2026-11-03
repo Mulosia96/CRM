@@ -3,7 +3,7 @@ import { and, count, desc, eq, isNull, sql, type SQL } from 'drizzle-orm'
 import type { Tx } from '@/db/client'
 import { companies, consents, contacts, loyaltyCards, orders, type Modules } from '@/db/schema'
 import { can, type RoleGrant } from '@/features/members/permissions'
-import { countSegment, listSegments } from '@/features/segments/service'
+import { countSegment, listSegments, type SegmentCount } from '@/features/segments/service'
 
 export type Period = 'oggi' | '30g' | 'anno'
 export const PERIODS: Period[] = ['oggi', '30g', 'anno']
@@ -22,8 +22,8 @@ export type HomeStats = {
   contacts: number
   companies: number
   sources: { source: string; count: number }[]
-  /** count is null when the segment's definition no longer works */
-  segments: { id: string; name: string; count: number | null }[]
+  /** count is null when the segment's definition no longer works, 'hidden' when it uses data the role cannot see */
+  segments: { id: string; name: string; count: SegmentCount }[]
 }
 
 const ROME = sql.raw(`'Europe/Rome'`)
@@ -73,8 +73,8 @@ export async function homeStats(
   const n = sql`${now.toISOString()}::timestamptz`
   const { start, prevStart, prevEnd } = windows(period, n)
   const seesContacts = can(role, 'contacts', 'view')
-  // Same rule as the orders page and the cash desk.
-  const seesOrders = (modules?.orders ?? true) && (can(role, 'orders', 'view') || can(role, 'loyalty_desk', 'view'))
+  // One rule everywhere (menu, orders pages, search): orders and sales only with orders.view.
+  const seesOrders = (modules?.orders ?? true) && can(role, 'orders', 'view')
   const seesLoyalty = (modules?.loyalty ?? true) && (can(role, 'loyalty_desk', 'view') || can(role, 'loyalty_rules', 'view'))
   const liveContacts = and(eq(contacts.accountId, accountId), isNull(contacts.deletedAt))
   const num = async (q: Promise<{ n: number | string | null }[]>) => Number((await q)[0]?.n ?? 0)

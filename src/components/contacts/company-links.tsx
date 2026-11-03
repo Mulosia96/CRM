@@ -76,7 +76,7 @@ export function CompanyLinks({ contactId, links, readOnly = false }: { contactId
               onChange={e => setRole(e.target.value)}
             />
             <label className="flex items-center gap-2 text-sm">
-              <Checkbox checked={primary} onCheckedChange={v => setPrimary(v)} />
+              <Checkbox checked={primary} onCheckedChange={v => setPrimary(v)} aria-label="Azienda principale" />
               Azienda principale
             </label>
           </div>

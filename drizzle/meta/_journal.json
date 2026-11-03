@@ -225,6 +225,13 @@
       "when": 1793637497892,
       "tag": "0031_permission_policies",
       "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1793656945765,
+      "tag": "0032_timeline_hidden_kinds",
+      "breakpoints": true
     }
   ]
 }

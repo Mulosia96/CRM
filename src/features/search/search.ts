@@ -20,8 +20,8 @@ export async function searchAll(tx: Tx, accountId: string, q: string, role: Role
   if (text.length < 2) return []
   const pattern = '%' + escapeLike(text) + '%'
   const seesContacts = can(role, 'contacts', 'view')
-  // Same rule as the orders page: the orders list or the cash desk.
-  const seesOrders = can(role, 'orders', 'view') || can(role, 'loyalty_desk', 'view')
+  // Same rule as the menu and the orders pages.
+  const seesOrders = can(role, 'orders', 'view')
 
   const [people, orgs, segs, ords] = await Promise.all([
     seesContacts

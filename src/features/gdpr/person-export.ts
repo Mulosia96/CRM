@@ -13,7 +13,8 @@ import { requirePermission } from '@/features/members/permissions'
 
 /** Right of access (design §5.17): everything the CRM knows about one person, as JSON. */
 export async function exportPersonFor(ctx: ServiceCtx, contactId: string): Promise<ActionResult<{ filename: string; json: string }>> {
-  const denied = requirePermission(ctx, 'contacts', 'export')
+  // Answering a person's request is part of working on contacts (everyone could, before roles): not the list export.
+  const denied = requirePermission(ctx, 'contacts', 'edit')
   if (denied) return denied
   return withUserDb(ctx.userId, async tx => {
     const c = await getContact(tx, ctx.accountId, contactId)
@@ -41,7 +42,12 @@ export async function exportPersonFor(ctx: ServiceCtx, contactId: string): Promi
       ? await tx
           .select()
           .from(orderLines)
-          .where(inArray(orderLines.orderId, orderRows.map(o => o.id)))
+          .where(
+            inArray(
+              orderLines.orderId,
+              orderRows.map(o => o.id),
+            ),
+          )
           .orderBy(asc(orderLines.position))
       : []
     const [card] = await tx
@@ -91,7 +97,12 @@ export async function exportPersonFor(ctx: ServiceCtx, contactId: string): Promi
       },
     }
     await recordAudit(tx, { accountId: ctx.accountId, actorUserId: ctx.userId, action: 'export_person', entityType: 'contact', entityId: contactId })
-    const slug = [c.firstName, c.lastName].filter(Boolean).join('-').toLowerCase().replace(/[^a-z0-9-]+/g, '') || 'contatto'
+    const slug =
+      [c.firstName, c.lastName]
+        .filter(Boolean)
+        .join('-')
+        .toLowerCase()
+        .replace(/[^a-z0-9-]+/g, '') || 'contatto'
     return ok({ filename: `dati-persona-${slug}.json`, json: JSON.stringify(data, null, 2) })
   })
 }
