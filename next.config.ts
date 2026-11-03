@@ -1,6 +1,9 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  // MJML reads its own files at runtime (uglify-js, html-minifier) and nodemailer opens sockets: both stay
+  // plain Node.js packages instead of being bundled (they run in the email worker and in server code).
+  serverExternalPackages: ["mjml", "nodemailer"],
   // Every page of the CRM depends on the signed-in user and their account, so
   // pages render per request. Cache Components (static shells) is left off on purpose.
   experimental: {

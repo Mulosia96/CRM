@@ -82,3 +82,14 @@ export async function currentConsents(tx: Tx, accountId: string, contactId: stri
   }
   return out
 }
+
+/** Latest status of one consent of a person ('unknown' if never recorded). */
+export async function currentConsentStatus(tx: Tx, accountId: string, contactId: string, purpose: ConsentPurpose): Promise<ConsentStatus | 'unknown'> {
+  const [latest] = await tx
+    .select({ status: consents.status })
+    .from(consents)
+    .where(and(eq(consents.accountId, accountId), eq(consents.contactId, contactId), eq(consents.purpose, purpose)))
+    .orderBy(desc(consents.recordedAt))
+    .limit(1)
+  return latest?.status ?? 'unknown'
+}

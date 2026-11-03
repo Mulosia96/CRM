@@ -113,3 +113,37 @@ export async function setTheme(userId: string, theme: 'dark' | 'light' | 'system
     insert into public.user_preferences (user_id, theme) values (${userId}, ${theme})
     on conflict (user_id) do update set theme = excluded.theme`
 }
+
+export async function addList(accountId: string, name: string): Promise<string> {
+  const [row] = await db()`insert into public.mailing_lists (account_id, name) values (${accountId}, ${name}) returning id`
+  return row.id
+}
+
+export async function subscribe(accountId: string, listId: string, contactId: string, status: 'subscribed' | 'pending' | 'unsubscribed' = 'subscribed') {
+  await db()`
+    insert into public.list_subscriptions (account_id, list_id, contact_id, status, source, subscribed_at)
+    values (${accountId}, ${listId}, ${contactId}, ${status}, 'manual', now())`
+}
+
+export async function grantEmailConsent(accountId: string, contactId: string) {
+  await db()`
+    insert into public.consents (account_id, contact_id, purpose, status, source, notice_text)
+    values (${accountId}, ${contactId}, 'email_marketing', 'granted', 'Banco', 'Consenso di prova')`
+}
+
+/** A campaign already sent to one person through the given lists: returns the id of the email. */
+export async function addSentCampaignEmail(accountId: string, contactId: string, email: string, lists: string[]): Promise<string> {
+  const audience = { lists, segments: [], excludeLists: [], excludeSegments: [] }
+  const [c] = await db()`
+    insert into public.campaigns (account_id, name, subject, blocks, status, audience)
+    values (${accountId}, 'Promo di prova', 'Offerta', '[]'::jsonb, 'sent', ${db().json(audience)}) returning id`
+  const [m] = await db()`
+    insert into public.email_messages (account_id, campaign_id, contact_id, to_email, kind, subject, status, sent_at)
+    values (${accountId}, ${c.id}, ${contactId}, ${email}, 'campaign', 'Offerta', 'sent', now()) returning id`
+  return m.id
+}
+
+export async function subscriptionStatus(listId: string, contactId: string): Promise<string | undefined> {
+  const [row] = await db()`select status from public.list_subscriptions where list_id = ${listId} and contact_id = ${contactId}`
+  return row?.status
+}

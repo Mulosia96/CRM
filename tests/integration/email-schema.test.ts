@@ -22,6 +22,7 @@ import { createTestAccount, createTestUser, memberWithRole, resetDb } from './he
 
 let a: string
 let b: string
+let ownerA: string
 let ownerB: string
 let anna: string
 const user: Partial<Record<PresetKey, string>> = {}
@@ -48,6 +49,7 @@ async function seed(accountId: string, contactId: string) {
 beforeEach(async () => {
   await resetDb()
   const oa = await createTestUser()
+  ownerA = oa.userId
   a = (await createTestAccount(oa.userId)).accountId
   const ob = await createTestUser()
   ownerB = ob.userId
@@ -142,8 +144,7 @@ test('a subscription is unique per list and person', async () => {
 })
 
 test('only the system changes the suspension of the sends, not even the owner', async () => {
-  const owner = (await adminDb.execute<{ user_id: string }>(sql`select user_id from memberships where account_id = ${a} limit 1`))[0].user_id
-  const asOwner = { userId: owner, accountId: a, role: grantFor('titolare') }
+  const asOwner = { userId: ownerA, accountId: a, role: grantFor('titolare') }
   await expect(
     withUserDb(asOwner.userId, tx => tx.update(emailSettings).set({ suspendedAt: null, suspendedReason: 'mio' }).where(sql`${emailSettings.accountId} = ${a}`)),
   ).rejects.toThrow()
