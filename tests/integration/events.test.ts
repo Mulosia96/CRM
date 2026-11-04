@@ -4,6 +4,7 @@ import { adminDb } from '@/db/admin'
 import { withUserDb } from '@/db/client'
 import { campaigns, consents, contacts, emailMessages, eventPeople, orders, timelineEvents } from '@/db/schema'
 import { createCampaignFor, updateCampaignFor } from '@/features/campaigns/service'
+import { addOccasionFor, deleteOccasionFor, listOccasions } from '@/features/events/own-occasions'
 import { eventReport } from '@/features/events/report'
 import { createEventFor, deleteEventFor, quickAddPersonFor, setEventPersonFor, updateEventFor } from '@/features/events/service'
 import { grantFor, type PresetKey } from '@/features/members/permissions'
@@ -140,5 +141,18 @@ describe('the numbers of an event', () => {
     expect(r).toEqual({ reached: 3, invited: 3, registered: 2, present: 1, clicked: 1, campaigns: 2, sales: { orders: 1, totalCents: 1800 } })
     const m = await withUserDb(as.marketing!.userId, tx => eventReport(tx, accountId, id, as.marketing!.role))
     expect(m.sales).toBeUndefined()
+  })
+})
+
+describe('the recurring dates of the business', () => {
+  test('added with a real day of the month, listed, removed; not by the till role', async () => {
+    expect(await addOccasionFor(owner, { name: 'Anniversario', month: 11, day: 15 })).toMatchObject({ ok: true })
+    expect(await addOccasionFor(owner, { name: 'Sbagliata', month: 4, day: 31 })).toMatchObject({ ok: false, code: 'invalid' })
+    expect(await addOccasionFor(owner, { name: ' ', month: 1, day: 1 })).toMatchObject({ ok: false, code: 'invalid' })
+    expect(await addOccasionFor(as.cassa!, { name: 'Festa', month: 1, day: 1 })).toMatchObject({ ok: false, code: 'forbidden' })
+    const list = await withUserDb(owner.userId, tx => listOccasions(tx, accountId))
+    expect(list).toMatchObject([{ name: 'Anniversario', month: 11, day: 15 }])
+    expect(await deleteOccasionFor(owner, list[0].id)).toMatchObject({ ok: true })
+    expect(await withUserDb(owner.userId, tx => listOccasions(tx, accountId))).toEqual([])
   })
 })

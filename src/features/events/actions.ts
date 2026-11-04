@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache'
 import type { EventPersonStatus } from '@/db/schema'
 import type { ActionResult } from '@/lib/action-result'
 import { currentServiceCtx } from '@/lib/service-ctx'
+import { addOccasionFor, deleteOccasionFor } from './own-occasions'
 import { createEventFor, deleteEventFor, quickAddPersonFor, removeEventPersonFor, setEventPersonFor, updateEventFor, type EventInput } from './service'
 
 export async function createEvent(input: EventInput): Promise<ActionResult<{ id: string }>> {
@@ -42,5 +43,17 @@ export async function quickAddPerson(
 ): Promise<ActionResult<{ contactId: string; created: boolean }>> {
   const r = await quickAddPersonFor(await currentServiceCtx(), eventId, input)
   if (r.ok) revalidatePath(`/eventi/${eventId}`)
+  return r
+}
+
+export async function addOccasion(input: { name: string; month: number; day: number }): Promise<ActionResult<{ id: string }>> {
+  const r = await addOccasionFor(await currentServiceCtx(), input)
+  if (r.ok) revalidatePath('/impostazioni/occasioni')
+  return r
+}
+
+export async function deleteOccasion(id: string): Promise<ActionResult<null>> {
+  const r = await deleteOccasionFor(await currentServiceCtx(), id)
+  if (r.ok) revalidatePath('/impostazioni/occasioni')
   return r
 }

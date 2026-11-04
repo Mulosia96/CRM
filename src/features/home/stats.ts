@@ -1,7 +1,8 @@
 import 'server-only'
 import { and, count, desc, eq, isNull, sql, type SQL } from 'drizzle-orm'
 import type { Tx } from '@/db/client'
-import { companies, consents, contacts, loyaltyCards, orders, type Modules } from '@/db/schema'
+import { accountOccasions, campaigns, companies, consents, contacts, loyaltyCards, orders, type Modules } from '@/db/schema'
+import { upcomingOccasions } from '@/features/events/occasions'
 import { can, type RoleGrant } from '@/features/members/permissions'
 import { countSegment, listSegments, type SegmentCount } from '@/features/segments/service'
 
@@ -9,7 +10,7 @@ export type Period = 'oggi' | '30g' | 'anno'
 export const PERIODS: Period[] = ['oggi', '30g', 'anno']
 
 export type KpiKey = 'sales' | 'newContacts' | 'members' | 'consenting'
-export type TodoKey = 'pendingOrders' | 'birthdaysToday' | 'lapsed'
+export type TodoKey = 'pendingOrders' | 'birthdaysToday' | 'lapsed' | 'scheduledToday' | 'occasions'
 
 export type HomeStats = {
   /** Only the figures the role can see; `sales` in cents; `previous` is the same figure for the period before. */
@@ -18,7 +19,8 @@ export type HomeStats = {
   weeklyOf: 'sales' | 'newContacts'
   /** The last 8 weeks, Monday to Sunday in Rome, oldest first. */
   weekly: { weekStart: string; value: number }[]
-  todo: { key: TodoKey; count: number; href: string }[]
+  /** detail: the time of the first campaign of the day, or the name of the next occasion (with daysLeft). */
+  todo: { key: TodoKey; count: number; href: string; detail?: string; daysLeft?: number }[]
   contacts: number
   companies: number
   sources: { source: string; count: number }[]
@@ -68,7 +70,7 @@ export async function homeStats(
   role: RoleGrant,
   period: Period,
   now: Date = new Date(),
-  modules?: Pick<Modules, 'orders' | 'loyalty'>,
+  modules?: Partial<Pick<Modules, 'orders' | 'loyalty' | 'campaigns' | 'events'>>,
 ): Promise<HomeStats> {
   const n = sql`${now.toISOString()}::timestamptz`
   const { start, prevStart, prevEnd } = windows(period, n)
@@ -177,6 +179,37 @@ export async function homeStats(
         ),
     )
     todo.push({ key: 'lapsed', count: lapsed, href: lapsedHref(from, to) })
+  }
+
+  if (can(role, 'campaigns', 'view')) {
+    // Campaigns that leave later today (Rome): the time of the first one goes in the line.
+    const today = romeDate(now)
+    const due = await tx
+      .select({ at: campaigns.scheduledAt })
+      .from(campaigns)
+      .where(
+        and(
+          eq(campaigns.accountId, accountId),
+          eq(campaigns.status, 'scheduled'),
+          sql`(${campaigns.scheduledAt} at time zone ${ROME})::date = ${today}::date`,
+        ),
+      )
+      .orderBy(campaigns.scheduledAt)
+    if (due.length)
+      todo.push({
+        key: 'scheduledToday',
+        count: due.length,
+        href: '/campagne?stato=scheduled',
+        detail: new Intl.DateTimeFormat('it-IT', { timeZone: 'Europe/Rome', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(due[0].at!),
+      })
+    if ((modules?.campaigns ?? true) || modules?.events) {
+      const own = await tx
+        .select({ name: accountOccasions.name, month: accountOccasions.month, day: accountOccasions.day })
+        .from(accountOccasions)
+        .where(eq(accountOccasions.accountId, accountId))
+      const next = upcomingOccasions(own, today)
+      if (next.length) todo.push({ key: 'occasions', count: next.length, href: '/eventi#occasioni', detail: next[0].name, daysLeft: next[0].daysLeft })
+    }
   }
 
   const [[{ n: contactCount }], [{ n: companyCount }], sources, segs] = await Promise.all([

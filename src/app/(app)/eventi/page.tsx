@@ -1,10 +1,13 @@
 import Link from 'next/link'
 import { Plus } from 'lucide-react'
+import { OccasionsCalendar } from '@/components/events/occasions-calendar'
 import { EmptyState } from '@/components/layout/empty-state'
 import { PageHeader } from '@/components/layout/page-header'
 import { Panel } from '@/components/layout/panel'
 import { Button } from '@/components/ui/button'
 import { withUserDb } from '@/db/client'
+import { upcomingOccasions } from '@/features/events/occasions'
+import { listOccasions } from '@/features/events/own-occasions'
 import { listEvents, type EventRow } from '@/features/events/service'
 import { can } from '@/features/members/permissions'
 import { getAppContext } from '@/lib/context'
@@ -39,7 +42,8 @@ function EventList({ rows }: { rows: EventRow[] }) {
 export default async function EventsPage() {
   const ctx = await getAppContext()
   guard(ctx, 'campaigns')
-  const { next, past } = await withUserDb(ctx.userId, tx => listEvents(tx, ctx.account.id))
+  const { next, past, own } = await withUserDb(ctx.userId, async tx => ({ ...(await listEvents(tx, ctx.account.id)), own: await listOccasions(tx, ctx.account.id) }))
+  const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Rome' }).format(new Date())
   return (
     <div className="mx-auto max-w-5xl space-y-4 p-4 md:p-6">
       <PageHeader
@@ -60,6 +64,9 @@ export default async function EventsPage() {
         ) : (
           <EventList rows={next} />
         )}
+      </Panel>
+      <Panel id="occasioni" title="Occasioni dei prossimi tre mesi" className="scroll-mt-20">
+        <OccasionsCalendar occasions={upcomingOccasions(own, today, 90)} settingsHref={can(ctx.role, 'campaigns', 'edit') ? '/impostazioni/occasioni' : undefined} />
       </Panel>
       {past.length > 0 && (
         <Panel title="Passati" className="p-0 [&>div]:px-4 [&>div]:pt-4">

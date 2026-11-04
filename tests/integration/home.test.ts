@@ -1,9 +1,9 @@
 import { grantFor } from '@/features/members/permissions'
-import { beforeEach, expect, test } from 'vitest'
+import { beforeEach, describe, expect, test } from 'vitest'
 import { eq, sql } from 'drizzle-orm'
 import { adminDb } from '@/db/admin'
 import { withUserDb } from '@/db/client'
-import { contacts, loyaltyCards, orders } from '@/db/schema'
+import { accountOccasions, campaigns, contacts, loyaltyCards, orders } from '@/db/schema'
 import { createCompanyFor } from '@/features/companies/service'
 import { createContactFor } from '@/features/contacts/service'
 import { recordConsentFor } from '@/features/gdpr/consents'
@@ -163,4 +163,30 @@ test('contacts in the trash do not count; totals, sources and segments as before
   expect(s).toMatchObject({ contacts: 2, companies: 1 })
   expect(s.sources).toEqual([{ source: 'manual', count: 2 }])
   expect(s.segments).toEqual([expect.objectContaining({ name: 'Tutti', count: 2 })])
+})
+
+describe('the reminders of campaigns and occasions', () => {
+  // 6 November 2026, 10:00 in Rome: Black Friday (27 November) is 21 days away.
+  const now = new Date('2026-11-06T09:00:00Z')
+  const modules = { orders: true, loyalty: true, campaigns: true, events: false }
+  const at = (role: RoleGrant = ctx.role, m = modules) => withUserDb(ctx.userId, tx => homeStats(tx, ctx.accountId, role, '30g', now, m))
+  const campaign = (status: 'scheduled' | 'draft', scheduledAt: Date) =>
+    adminDb.insert(campaigns).values({ accountId: ctx.accountId, name: 'Promo', subject: 'x', blocks: [], status, scheduledAt })
+
+  test('a campaign scheduled today at 18:00 in Rome', async () => {
+    await campaign('scheduled', new Date('2026-11-06T17:00:00Z'))
+    await campaign('scheduled', new Date('2026-11-07T17:00:00Z'))
+    await campaign('draft', new Date('2026-11-06T18:00:00Z'))
+    expect((await at()).todo.find(i => i.key === 'scheduledToday')).toEqual({ key: 'scheduledToday', count: 1, href: '/campagne?stato=scheduled', detail: '18:00' })
+    expect((await at(grantFor('cassa'))).todo.map(i => i.key)).not.toContain('scheduledToday')
+  })
+
+  test('the next occasion within 21 days, with the recurring dates of the business', async () => {
+    const o = (await at()).todo.find(i => i.key === 'occasions')
+    expect(o).toEqual({ key: 'occasions', count: 1, href: '/eventi#occasioni', detail: 'Black Friday', daysLeft: 21 })
+    await adminDb.insert(accountOccasions).values({ accountId: ctx.accountId, name: 'Anniversario', month: 11, day: 15 })
+    expect((await at()).todo.find(i => i.key === 'occasions')).toMatchObject({ count: 2, detail: 'Anniversario', daysLeft: 9 })
+    expect((await at(grantFor('cassa'))).todo.map(i => i.key)).not.toContain('occasions')
+    expect((await at(ctx.role, { ...modules, campaigns: false })).todo.map(i => i.key)).not.toContain('occasions')
+  })
 })

@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { Download, FileText, Gift, Globe, History, LayoutGrid, ListPlus, Mail, ShieldCheck, Tag, Users, type LucideIcon } from 'lucide-react'
+import { CalendarHeart, Download, FileText, Gift, Globe, History, LayoutGrid, ListPlus, Mail, ShieldCheck, Tag, Users, type LucideIcon } from 'lucide-react'
 import { PageHeader } from '@/components/layout/page-header'
 import { can, type Action, type Area } from '@/features/members/permissions'
 import { getAppContext } from '@/lib/context'
@@ -39,6 +39,14 @@ const GROUPS: { title: string; sections: Section[] }[] = [
         title: 'Stile delle email',
         text: 'Logo, colore e piè di pagina di ogni email.',
         icon: Mail,
+        module: 'campaigns',
+        need: ['campaigns', 'view'],
+      },
+      {
+        href: '/impostazioni/occasioni',
+        title: 'Ricorrenze',
+        text: 'Le date della tua attività da ricordare ogni anno, come l’anniversario.',
+        icon: CalendarHeart,
         module: 'campaigns',
         need: ['campaigns', 'view'],
       },
