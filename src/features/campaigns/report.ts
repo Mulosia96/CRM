@@ -60,10 +60,17 @@ export async function attributedSales(tx: Tx, accountId: string, campaignIds: st
     where o.account_id = ${accountId} and o.status = 'completed'
       and o.contact_id in (select m.contact_id from email_messages m where m.campaign_id in (${ids}) and m.last_click_at is not null)
       and (
-        select m.campaign_id from email_messages m
-        where m.account_id = ${accountId} and m.contact_id = o.contact_id and m.campaign_id is not null
-          and m.last_click_at <= o.ordered_at and m.last_click_at >= o.ordered_at - interval '7 days'
-        order by m.last_click_at desc limit 1
+        -- The click of each email that came before the order: the last one, or the first when the person clicked again
+        -- after ordering (otherwise a second visit would take the sale away).
+        select x.campaign_id from (
+          select m.campaign_id,
+                 case when m.last_click_at <= o.ordered_at then m.last_click_at
+                      when m.first_click_at <= o.ordered_at then m.first_click_at end as clicked_at
+          from email_messages m
+          where m.account_id = ${accountId} and m.contact_id = o.contact_id and m.campaign_id is not null and m.first_click_at is not null
+        ) x
+        where x.clicked_at >= o.ordered_at - interval '7 days'
+        order by x.clicked_at desc limit 1
       ) in (${ids})`)) as unknown as { orders: number; total: string | null }[]
   return { orders: row.orders, totalCents: Number(row.total ?? 0) }
 }

@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, test } from 'vitest'
 import { and, eq, sql } from 'drizzle-orm'
 import { adminDb } from '@/db/admin'
-import { campaigns, contacts, emailMessages, emailSettings, emailSuppressions, timelineEvents } from '@/db/schema'
+import { campaigns, consents, contacts, emailMessages, emailSettings, emailSuppressions, timelineEvents } from '@/db/schema'
 import { rampLimit, recoverInterrupted, runQueueOnce } from '@/features/email/queue'
 import { memoryTransport } from '@/features/email/transport'
 import { createTestAccount, createTestUser, resetDb } from './helpers'
@@ -30,8 +30,10 @@ beforeEach(async () => {
   campaignId = c.id
 })
 
+/** A person with consent to promotional emails (checked again when each campaign email leaves). */
 async function person(name: string, email: string) {
   const [c] = await adminDb.insert(contacts).values({ accountId, firstName: name, email }).returning({ id: contacts.id })
+  await adminDb.insert(consents).values({ accountId, contactId: c.id, purpose: 'email_marketing', status: 'granted', source: 'x', noticeText: 'x' })
   return c.id
 }
 

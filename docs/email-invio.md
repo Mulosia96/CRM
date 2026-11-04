@@ -48,7 +48,7 @@ I record impiegano da pochi minuti a qualche ora a diventare attivi. In SES l'id
 Il CRM deve sapere quando un'email rimbalza o viene segnalata come spam: così blocca gli indirizzi sbagliati e protegge la reputazione di tutte le attività.
 
 1. Apri **Amazon SNS** (stessa regione) → *Topics* → *Create topic*: tipo **Standard**, nome `crm-email-events`.
-2. *Subscriptions* → *Create subscription*: topic `crm-email-events`, protocollo **HTTPS**, endpoint `https://<indirizzo del CRM online>/api/email/ses`. Si fa quando il CRM è online (passo 6); il CRM conferma l'abbonamento da solo.
+2. *Subscriptions* → *Create subscription*: topic `crm-email-events`, protocollo **HTTPS**, endpoint `https://<indirizzo del CRM online>/api/email/ses`. Si fa quando il CRM è online (passo 6) **e dopo** aver messo su Render la variabile `SES_SNS_TOPIC_ARN` con l'ARN di questo argomento: il CRM conferma l'abbonamento da solo, ma solo per il suo argomento.
 3. In **SES** → *Configuration sets* → *Create set*: nome `crm`. Poi nel set → *Event destinations* → *Add destination*: eventi **Delivery**, **Bounce**, **Complaint** (anche **Reject**), destinazione **Amazon SNS**, topic `crm-email-events`.
 
 ## 5. Un utente solo per mandare email
@@ -84,6 +84,7 @@ Con il CRM online in fase A (`docs/messa-online.md`), in *Render → crm → Env
 | `AWS_ACCESS_KEY_ID` | la Access key del passo 5 |
 | `AWS_SECRET_ACCESS_KEY` | la Secret access key del passo 5 |
 | `SES_CONFIGURATION_SET` | `crm` |
+| `SES_SNS_TOPIC_ARN` | l’ARN dell’argomento SNS `crm-email-events` (in *SNS → Topics*, comincia con `arn:aws:sns:`): il CRM ascolta solo le notifiche di questo argomento |
 | `EMAIL_FROM_DOMAIN` | `invii.nomecrm.it` |
 | `EMAIL_LINK_SECRET` | 32 caratteri casuali (per esempio da un gestore di password) |
 | `ADMIN_ALERT_EMAIL` | la tua email, per gli avvisi di invii sospesi |

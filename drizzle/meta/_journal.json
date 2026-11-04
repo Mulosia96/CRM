@@ -281,6 +281,27 @@
       "when": 1793782454439,
       "tag": "0039_event_people_mail_grants",
       "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1793786129925,
+      "tag": "0040_review_fixes",
+      "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "7",
+      "when": 1793786563730,
+      "tag": "0041_email_db_rules",
+      "breakpoints": true
+    },
+    {
+      "idx": 42,
+      "version": "7",
+      "when": 1793786600660,
+      "tag": "0042_email_insert_rule",
+      "breakpoints": true
     }
   ]
 }

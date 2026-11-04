@@ -18,16 +18,20 @@ import { createTestAccount, createTestUser, memberWithRole, resetDb } from './he
 let owner: ServiceCtx
 let accountId: string
 const as: Partial<Record<PresetKey, ServiceCtx>> = {}
+/** The sign-in address of each person: a test email goes only there (also checked by the database). */
+const emailOf: Record<string, string> = {}
 
 beforeEach(async () => {
   await resetDb()
   const o = await createTestUser()
   accountId = (await createTestAccount(o.userId, 'Pizzeria Da Lucia')).accountId
   owner = { userId: o.userId, accountId, role: grantFor('titolare') }
+  emailOf.owner = o.email
   for (const preset of ['marketing', 'cassa'] as const) {
     const u = await createTestUser()
     await memberWithRole(accountId, u.userId, preset)
     as[preset] = { userId: u.userId, accountId, role: grantFor(preset) }
+    emailOf[preset] = u.email
   }
 })
 
@@ -85,14 +89,14 @@ describe('test email', () => {
   const content = { subject: 'Offerta di novembre', blocks: [{ id: 'h', type: 'heading' as const, text: 'Ciao {{nome}}', align: 'left' as const }] }
 
   test('goes to the address of the person who asks, with "[Prova]" before the subject', async () => {
-    expect(await sendTestEmailFor(as.marketing!, 'marketing@example.com', content)).toMatchObject({ ok: true })
+    expect(await sendTestEmailFor(as.marketing!, emailOf.marketing, content)).toMatchObject({ ok: true })
     const [m] = await adminDb.select().from(emailMessages).where(eq(emailMessages.kind, 'test'))
-    expect(m).toMatchObject({ toEmail: 'marketing@example.com', subject: '[Prova] Offerta di novembre', status: 'queued', contactId: null })
+    expect(m).toMatchObject({ toEmail: emailOf.marketing, subject: '[Prova] Offerta di novembre', status: 'queued', contactId: null })
   })
 
   test('at most 10 an hour for each person', async () => {
-    for (let i = 0; i < 10; i++) expect(await sendTestEmailFor(owner, 'titolare@example.com', content)).toMatchObject({ ok: true })
-    expect(await sendTestEmailFor(owner, 'titolare@example.com', content)).toMatchObject({ ok: false, code: 'invalid' })
+    for (let i = 0; i < 10; i++) expect(await sendTestEmailFor(owner, emailOf.owner, content)).toMatchObject({ ok: true })
+    expect(await sendTestEmailFor(owner, emailOf.owner, content)).toMatchObject({ ok: false, code: 'invalid' })
   })
 
   test('the cash desk cannot send test emails', async () => {

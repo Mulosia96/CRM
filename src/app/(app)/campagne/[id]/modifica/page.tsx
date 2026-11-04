@@ -31,6 +31,11 @@ export default async function EditCampaignPage({ params }: PageProps<'/campagne/
   return (
     <div className="mx-auto max-w-7xl space-y-4 p-4 md:p-6">
       <PageHeader back={{ href: `/campagne`, label: 'Tutte le campagne' }} title={campaign.name} description="Bozza: nessuno la riceve finché non la invii." />
+      {campaign.sendError && (
+        <p role="alert" className="rounded-lg border border-destructive/40 bg-destructive/10 p-3 text-sm">
+          La campagna programmata non è partita ed è tornata bozza: {campaign.sendError}. Controlla chi la riceve, poi riprogrammala dal riepilogo.
+        </p>
+      )}
       {/* Cleaned again before it reaches the page: whatever path the content took, no script runs in the editor. */}
       <CampaignEditor
         id={campaign.id}

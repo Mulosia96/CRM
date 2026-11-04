@@ -77,6 +77,27 @@ describe('notifications from Amazon SES', () => {
     expect(r.excluded.blocked).toBe(1)
   })
 
+  test('a bounce blocks only the address of that email, whatever else the notification lists', async () => {
+    const { messageId } = await sent('rimbalzo@example.com', 'ses-9')
+    await handleSesEvent({
+      eventType: 'Bounce',
+      mail: { messageId: 'ses-9' },
+      bounce: { bounceType: 'Permanent', bouncedRecipients: [{ emailAddress: 'rimbalzo@example.com' }, { emailAddress: 'innocente@example.com' }] },
+    })
+    expect(await status(messageId)).toBe('bounced')
+    expect((await adminDb.select().from(emailSuppressions)).map(s => s.email)).toEqual(['rimbalzo@example.com'])
+  })
+
+  test('a bounce or a spam report about another address changes nothing', async () => {
+    const { messageId, contactId } = await sent('anna@example.com', 'ses-10')
+    await handleSesEvent(bounce('ses-10', 'altro@example.com', 'Permanent'))
+    await handleSesEvent({ eventType: 'Complaint', mail: { messageId: 'ses-10' }, complaint: { complainedRecipients: [{ emailAddress: 'altro@example.com' }] } })
+    expect(await status(messageId)).toBe('sent')
+    expect(await adminDb.select().from(emailSuppressions)).toEqual([])
+    const rows = await adminDb.select().from(consents).where(eq(consents.contactId, contactId))
+    expect(rows.map(r => r.status)).toEqual(['granted'])
+  })
+
   test('a temporary bounce blocks nothing', async () => {
     const { messageId } = await sent('piena@example.com', 'ses-3')
     await handleSesEvent(bounce('ses-3', 'piena@example.com', 'Transient'))
@@ -166,6 +187,7 @@ describe('sending through Amazon SES', () => {
     process.env.EMAIL_TEST_ALLOWLIST = 'simone@example.com'
     for (const email of ['simone@example.com', 'cliente@example.com']) {
       const [p] = await adminDb.insert(contacts).values({ accountId, firstName: 'X', email }).returning({ id: contacts.id })
+      await adminDb.insert(consents).values({ accountId, contactId: p.id, purpose: 'email_marketing', status: 'granted', source: 'x', noticeText: 'x' })
       await adminDb.insert(emailMessages).values({ accountId, campaignId, contactId: p.id, toEmail: email, kind: 'campaign', subject: 'x' })
     }
     const transport = memoryTransport()

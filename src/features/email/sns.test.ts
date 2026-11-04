@@ -1,6 +1,6 @@
 import { createSign, generateKeyPairSync } from 'node:crypto'
 import { describe, expect, test } from 'vitest'
-import { stringToSign, verifySnsMessage, type SnsMessage } from './sns'
+import { fromOurTopic, stringToSign, verifySnsMessage, type SnsMessage } from './sns'
 
 const { privateKey, publicKey } = generateKeyPairSync('rsa', { modulusLength: 2048 })
 const publicPem = publicKey.export({ type: 'spki', format: 'pem' }).toString()
@@ -55,5 +55,22 @@ describe('verifySnsMessage', () => {
       SubscribeURL: 'https://sns.eu-central-1.amazonaws.com/?Action=ConfirmSubscription',
     })
     expect(await verifySnsMessage(m, fetchCert)).toBe(true)
+  })
+})
+
+describe('fromOurTopic', () => {
+  const ours = 'arn:aws:sns:eu-central-1:123456789012:crm-email-events'
+  test('only the topic set in SES_SNS_TOPIC_ARN; with none set, nothing', () => {
+    const saved = process.env.SES_SNS_TOPIC_ARN
+    try {
+      delete process.env.SES_SNS_TOPIC_ARN
+      expect(fromOurTopic({ TopicArn: ours })).toBe(false)
+      process.env.SES_SNS_TOPIC_ARN = ours
+      expect(fromOurTopic({ TopicArn: ours })).toBe(true)
+      expect(fromOurTopic({ TopicArn: 'arn:aws:sns:eu-central-1:999999999999:attacker' })).toBe(false)
+    } finally {
+      if (saved === undefined) delete process.env.SES_SNS_TOPIC_ARN
+      else process.env.SES_SNS_TOPIC_ARN = saved
+    }
   })
 })

@@ -14,11 +14,16 @@ export function startWorker(log: (msg: string) => void = console.log): { stop: (
   let current: Promise<void> = Promise.resolve()
 
   const turn = async () => {
+    const now = new Date()
+    // The scheduled work and the queue fail apart: a problem in one never stops the other.
     try {
-      const now = new Date()
       const interrupted = await recoverInterrupted(now)
       if (interrupted) log(`[email] ${interrupted} invii interrotti segnati, non ripetuti`)
       await dueWork(now)
+    } catch (e) {
+      log(`[email] errore del lavoro programmato: ${e instanceof Error ? e.message : String(e)}`)
+    }
+    try {
       const r = await runQueueOnce({ transport, now })
       if (r.sent || r.failed || r.skipped) log(`[email] inviate ${r.sent}, saltate ${r.skipped}, fallite ${r.failed}, rimandate ${r.deferred}`)
     } catch (e) {

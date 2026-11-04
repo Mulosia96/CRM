@@ -149,6 +149,8 @@ export const campaigns = pgTable(
     scheduledAt: timestamp('scheduled_at', { withTimezone: true }),
     sentAt: timestamp('sent_at', { withTimezone: true }),
     eventId: uuid('event_id').references(() => events.id, { onDelete: 'set null' }),
+    /** Why a scheduled campaign could not leave (it went back to draft), shown on its page. */
+    sendError: text('send_error'),
     /** Links of the email in the order they appear, frozen when the sending starts (click tokens point here). */
     links: text('links')
       .array()
@@ -185,6 +187,8 @@ export const emailMessages = pgTable(
     contactId: uuid('contact_id').references(() => contacts.id, { onDelete: 'cascade' }),
     toEmail: text('to_email').notNull(),
     kind: text('kind').$type<MessageKind>().notNull(),
+    /** How a campaign recipient was admitted: through a list or only through a segment (checked again at sending and at one-click unsubscribe). */
+    via: text('via').$type<'list' | 'segment'>(),
     status: text('status').$type<MessageStatus>().notNull().default('queued'),
     skipReason: text('skip_reason'),
     subject: text('subject').notNull(),
@@ -219,11 +223,17 @@ export const emailMessages = pgTable(
     index('email_messages_contact_idx').on(t.accountId, t.contactId),
     index('email_messages_campaign_idx').on(t.campaignId, t.status),
     pgPolicy('email_messages_select', { for: 'select', to: authenticatedRole, using: permittedTo(t.accountId, ['campaigns', 'view']) }),
-    // Users only queue a single email (contacts.edit) or a test email (campaigns.edit); everything else is the worker's.
+    // Users only queue, as themselves, a single email to the address of the contact (contacts.edit, 50 a day) or a test email
+    // to their own address (campaigns.edit, 10 an hour); everything else is the worker's. Functions in drizzle/0041.
     pgPolicy('email_messages_insert', {
       for: 'insert',
       to: authenticatedRole,
-      withCheck: sql`${isMemberOf(t.accountId)} and ((${t.kind} = 'single' and ${permittedTo(t.accountId, ['contacts', 'edit'])}) or (${t.kind} = 'test' and ${permittedTo(t.accountId, ['campaigns', 'edit'])}))`,
+      withCheck: sql`${isMemberOf(t.accountId)} and ${t.status} = 'queued' and ${t.campaignId} is null and ${t.createdBy} = (select auth.uid()) and (
+        (${t.kind} = 'single' and ${permittedTo(t.accountId, ['contacts', 'edit'])} and ${t.contactId} is not null
+          and ${t.toEmail} = (select c.email from public.contacts c where c.id = ${t.contactId} and c.account_id = ${t.accountId})
+          and public.my_recent_emails('single', interval '1 day') < 50)
+        or (${t.kind} = 'test' and ${permittedTo(t.accountId, ['campaigns', 'edit'])} and lower(${t.toEmail}) = public.my_email()
+          and public.my_recent_emails('test', interval '1 hour') < 10))`,
     }),
     ...mailPolicies('email_messages', t.accountId, ['select', 'insert', 'update', 'delete']),
     // The site form queues the confirmation email of a subscription.

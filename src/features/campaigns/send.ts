@@ -2,7 +2,7 @@ import 'server-only'
 import { createHash, createHmac, timingSafeEqual } from 'node:crypto'
 import { and, count, eq, inArray, sql } from 'drizzle-orm'
 import { adminDb } from '@/db/admin'
-import { withMailDb, withUserDb } from '@/db/client'
+import { asMailRole, withMailDb, withUserDb } from '@/db/client'
 import { campaigns, emailMessages, emailSettings } from '@/db/schema'
 import { rampLimit } from '@/features/email/queue'
 import { syncLinkedLists } from '@/features/mailing-lists/service'
@@ -65,7 +65,9 @@ export async function summaryFor(ctx: ServiceCtx, campaignId: string, now = new 
   return withUserDb(ctx.userId, async tx => {
     const c = await getCampaign(tx, ctx.accountId, campaignId)
     if (!c) return fail('Campagna non trovata', 'not_found')
-    const audience = await resolveAudience(tx, ctx.accountId, c.audience, now)
+    // Resolved as the worker will resolve it (crm_mail): a segment on orders counts the same for a role that does not see them.
+    // Only the counts reach the page.
+    const audience = await asMailRole(tx, ctx.accountId, () => resolveAudience(tx, ctx.accountId, c.audience, now))
     const [settings] = await tx.select().from(emailSettings).where(eq(emailSettings.accountId, ctx.accountId))
     const limit = rampLimit(settings?.firstSendAt ?? null, now)
     let todayLimit: number | null = null
@@ -122,7 +124,7 @@ export async function sendCampaignFor(
     if (s.n === 0) return fail('Nessuno riceverebbe questa campagna: cambia il pubblico', 'invalid')
     const [settings] = await tx.select({ suspendedAt: emailSettings.suspendedAt }).from(emailSettings).where(eq(emailSettings.accountId, ctx.accountId))
     if (settings?.suspendedAt) return fail('Invii sospesi per troppe segnalazioni di spam: contatta l’assistenza', 'forbidden')
-    await tx.update(campaigns).set({ status: 'scheduled', scheduledAt: at, sentBy: ctx.userId, updatedAt: now }).where(eq(campaigns.id, campaignId))
+    await tx.update(campaigns).set({ status: 'scheduled', scheduledAt: at, sentBy: ctx.userId, sendError: null, updatedAt: now }).where(eq(campaigns.id, campaignId))
     return ok({ scheduledAt: at })
   })
 }
@@ -146,40 +148,57 @@ export async function cancelScheduledFor(ctx: ServiceCtx, campaignId: string): P
  * (a restart in the middle leaves the campaign "scheduled", and the next turn does it again from the start).
  * Campaigns with nothing left in the queue become "sent".
  */
+/** One due campaign: "sending" and one queue row per person, in one transaction. */
+async function materialize(d: { id: string; accountId: string; lists: string[] }, now: Date): Promise<void> {
+  if (d.lists.length > 0) await syncLinkedLists(d.accountId)
+  await withMailDb(d.accountId, async tx => {
+    const [c] = await tx
+      .update(campaigns)
+      .set({ status: 'sending', sendError: null, updatedAt: now })
+      .where(and(eq(campaigns.id, d.id), eq(campaigns.status, 'scheduled')))
+      .returning()
+    if (!c) return
+    const { recipients } = await resolveAudience(tx, d.accountId, c.audience, now)
+    for (let i = 0; i < recipients.length; i += CHUNK) {
+      await tx
+        .insert(emailMessages)
+        .values(
+          recipients.slice(i, i + CHUNK).map(r => ({
+            accountId: d.accountId,
+            campaignId: c.id,
+            contactId: r.contactId,
+            toEmail: r.email,
+            kind: 'campaign' as const,
+            subject: c.subject,
+            via: r.via,
+            queuedAt: now,
+          })),
+        )
+        .onConflictDoNothing()
+    }
+  })
+}
+
 export async function processDueCampaigns(now: Date): Promise<void> {
   const due = await adminDb
     .select({ id: campaigns.id, accountId: campaigns.accountId, lists: sql<string[]>`${campaigns.audience}->'lists'` })
     .from(campaigns)
     .where(and(eq(campaigns.status, 'scheduled'), sql`${campaigns.scheduledAt} <= ${now.toISOString()}::timestamptz`))
   for (const d of due) {
-    if (d.lists.length > 0) await syncLinkedLists(d.accountId)
-    await withMailDb(d.accountId, async tx => {
-      const [c] = await tx
-        .update(campaigns)
-        .set({ status: 'sending', updatedAt: now })
-        .where(and(eq(campaigns.id, d.id), eq(campaigns.status, 'scheduled')))
-        .returning()
-      if (!c) return
-      const { recipients } = await resolveAudience(tx, d.accountId, c.audience, now)
-      for (let i = 0; i < recipients.length; i += CHUNK) {
-        await tx
-          .insert(emailMessages)
-          .values(
-            recipients
-              .slice(i, i + CHUNK)
-              .map(r => ({
-                accountId: d.accountId,
-                campaignId: c.id,
-                contactId: r.contactId,
-                toEmail: r.email,
-                kind: 'campaign' as const,
-                subject: c.subject,
-                queuedAt: now,
-              })),
-          )
-          .onConflictDoNothing()
-      }
-    })
+    try {
+      await materialize(d, now)
+    } catch (e) {
+      // One campaign that cannot be resolved (a segment broken by a deleted field…) must not stop the others:
+      // it goes back to draft with the reason, and the business sees it on the campaign page.
+      const reason = (e instanceof Error ? e.message : String(e)).slice(0, 500)
+      console.error(`[email] campagna ${d.id} non partita: ${reason}`)
+      await withMailDb(d.accountId, tx =>
+        tx
+          .update(campaigns)
+          .set({ status: 'draft', scheduledAt: null, sendError: reason, updatedAt: now })
+          .where(and(eq(campaigns.id, d.id), eq(campaigns.status, 'scheduled'))),
+      )
+    }
   }
 
   const sending = await adminDb.select({ id: campaigns.id, accountId: campaigns.accountId }).from(campaigns).where(eq(campaigns.status, 'sending'))

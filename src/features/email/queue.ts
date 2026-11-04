@@ -2,7 +2,8 @@ import 'server-only'
 import { and, eq, inArray, sql } from 'drizzle-orm'
 import { adminDb } from '@/db/admin'
 import { withMailDb, type Tx } from '@/db/client'
-import { accounts, campaigns, contacts, emailMessages, emailSettings, emailSuppressions, timelineEvents, type MessageKind } from '@/db/schema'
+import { accounts, campaigns, contacts, emailMessages, emailSettings, emailSuppressions, listSubscriptions, timelineEvents, type MessageKind } from '@/db/schema'
+import { currentConsentStatus } from '@/features/gdpr/consents'
 import { cardStatus } from '@/features/loyalty/service'
 import { LEVEL_LABEL } from '@/features/loyalty/rules'
 import type { EmailContent } from './blocks'
@@ -23,6 +24,7 @@ type Claimed = {
   subject: string
   body: Record<string, unknown> | null
   queued_at: string | Date
+  via: 'list' | 'segment' | null
 }
 
 export type QueueRun = { sent: number; skipped: number; failed: number; deferred: number }
@@ -83,7 +85,7 @@ export async function runQueueOnce(opts: { transport: MailTransport; now?: Date;
       limit ${opts.batch ?? 50}
       for update skip locked
     )
-    returning id, account_id, kind, campaign_id, contact_id, to_email, subject, body, queued_at`)) as unknown as Claimed[]
+    returning id, account_id, kind, campaign_id, contact_id, to_email, subject, body, queued_at, via`)) as unknown as Claimed[]
 
   const run: QueueRun = { sent: 0, skipped: 0, failed: 0, deferred: 0 }
   // RETURNING has no order: the oldest emails go first.
@@ -144,6 +146,33 @@ async function finish(row: Claimed, set: Partial<typeof emailMessages.$inferInse
   await withMailDb(row.account_id, tx => tx.update(emailMessages).set(set).where(eq(emailMessages.id, row.id)))
 }
 
+/**
+ * A campaign row may wait days in the queue (ramp-up): what made the person a recipient is checked again when it leaves.
+ * Returns why it no longer goes, or null.
+ */
+async function stillReachable(tx: Tx, row: Claimed): Promise<string | null> {
+  const [c] = await tx
+    .select({ email: contacts.email, deletedAt: contacts.deletedAt })
+    .from(contacts)
+    .where(and(eq(contacts.accountId, row.account_id), eq(contacts.id, row.contact_id!)))
+  if (!c || c.deletedAt) return 'Contatto nel cestino'
+  if ((c.email ?? '').trim().toLowerCase() !== row.to_email.trim().toLowerCase()) return 'Il contatto ha cambiato indirizzo email'
+  if ((await currentConsentStatus(tx, row.account_id, row.contact_id!, 'email_marketing')) !== 'granted') return 'Senza consenso alle email promozionali'
+  if (row.via === 'list') {
+    const [camp] = await tx.select({ audience: campaigns.audience }).from(campaigns).where(eq(campaigns.id, row.campaign_id!))
+    const lists = camp?.audience.lists ?? []
+    const [sub] = lists.length
+      ? await tx
+          .select({ id: listSubscriptions.id })
+          .from(listSubscriptions)
+          .where(and(eq(listSubscriptions.contactId, row.contact_id!), inArray(listSubscriptions.listId, lists), eq(listSubscriptions.status, 'subscribed')))
+          .limit(1)
+      : []
+    if (!sub) return 'Disiscritto dalla lista della campagna'
+  }
+  return null
+}
+
 /** Checks blocks, suspension and ramp-up, then composes the email of one row. */
 async function prepare(tx: Tx, row: Claimed, now: Date): Promise<Prepared> {
   const skip = async (reason: string): Promise<Prepared> => {
@@ -155,6 +184,11 @@ async function prepare(tx: Tx, row: Claimed, now: Date): Promise<Prepared> {
   if (blocked) return skip('Indirizzo bloccato: un’email precedente è rimbalzata')
   const allowlist = testAllowlistFromEnv()
   if (allowlist && !allowlist.has(email)) return skip('Indirizzo non in prova: in fase di prova partono solo le email agli indirizzi di EMAIL_TEST_ALLOWLIST')
+
+  if (row.kind === 'campaign' && row.contact_id) {
+    const reason = await stillReachable(tx, row)
+    if (reason) return skip(reason)
+  }
 
   const [settings] = await tx.select().from(emailSettings).where(eq(emailSettings.accountId, row.account_id))
   if (isPromotional(row.kind)) {

@@ -23,10 +23,13 @@ const WINDOW_MS = 30 * 86_400_000
 export async function handleSesEvent(e: SesEvent): Promise<void> {
   const type = e.eventType ?? e.notificationType
   const [m] = await adminDb
-    .select({ id: emailMessages.id, accountId: emailMessages.accountId, contactId: emailMessages.contactId })
+    .select({ id: emailMessages.id, accountId: emailMessages.accountId, contactId: emailMessages.contactId, toEmail: emailMessages.toEmail })
     .from(emailMessages)
     .where(eq(emailMessages.providerId, e.mail?.messageId ?? ''))
   if (!m) return
+  // Only the address this email went to: a notification never blocks or reports other people.
+  const own = m.toEmail.trim().toLowerCase()
+  const isOwn = (list: { emailAddress: string }[] | undefined) => (list ?? []).some(r => r.emailAddress.trim().toLowerCase() === own)
 
   if (type === 'Delivery') {
     await withMailDb(m.accountId, tx =>
@@ -35,17 +38,12 @@ export async function handleSesEvent(e: SesEvent): Promise<void> {
         .set({ status: 'delivered' })
         .where(and(eq(emailMessages.id, m.id), eq(emailMessages.status, 'sent'))),
     )
-  } else if (type === 'Bounce' && e.bounce?.bounceType === 'Permanent') {
+  } else if (type === 'Bounce' && e.bounce?.bounceType === 'Permanent' && isOwn(e.bounce.bouncedRecipients)) {
     await withMailDb(m.accountId, async tx => {
       await tx.update(emailMessages).set({ status: 'bounced' }).where(eq(emailMessages.id, m.id))
-      const emails = e.bounce!.bouncedRecipients.map(r => r.emailAddress.trim().toLowerCase())
-      if (emails.length)
-        await tx
-          .insert(emailSuppressions)
-          .values(emails.map(email => ({ email, reason: 'hard_bounce' as const })))
-          .onConflictDoNothing()
+      await tx.insert(emailSuppressions).values({ email: own, reason: 'hard_bounce' }).onConflictDoNothing()
     })
-  } else if (type === 'Complaint') {
+  } else if (type === 'Complaint' && isOwn(e.complaint?.complainedRecipients)) {
     await withMailDb(m.accountId, async tx => {
       await tx.update(emailMessages).set({ status: 'complained' }).where(eq(emailMessages.id, m.id))
       if (m.contactId && (await currentConsentStatus(tx, m.accountId, m.contactId, 'email_marketing')) !== 'revoked') {

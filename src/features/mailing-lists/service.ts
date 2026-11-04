@@ -242,10 +242,15 @@ export async function syncLinkedLists(accountId?: string): Promise<number> {
     .where(and(isNotNull(mailingLists.segmentId), accountId ? eq(mailingLists.accountId, accountId) : undefined))
   let added = 0
   for (const l of linked) {
-    added += await withMailDb(l.accountId, async tx => {
-      const ids = await segmentMemberIds(tx, l.accountId, l.segmentId!)
-      return (await addSubscriptions(tx, l.accountId, l.id, ids, 'segment', null)).added
-    })
+    // A list whose segment no longer works (a deleted field…) is skipped: the others keep syncing.
+    try {
+      added += await withMailDb(l.accountId, async tx => {
+        const ids = await segmentMemberIds(tx, l.accountId, l.segmentId!)
+        return (await addSubscriptions(tx, l.accountId, l.id, ids, 'segment', null)).added
+      })
+    } catch (e) {
+      console.error(`[email] lista ${l.id} non aggiornata dal segmento: ${e instanceof Error ? e.message : String(e)}`)
+    }
   }
   return added
 }

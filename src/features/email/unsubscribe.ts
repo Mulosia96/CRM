@@ -97,17 +97,18 @@ export async function applyUnsubscribe(token: string, choice: { lists: string[] 
   return ok(null)
 }
 
-/** "Annulla iscrizione" of Gmail and Yahoo (RFC 8058): the lists of the campaign, or every promotional email if it went to segments only. */
+/** "Annulla iscrizione" of Gmail and Yahoo (RFC 8058): the lists of the campaign, or every promotional email if the person was reached through a segment. */
 export async function oneClickUnsubscribe(token: string): Promise<ActionResult<null>> {
   const m = await messageFor(token, 'u')
   if (!m) return fail('Il link non è valido', 'not_found')
   const lists = await withMailDb(m.accountId, async tx => {
     const [row] = await tx
-      .select({ audience: campaigns.audience })
+      .select({ audience: campaigns.audience, via: emailMessages.via })
       .from(emailMessages)
       .leftJoin(campaigns, eq(campaigns.id, emailMessages.campaignId))
       .where(eq(emailMessages.id, m.id))
-    return row?.audience?.lists ?? []
+    // Reached only through a segment: leaving the lists would change nothing, so the general consent goes.
+    return row?.via === 'segment' ? [] : (row?.audience?.lists ?? [])
   })
   return applyUnsubscribe(token, lists.length > 0 ? { lists } : 'all')
 }

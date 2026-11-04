@@ -56,3 +56,12 @@ export async function verifySnsMessage(m: SnsMessage, fetchCert: (url: string) =
     return false
   }
 }
+
+/**
+ * Every AWS account's topics are signed with the same SNS certificate: a valid signature only proves the message
+ * comes from SNS. Only our own topic (SES_SNS_TOPIC_ARN) is listened to; without it set, nothing is.
+ */
+export function fromOurTopic(m: { TopicArn?: string }): boolean {
+  const ours = process.env.SES_SNS_TOPIC_ARN?.trim()
+  return !!ours && m.TopicArn === ours
+}
