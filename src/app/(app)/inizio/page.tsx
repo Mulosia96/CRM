@@ -24,10 +24,14 @@ const KPI_LABEL: Record<KpiKey, string> = {
 const WHOLE_EURO = new Intl.NumberFormat('it-IT', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0, useGrouping: 'always' })
 const COMPARED: Record<Period, string> = { oggi: 'rispetto a ieri', '30g': 'sui 30 giorni prima', anno: 'sull’anno prima' }
 
-const TODO_TEXT: Record<TodoKey, (n: number) => Omit<TodoItem, 'key' | 'href'>> = {
+const when = (days: number) => (days === 0 ? 'oggi' : days === 1 ? 'domani' : `tra ${days} giorni`)
+
+const TODO_TEXT: Record<TodoKey, (n: number, t: HomeStats['todo'][number]) => Omit<TodoItem, 'key' | 'href'>> = {
   pendingOrders: n => ({ label: n === 1 ? '1 ordine da ritirare' : `${n} ordini da ritirare`, action: 'Apri' }),
   birthdaysToday: n => ({ label: n === 1 ? '1 compleanno oggi' : `${n} compleanni oggi`, action: 'Auguri' }),
   lapsed: n => ({ label: n === 1 ? '1 cliente che non torna da 60 giorni' : `${n} clienti che non tornano da 60 giorni`, action: 'Vedi' }),
+  scheduledToday: (n, t) => ({ label: n === 1 ? `Campagna alle ${t.detail}` : `${n} campagne oggi, la prima alle ${t.detail}`, action: 'Vedi' }),
+  occasions: (_n, t) => ({ label: `${t.detail} ${when(t.daysLeft ?? 0)}`, action: 'Prepara' }),
 }
 
 function greeting(now = new Date()): string {
@@ -46,7 +50,7 @@ export default async function HomePage({ searchParams }: PageProps<'/inizio'>) {
   const period: Period = PERIODS.includes(sp.periodo as Period) ? (sp.periodo as Period) : '30g'
   const s = await withUserDb(ctx.userId, tx => homeStats(tx, ctx.account.id, ctx.role, period, new Date(), ctx.account.modules))
   const empty = s.contacts === 0 && s.companies === 0
-  const todo: TodoItem[] = s.todo.filter(t => t.count > 0).map(t => ({ key: t.key, href: t.href, ...TODO_TEXT[t.key](t.count) }))
+  const todo: TodoItem[] = s.todo.filter(t => t.count > 0).map(t => ({ key: t.key, href: t.href, ...TODO_TEXT[t.key](t.count, t) }))
 
   return (
     <div className="mx-auto max-w-6xl space-y-6 p-4 md:p-6">

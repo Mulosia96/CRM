@@ -1,0 +1,6 @@
+ALTER POLICY "email_messages_insert" ON "email_messages" TO authenticated WITH CHECK ("email_messages"."account_id" in (select public.member_account_ids()) and "email_messages"."status" = 'queued' and "email_messages"."campaign_id" is null and "email_messages"."created_by" = (select auth.uid()) and (
+        ("email_messages"."kind" = 'single' and "email_messages"."account_id" in (select public.permitted_account_ids('contacts', 'edit')) and "email_messages"."contact_id" is not null
+          and "email_messages"."to_email" = (select c.email from public.contacts c where c.id = "email_messages"."contact_id" and c.account_id = "email_messages"."account_id")
+          and public.my_recent_emails('single', interval '1 day') < 50)
+        or ("email_messages"."kind" = 'test' and "email_messages"."account_id" in (select public.permitted_account_ids('campaigns', 'edit')) and lower("email_messages"."to_email") = public.my_email()
+          and public.my_recent_emails('test', interval '1 hour') < 10)));

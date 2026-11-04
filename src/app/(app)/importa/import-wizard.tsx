@@ -11,13 +11,13 @@ import type { Preview, Strategy, UploadInfo } from '@/features/import/service'
 import type { CustomFieldDef } from '@/features/custom-fields/validate'
 import type { Tag } from '@/features/tags/service'
 
-type Props = { initialKind: ImportKind; defs: Record<ImportKind, CustomFieldDef[]>; tags: Tag[] }
+type Props = { initialKind: ImportKind; defs: Record<ImportKind, CustomFieldDef[]>; tags: Tag[]; mailingLists?: { id: string; name: string }[] }
 
 const STEPS = ['File', 'Colonne', 'Riepilogo', 'Fatto']
 
 const MATCH_LABEL: Record<string, string> = { email: 'stessa email', phone: 'stesso telefono', vat_number: 'stessa partita IVA', name: 'stesso nome' }
 
-export function ImportWizard({ initialKind, defs, tags }: Props) {
+export function ImportWizard({ initialKind, defs, tags, mailingLists = [] }: Props) {
   const [step, setStep] = useState(0)
   const [kind, setKind] = useState<ImportKind>(initialKind)
   const [file, setFile] = useState<File | null>(null)
@@ -26,6 +26,7 @@ export function ImportWizard({ initialKind, defs, tags }: Props) {
   const [preview, setPreview] = useState<Preview | null>(null)
   const [strategy, setStrategy] = useState<Strategy>('skip')
   const [tagId, setTagId] = useState('')
+  const [listId, setListId] = useState('')
   const [result, setResult] = useState<{ operationId: string; created: number; updated: number; skipped: number } | null>(null)
   const [undone, setUndone] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -245,6 +246,26 @@ export function ImportWizard({ initialKind, defs, tags }: Props) {
             </select>
           </div>
 
+          {kind === 'contact' && mailingLists.length > 0 && (
+            <div className="space-y-2">
+              <Label htmlFor="import-list">Iscrivi alla lista (facoltativo)</Label>
+              <select
+                id="import-list"
+                className="h-9 rounded-lg border border-input bg-card px-2 text-sm"
+                value={listId}
+                onChange={e => setListId(e.target.value)}
+              >
+                <option value="">Nessuna</option>
+                {mailingLists.map(l => (
+                  <option key={l.id} value={l.id}>
+                    {l.name}
+                  </option>
+                ))}
+              </select>
+              <p className="text-sm text-muted-foreground">Entra solo chi ha il consenso alle email promozionali.</p>
+            </div>
+          )}
+
           <div className="flex gap-2">
             <Button variant="ghost" onClick={() => setStep(1)}>
               Indietro
@@ -253,7 +274,7 @@ export function ImportWizard({ initialKind, defs, tags }: Props) {
               disabled={pending || preview.validCount === 0}
               onClick={() =>
                 run(
-                  () => runImport(upload.uploadId, mapping, strategy, tagId),
+                  () => runImport(upload.uploadId, mapping, strategy, tagId, kind === 'contact' ? listId : ''),
                   data => {
                     setResult(data)
                     setStep(3)

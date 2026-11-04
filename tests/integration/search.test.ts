@@ -1,5 +1,7 @@
-import { grantFor } from '@/features/members/permissions'
-import { beforeEach, expect, test } from 'vitest'
+import { grantFor, type PresetKey } from '@/features/members/permissions'
+import { beforeEach, describe, expect, test } from 'vitest'
+import { adminDb } from '@/db/admin'
+import { campaigns, events, mailingLists } from '@/db/schema'
 import { withUserDb } from '@/db/client'
 import { createCompanyFor } from '@/features/companies/service'
 import { createContactFor } from '@/features/contacts/service'
@@ -7,7 +9,7 @@ import { createOrderFor } from '@/features/orders/service'
 import { searchAll } from '@/features/search/search'
 import { saveSegmentFor } from '@/features/segments/service'
 import type { ServiceCtx } from '@/lib/service-ctx'
-import { createTestAccount, createTestUser, resetDb } from './helpers'
+import { createTestAccount, createTestUser, memberWithRole, resetDb } from './helpers'
 
 let ctx: ServiceCtx
 
@@ -73,4 +75,26 @@ test('people and segments stay hidden from a role that cannot see them', async (
   await saveSegmentFor(ctx, { name: 'Nascosti fedeli', objectType: 'contact', kind: 'static', entityIds: [] })
   const noContacts = { ...grantFor('sola_lettura'), permissions: {} }
   expect(await search('nascost', { ...ctx, role: noContacts })).toEqual([])
+})
+
+describe('campaigns, lists and events', () => {
+  test('found by name, only by the roles that see them', async () => {
+    await adminDb.insert(mailingLists).values({ accountId: ctx.accountId, name: 'Newsletter' })
+    await adminDb.insert(campaigns).values({ accountId: ctx.accountId, name: 'Newsletter di novembre', subject: 'x', blocks: [] })
+    await adminDb.insert(events).values({ accountId: ctx.accountId, name: 'Fiera della newsletter', type: 'live', startsOn: '2026-11-20', endsOn: '2026-11-20' })
+    const as = async (preset: PresetKey) => {
+      const u = await createTestUser()
+      await memberWithRole(ctx.accountId, u.userId, preset)
+      return { userId: u.userId, accountId: ctx.accountId, role: grantFor(preset) }
+    }
+    const marketing = await as('marketing')
+    expect((await search('newsl', marketing)).map(r => [r.type, r.href.split('/')[1]])).toEqual([
+      ['campaign', 'campagne'],
+      ['list', 'liste'],
+      ['event', 'eventi'],
+    ])
+    expect(await search('newsl', await as('cassa'))).toEqual([])
+    const noEvents = await withUserDb(marketing.userId, tx => searchAll(tx, ctx.accountId, 'newsl', marketing.role, { events: false }))
+    expect(noEvents.map(r => r.type)).not.toContain('event')
+  })
 })

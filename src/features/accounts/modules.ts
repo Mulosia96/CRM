@@ -10,7 +10,7 @@ export type OnboardingAnswers = {
   wantsLoyalty: boolean
 }
 
-export type NavKey = 'home' | 'contacts' | 'companies' | 'orders' | 'deals' | 'campaigns' | 'events' | 'loyalty' | 'reports' | 'segments'
+export type NavKey = 'home' | 'contacts' | 'companies' | 'orders' | 'deals' | 'campaigns' | 'lists' | 'events' | 'loyalty' | 'reports' | 'segments'
 
 /** Menu group: the everyday work, or the tools to reach many people (design 2026-11-02 §3.1). */
 export type NavGroup = 'main' | 'marketing'
@@ -30,7 +30,7 @@ export const MODULE_INFO: Record<keyof Modules, { label: string; description: st
  * Parts whose screens exist. A part enabled in the settings shows in the menu
  * only once it is built; later stages add their keys here.
  */
-export const BUILT_MODULES: ReadonlySet<keyof Modules> = new Set<keyof Modules>(['orders', 'loyalty'])
+export const BUILT_MODULES: ReadonlySet<keyof Modules> = new Set<keyof Modules>(['orders', 'loyalty', 'campaigns', 'events'])
 
 export function modulesFromOnboarding(a: OnboardingAnswers): Modules {
   return {
@@ -46,7 +46,8 @@ const MODULE_NAV: { module: keyof Modules; item: NavItem }[] = [
   { module: 'orders', item: { key: 'orders', label: 'Ordini', href: '/ordini', group: 'main' } },
   { module: 'loyalty', item: { key: 'loyalty', label: 'Fedeltà', href: '/fedelta', group: 'main' } },
   { module: 'sales', item: { key: 'deals', label: 'Trattative', href: '/trattative', group: 'main' } },
-  { module: 'campaigns', item: { key: 'campaigns', label: 'Campagne', href: '/campagne', group: 'marketing' } },
+  { module: 'campaigns', item: { key: 'campaigns', label: 'Email e campagne', href: '/campagne', group: 'marketing' } },
+  { module: 'campaigns', item: { key: 'lists', label: 'Mailing list', href: '/liste', group: 'marketing' } },
   { module: 'events', item: { key: 'events', label: 'Eventi', href: '/eventi', group: 'marketing' } },
 ]
 
@@ -60,6 +61,9 @@ const NAV_ACCESS: Partial<Record<NavKey, [Area, Action][]>> = {
     ['loyalty_rules', 'view'],
   ],
   segments: [['segments', 'view']],
+  campaigns: [['campaigns', 'view']],
+  lists: [['lists', 'view']],
+  events: [['campaigns', 'view']],
 }
 
 /** Menu entries: built parts that are switched on and that the role may see. Without a role, every part. */

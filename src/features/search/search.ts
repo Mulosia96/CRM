@@ -1,7 +1,7 @@
 import 'server-only'
 import { and, asc, desc, eq, ilike, isNull, or, sql } from 'drizzle-orm'
 import type { Tx } from '@/db/client'
-import { companies, contacts, orders, segments } from '@/db/schema'
+import { campaigns, companies, contacts, events, mailingLists, orders, segments, type Modules } from '@/db/schema'
 import { companyTextMatch } from '@/features/companies/service'
 import { contactTextMatch } from '@/features/contacts/service'
 import { can, type RoleGrant } from '@/features/members/permissions'
@@ -9,13 +9,25 @@ import { formatDate, formatPhone, personName } from '@/lib/format'
 import { formatEuro } from '@/lib/money'
 import { escapeLike } from '@/lib/sql-helpers'
 
-export type SearchResult = { type: 'contact' | 'company' | 'segment' | 'order'; id: string; title: string; subtitle: string; href: string }
+export type SearchResult = {
+  type: 'contact' | 'company' | 'segment' | 'order' | 'campaign' | 'list' | 'event'
+  id: string
+  title: string
+  subtitle: string
+  href: string
+}
 
 const PER_TYPE = 8
 const ORDER_STATUS: Record<string, string> = { pending: 'da completare', completed: 'completato', cancelled: 'annullato' }
 
-/** Data results for the search bar: people, companies, segments and orders of the account, only the parts the role can see. */
-export async function searchAll(tx: Tx, accountId: string, q: string, role: RoleGrant): Promise<SearchResult[]> {
+/** Data results for the search bar: people, companies, segments, orders, campaigns, lists and events of the account, only the parts the role can see. */
+export async function searchAll(
+  tx: Tx,
+  accountId: string,
+  q: string,
+  role: RoleGrant,
+  modules?: Partial<Pick<Modules, 'campaigns' | 'events'>>,
+): Promise<SearchResult[]> {
   const text = q.trim()
   if (text.length < 2) return []
   const pattern = '%' + escapeLike(text) + '%'
@@ -23,7 +35,11 @@ export async function searchAll(tx: Tx, accountId: string, q: string, role: Role
   // Same rule as the menu and the orders pages.
   const seesOrders = can(role, 'orders', 'view')
 
-  const [people, orgs, segs, ords] = await Promise.all([
+  const seesCampaigns = (modules?.campaigns ?? true) && can(role, 'campaigns', 'view')
+  const seesLists = (modules?.campaigns ?? true) && can(role, 'lists', 'view')
+  const seesEvents = (modules?.events ?? true) && can(role, 'campaigns', 'view')
+
+  const [people, orgs, segs, ords, camps, lists, evts] = await Promise.all([
     seesContacts
       ? tx
           .select({ id: contacts.id, firstName: contacts.firstName, lastName: contacts.lastName, email: contacts.email, phone: contacts.phone })
@@ -78,6 +94,30 @@ export async function searchAll(tx: Tx, accountId: string, q: string, role: Role
           .orderBy(desc(orders.orderedAt))
           .limit(PER_TYPE)
       : [],
+    seesCampaigns
+      ? tx
+          .select({ id: campaigns.id, name: campaigns.name, subject: campaigns.subject, status: campaigns.status })
+          .from(campaigns)
+          .where(and(eq(campaigns.accountId, accountId), or(ilike(campaigns.name, pattern), ilike(campaigns.subject, pattern))))
+          .orderBy(desc(campaigns.createdAt))
+          .limit(PER_TYPE)
+      : [],
+    seesLists
+      ? tx
+          .select({ id: mailingLists.id, name: mailingLists.name })
+          .from(mailingLists)
+          .where(and(eq(mailingLists.accountId, accountId), ilike(mailingLists.name, pattern)))
+          .orderBy(asc(mailingLists.name))
+          .limit(PER_TYPE)
+      : [],
+    seesEvents
+      ? tx
+          .select({ id: events.id, name: events.name, startsOn: events.startsOn, place: events.place })
+          .from(events)
+          .where(and(eq(events.accountId, accountId), or(ilike(events.name, pattern), ilike(events.place, pattern))))
+          .orderBy(desc(events.startsOn))
+          .limit(PER_TYPE)
+      : [],
   ])
 
   return [
@@ -110,6 +150,21 @@ export async function searchAll(tx: Tx, accountId: string, q: string, role: Role
         .filter(Boolean)
         .join(' · '),
       href: `/ordini/${o.id}`,
+    })),
+    ...camps.map(c => ({
+      type: 'campaign' as const,
+      id: c.id,
+      title: c.name,
+      subtitle: [c.status === 'draft' ? 'Bozza' : 'Campagna', c.subject].filter(Boolean).join(' · '),
+      href: c.status === 'draft' ? `/campagne/${c.id}/modifica` : `/campagne/${c.id}`,
+    })),
+    ...lists.map(l => ({ type: 'list' as const, id: l.id, title: l.name, subtitle: 'Mailing list', href: `/liste/${l.id}` })),
+    ...evts.map(e => ({
+      type: 'event' as const,
+      id: e.id,
+      title: e.name,
+      subtitle: [formatDate(e.startsOn), e.place].filter(Boolean).join(' · '),
+      href: `/eventi/${e.id}`,
     })),
   ]
 }

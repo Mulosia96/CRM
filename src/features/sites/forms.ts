@@ -3,7 +3,10 @@ import { and, asc, eq } from 'drizzle-orm'
 import { z } from 'zod'
 import { adminDb } from '@/db/admin'
 import { withSiteDb, withUserDb, type Tx } from '@/db/client'
-import { entityTags, forms, tags, type FormField } from '@/db/schema'
+import { emailMessages, entityTags, forms, listSubscriptions, mailingLists, tags, type FormField } from '@/db/schema'
+import { confirmSubscriptionEmail } from '@/features/email/system-emails'
+import { mailBaseUrl } from '@/features/email/tokens'
+import { confirmToken } from '@/features/email/unsubscribe'
 import { requirePermission } from '@/features/members/permissions'
 import { findOrCreatePerson, grantFromSite } from '@/features/site-api/contacts'
 import { firstIssue, sitePerson } from '@/features/site-api/schemas'
@@ -25,6 +28,7 @@ export type FormRow = {
   requireConsentEmail: boolean
   consentText: string | null
   tagId: string | null
+  listId: string | null
   successMessage: string
   active: boolean
 }
@@ -47,6 +51,10 @@ const formInput = z.object({
     .uuid()
     .nullish()
     .transform(v => v ?? null),
+  listId: z
+    .uuid()
+    .nullish()
+    .transform(v => v ?? null),
   successMessage: z
     .string()
     .trim()
@@ -64,6 +72,7 @@ const columns = {
   requireConsentEmail: forms.requireConsentEmail,
   consentText: forms.consentText,
   tagId: forms.tagId,
+  listId: forms.listId,
   successMessage: forms.successMessage,
   active: forms.active,
 }
@@ -178,7 +187,12 @@ export async function submitForm(formId: string, body: unknown): Promise<ActionR
     if (form.requireConsentEmail && !consentEmail) return fail('Per inviare il modulo serve il consenso', 'invalid')
     const site = { accountId }
     const { contactId } = await findOrCreatePerson(tx, site, p, 'form')
-    if (consentEmail && form.consentText) await grantFromSite(tx, site, contactId, 'email_marketing', form.consentText, `Modulo: ${form.name}`)
+    // With a mailing list the consent is recorded by the confirmation click (double opt-in), not now.
+    if (form.listId) {
+      if (consentEmail && p.email) await askConfirmation(tx, accountId, form, contactId, p.email)
+    } else if (consentEmail && form.consentText) {
+      await grantFromSite(tx, site, contactId, 'email_marketing', form.consentText, `Modulo: ${form.name}`)
+    }
     if (form.tagId) {
       await tx.insert(entityTags).values({ accountId, tagId: form.tagId, entityType: 'contact', entityId: contactId }).onConflictDoNothing()
     }
@@ -192,4 +206,39 @@ export async function submitForm(formId: string, body: unknown): Promise<ActionR
     })
     return ok({ message: form.successMessage })
   })
+}
+
+/**
+ * Subscription from the form: "pending" with a fresh confirmation link, and the confirmation email in the queue.
+ * A person who left the list comes back this way only (a new explicit request, confirmed again).
+ */
+async function askConfirmation(tx: Tx, accountId: string, form: FormRow, contactId: string, email: string) {
+  const [list] = await tx
+    .select({ id: mailingLists.id, name: mailingLists.name })
+    .from(mailingLists)
+    .where(and(eq(mailingLists.accountId, accountId), eq(mailingLists.id, form.listId!)))
+  if (!list) return
+  const [current] = await tx
+    .select({ id: listSubscriptions.id, status: listSubscriptions.status })
+    .from(listSubscriptions)
+    .where(and(eq(listSubscriptions.listId, list.id), eq(listSubscriptions.contactId, contactId)))
+  if (current?.status === 'subscribed') return
+  const { hash, token } = confirmToken()
+  let subscriptionId: string
+  if (current) {
+    await tx
+      .update(listSubscriptions)
+      .set({ status: 'pending', source: 'form', formId: form.id, confirmTokenHash: hash })
+      .where(eq(listSubscriptions.id, current.id))
+    subscriptionId = current.id
+  } else {
+    const [row] = await tx
+      .insert(listSubscriptions)
+      .values({ accountId, listId: list.id, contactId, status: 'pending', source: 'form', formId: form.id, confirmTokenHash: hash })
+      .returning({ id: listSubscriptions.id })
+    subscriptionId = row.id
+  }
+  // {{attivita}} is filled by the worker with the business name (the site role does not read accounts).
+  const content = confirmSubscriptionEmail({ list: list.name, business: '{{attivita}}', url: `${mailBaseUrl()}/conferma/${token(subscriptionId)}` })
+  await tx.insert(emailMessages).values({ accountId, contactId, toEmail: email, kind: 'confirm', subject: content.subject, body: content })
 }

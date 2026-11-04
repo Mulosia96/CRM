@@ -1,3 +1,4 @@
+import { grantFor } from '@/features/members/permissions'
 import { describe, expect, test } from 'vitest'
 import { modulesFromOnboarding, navItems } from './modules'
 
@@ -31,5 +32,15 @@ describe('navItems', () => {
     expect(navItems(allOff).map(i => i.key)).toEqual(['home', 'contacts', 'companies', 'segments']))
 
   test('navItems shows built modules when enabled, hides the ones not yet built', () =>
-    expect(navItems(allOn).map(i => i.key)).toEqual(['home', 'contacts', 'companies', 'orders', 'loyalty', 'segments']))
+    expect(navItems(allOn).map(i => i.key)).toEqual(['home', 'contacts', 'companies', 'orders', 'loyalty', 'campaigns', 'lists', 'events', 'segments']))
+
+  test('email, lists and events in the marketing group, for marketing and not for the till', () => {
+    const marketing = navItems(allOn, grantFor('marketing')).filter(i => i.group === 'marketing')
+    expect(marketing.map(i => i.label)).toEqual(['Email e campagne', 'Mailing list', 'Eventi', 'Segmenti'])
+    expect(navItems(allOn, grantFor('cassa')).map(i => i.key)).not.toEqual(expect.arrayContaining(['campaigns']))
+    expect(navItems(allOn, grantFor('cassa')).map(i => i.key).filter(k => ['campaigns', 'lists', 'events'].includes(k))).toEqual([])
+  })
+
+  test('events need their own part switched on', () =>
+    expect(navItems({ ...allOn, events: false }).map(i => i.key)).not.toContain('events'))
 })

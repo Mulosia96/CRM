@@ -6,6 +6,7 @@ import { runBulkOperation } from '@/features/bulk-ops/run'
 import { fail, ok, type ActionResult } from '@/lib/action-result'
 import { personName } from '@/lib/format'
 import type { ServiceCtx } from '@/lib/service-ctx'
+import { mergeEmailData } from './merge-email'
 import { requirePermission } from '@/features/members/permissions'
 
 const FILLABLE = ['firstName', 'lastName', 'email', 'phone', 'birthDate', 'notes'] as const
@@ -67,6 +68,9 @@ export async function mergeContactsFor(ctx: ServiceCtx, keepId: string, mergeId:
           .returning({ id: loyaltyCards.contactId })
         for (const m of movedCard) rec.updated('loyalty_card', m.id, { contactId: mergeId }, { contactId: keepId })
       }
+
+      // Mailing lists, emails received and events.
+      await mergeEmailData(tx, ctx.accountId, keepId, mergeId, rec)
 
       // Tags the kept contact does not have yet.
       const otherTags = await tx

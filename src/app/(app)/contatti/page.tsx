@@ -8,6 +8,8 @@ import { FilterBuilder } from '@/components/filter-builder/filter-builder'
 import { loadListPage, PAGE_SIZE } from '@/features/lists/load'
 import { can } from '@/features/members/permissions'
 import { getAppContext } from '@/lib/context'
+import { withUserDb } from '@/db/client'
+import { listMailingLists } from '@/features/mailing-lists/service'
 
 export const metadata = { title: 'Contatti' }
 
@@ -15,6 +17,10 @@ export default async function ContactsPage({ searchParams }: PageProps<'/contatt
   const ctx = await getAppContext()
   guard(ctx, 'contacts')
   const data = await loadListPage(ctx, 'contact', await searchParams)
+  const mailingLists =
+    ctx.account.modules.campaigns && can(ctx.role, 'lists', 'edit')
+      ? (await withUserDb(ctx.userId, tx => listMailingLists(tx, ctx.account.id))).map(l => ({ id: l.id, name: l.name }))
+      : []
 
   return (
     <ListPage
@@ -55,6 +61,7 @@ export default async function ContactsPage({ searchParams }: PageProps<'/contatt
         allTags={data.allTags}
         staticSegments={data.segments.filter(s => s.kind === 'static')}
         isOwner={can(ctx.role, 'contacts', 'delete')}
+        mailingLists={mailingLists}
       />
       <Pagination page={data.page} pageSize={PAGE_SIZE} total={data.total} />
     </ListPage>

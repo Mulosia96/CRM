@@ -2,7 +2,29 @@ import 'server-only'
 import { and, asc, eq, isNull, type SQL } from 'drizzle-orm'
 import JSZip from 'jszip'
 import { withUserDb, type Tx } from '@/db/client'
-import { companies, consents, contactCompanies, contacts, customFieldDefs, entityTags, loyaltyCards, loyaltyLedger, loyaltyRewards, orderLines, orders, segments, tags, timelineEvents } from '@/db/schema'
+import {
+  accountOccasions,
+  campaigns,
+  companies,
+  consents,
+  contactCompanies,
+  contacts,
+  customFieldDefs,
+  emailMessages,
+  entityTags,
+  eventPeople,
+  events as eventsTable,
+  listSubscriptions,
+  loyaltyCards,
+  loyaltyLedger,
+  loyaltyRewards,
+  mailingLists,
+  orderLines,
+  orders,
+  segments,
+  tags,
+  timelineEvents,
+} from '@/db/schema'
 import { recordAudit } from '@/features/audit/record'
 import { listCustomFields } from '@/features/custom-fields/service'
 import { requirePermission } from '@/features/members/permissions'
@@ -155,6 +177,13 @@ Ogni file .csv si apre con Excel (separatore ";", codifica UTF-8).
 - punti.csv: tutti i movimenti della raccolta punti (il saldo di una persona è la somma)
 - tessere.csv: chi è iscritto alla raccolta punti, da quando, e il compleanno
 - premi.csv: i premi della raccolta punti
+- mailing-list.csv: le mailing list
+- iscrizioni.csv: chi è iscritto a quale lista, con lo stato e le date
+- campagne.csv: le campagne email, con il loro stato
+- email-inviate.csv: ogni email partita, a chi e con quale esito (aperta, cliccata, rimbalzata…)
+- eventi.csv: gli eventi e le promozioni
+- partecipanti-eventi.csv: chi partecipa a quale evento (invitato, iscritto, presente)
+- ricorrenze.csv: le date dell’attività da ricordare ogni anno
 
 I valori dei campi personalizzati sono nella colonna "Campi personalizzati" in formato JSON.
 `
@@ -286,6 +315,41 @@ export async function buildAccountExportFor(ctx: ServiceCtx): Promise<ActionResu
     )
     const rewards = await tx.select().from(loyaltyRewards).where(eq(loyaltyRewards.accountId, a)).orderBy(asc(loyaltyRewards.position))
     zip.file('premi.csv', toCsv(['ID', 'Nome', 'Punti', 'Attivo'], rewards.map(r => [r.id, r.name, String(r.cost), r.active ? 'sì' : 'no'])))
+    const lists = await tx.select().from(mailingLists).where(eq(mailingLists.accountId, a)).orderBy(asc(mailingLists.createdAt))
+    zip.file('mailing-list.csv', toCsv(['ID', 'Nome', 'Descrizione', 'ID segmento collegato'], lists.map(l => [l.id, l.name, l.description ?? '', l.segmentId ?? ''])))
+    const subs = await tx.select().from(listSubscriptions).where(eq(listSubscriptions.accountId, a)).orderBy(asc(listSubscriptions.createdAt))
+    zip.file(
+      'iscrizioni.csv',
+      toCsv(
+        ['ID lista', 'ID persona', 'Stato', 'Origine', 'Iscritto il', 'Disiscritto il'],
+        subs.map(s => [s.listId, s.contactId, s.status, s.source, iso(s.subscribedAt), iso(s.unsubscribedAt)]),
+      ),
+    )
+    const camps = await tx.select().from(campaigns).where(eq(campaigns.accountId, a)).orderBy(asc(campaigns.createdAt))
+    zip.file(
+      'campagne.csv',
+      toCsv(
+        ['ID', 'Nome', 'Oggetto', 'Stato', 'ID evento', 'Programmata per', 'Inviata il'],
+        camps.map(c => [c.id, c.name, c.subject, c.status, c.eventId ?? '', iso(c.scheduledAt), iso(c.sentAt)]),
+      ),
+    )
+    const sent = await tx.select().from(emailMessages).where(eq(emailMessages.accountId, a)).orderBy(asc(emailMessages.queuedAt))
+    zip.file(
+      'email-inviate.csv',
+      toCsv(
+        ['ID campagna', 'ID persona', 'Email', 'Tipo', 'Oggetto', 'Esito', 'Inviata il', 'Aperta il', 'Primo clic il', 'Clic'],
+        sent.map(m => [m.campaignId ?? '', m.contactId ?? '', m.toEmail, m.kind, m.subject, m.status, iso(m.sentAt), iso(m.openedAt), iso(m.firstClickAt), String(m.clicks)]),
+      ),
+    )
+    const evs = await tx.select().from(eventsTable).where(eq(eventsTable.accountId, a)).orderBy(asc(eventsTable.startsOn))
+    zip.file(
+      'eventi.csv',
+      toCsv(['ID', 'Nome', 'Tipo', 'Inizio', 'Fine', 'Luogo', 'Note'], evs.map(e => [e.id, e.name, e.type, e.startsOn, e.endsOn, e.place ?? '', e.notes ?? ''])),
+    )
+    const participants = await tx.select().from(eventPeople).where(eq(eventPeople.accountId, a))
+    zip.file('partecipanti-eventi.csv', toCsv(['ID evento', 'ID persona', 'Stato'], participants.map(p => [p.eventId, p.contactId, p.status])))
+    const occasions = await tx.select().from(accountOccasions).where(eq(accountOccasions.accountId, a))
+    zip.file('ricorrenze.csv', toCsv(['Nome', 'Giorno', 'Mese'], occasions.map(o => [o.name, String(o.day), String(o.month)])))
     zip.file('LEGGIMI.txt', README)
 
     await recordAudit(tx, { accountId: a, actorUserId: ctx.userId, action: 'account_export', details: { people: people.length, companies: orgs.length } })

@@ -12,7 +12,16 @@ import { useThemeChoice } from './app-shell/theme-switch'
 
 type Item = { key: string; group: string; title: string; subtitle?: string; href?: string; theme?: ThemeChoice }
 
-const GROUP_LABEL: Record<string, string> = { action: 'Azioni', contact: 'Persone', company: 'Aziende', segment: 'Segmenti', order: 'Ordini' }
+const GROUP_LABEL: Record<string, string> = {
+  action: 'Azioni',
+  contact: 'Persone',
+  company: 'Aziende',
+  segment: 'Segmenti',
+  order: 'Ordini',
+  campaign: 'Campagne',
+  list: 'Mailing list',
+  event: 'Eventi',
+}
 
 function toItems(r: GlobalSearchResult): Item[] {
   return [

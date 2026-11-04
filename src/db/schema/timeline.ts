@@ -1,12 +1,28 @@
 import { sql } from 'drizzle-orm'
 import { check, index, jsonb, pgPolicy, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core'
 import { authenticatedRole, authUsers } from 'drizzle-orm/supabase'
-import { isMemberOf, permittedTo, sitePolicies } from './_policies'
+import { isMemberOf, mailPolicies, permittedTo, sitePolicies } from './_policies'
 import { accounts } from './accounts'
 
 export type TimelineEntityType = 'contact' | 'company'
 export type TimelineKind =
-  'note' | 'created' | 'updated' | 'imported' | 'merged' | 'consent_changed' | 'company_linked' | 'tag_added' | 'order' | 'points' | 'loyalty_joined' | 'form'
+  | 'note'
+  | 'created'
+  | 'updated'
+  | 'imported'
+  | 'merged'
+  | 'consent_changed'
+  | 'company_linked'
+  | 'tag_added'
+  | 'order'
+  | 'points'
+  | 'loyalty_joined'
+  | 'form'
+  | 'email_sent'
+  | 'email_single'
+  | 'list_subscribed'
+  | 'list_unsubscribed'
+  | 'event_status'
 
 export const timelineEvents = pgTable(
   'timeline_events',
@@ -28,16 +44,17 @@ export const timelineEvents = pgTable(
   t => [
     check('timeline_events_entity_type_check', sql`${t.entityType} in ('contact','company')`),
     index('timeline_events_entity_idx').on(t.accountId, t.entityType, t.entityId, t.occurredAt.desc()),
-    // Members read the history, but orders and points only with the role that sees them (same rule as hiddenKinds).
+    // Members read the history, but orders, points and emails only with the role that sees them (same rule as hiddenKinds).
     pgPolicy('timeline_events_select', {
       for: 'select',
       to: authenticatedRole,
-      using: sql`${isMemberOf(t.accountId)} and (${t.kind} not in ('order', 'points', 'loyalty_joined') or (${t.kind} = 'order' and ${permittedTo(t.accountId, ['orders', 'view'])}) or (${t.kind} in ('points', 'loyalty_joined') and ${permittedTo(t.accountId, ['loyalty_desk', 'view'])}))`,
+      using: sql`${isMemberOf(t.accountId)} and (${t.kind} not in ('order', 'points', 'loyalty_joined', 'email_sent', 'email_single') or (${t.kind} = 'order' and ${permittedTo(t.accountId, ['orders', 'view'])}) or (${t.kind} in ('points', 'loyalty_joined') and ${permittedTo(t.accountId, ['loyalty_desk', 'view'])}) or (${t.kind} in ('email_sent', 'email_single') and ${permittedTo(t.accountId, ['campaigns', 'view'])}))`,
     }),
     pgPolicy('timeline_events_insert', { for: 'insert', to: authenticatedRole, withCheck: isMemberOf(t.accountId) }),
     pgPolicy('timeline_events_update', { for: 'update', to: authenticatedRole, using: isMemberOf(t.accountId), withCheck: isMemberOf(t.accountId) }),
     pgPolicy('timeline_events_delete', { for: 'delete', to: authenticatedRole, using: isMemberOf(t.accountId) }),
     ...sitePolicies('timeline_events', t.accountId, ['insert']),
+    ...mailPolicies('timeline_events', t.accountId, ['insert']),
   ],
 ).enableRLS()
 

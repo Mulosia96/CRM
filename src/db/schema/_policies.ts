@@ -61,3 +61,18 @@ export function sitePolicies(table: string, accountId: AnyPgColumn, ops: ('selec
         : pgPolicy(`${table}_site_select`, { for: 'select', to: siteRole, using: own }),
   )
 }
+
+/** Role of the email worker and of public email links (created in the crm_mail migration of tappa 4). */
+export const mailRole = pgRole('crm_mail').existing()
+
+/** RLS for the email worker and links: only rows of the account set by withMailDb (app.mail_account). */
+export function mailPolicies(table: string, accountId: AnyPgColumn, ops: ('select' | 'insert' | 'update' | 'delete')[]) {
+  const own = sql`${accountId} = (select public.mail_account_id())`
+  return ops.map(op =>
+    op === 'insert'
+      ? pgPolicy(`${table}_mail_insert`, { for: 'insert', to: mailRole, withCheck: own })
+      : op === 'update'
+        ? pgPolicy(`${table}_mail_update`, { for: 'update', to: mailRole, using: own, withCheck: own })
+        : pgPolicy(`${table}_mail_${op}`, { for: op, to: mailRole, using: own }),
+  )
+}

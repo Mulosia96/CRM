@@ -113,3 +113,118 @@ export async function setTheme(userId: string, theme: 'dark' | 'light' | 'system
     insert into public.user_preferences (user_id, theme) values (${userId}, ${theme})
     on conflict (user_id) do update set theme = excluded.theme`
 }
+
+export async function addList(accountId: string, name: string): Promise<string> {
+  const [row] = await db()`insert into public.mailing_lists (account_id, name) values (${accountId}, ${name}) returning id`
+  return row.id
+}
+
+export async function subscribe(accountId: string, listId: string, contactId: string, status: 'subscribed' | 'pending' | 'unsubscribed' = 'subscribed') {
+  await db()`
+    insert into public.list_subscriptions (account_id, list_id, contact_id, status, source, subscribed_at)
+    values (${accountId}, ${listId}, ${contactId}, ${status}, 'manual', now())`
+}
+
+export async function grantEmailConsent(accountId: string, contactId: string) {
+  await db()`
+    insert into public.consents (account_id, contact_id, purpose, status, source, notice_text)
+    values (${accountId}, ${contactId}, 'email_marketing', 'granted', 'Banco', 'Consenso di prova')`
+}
+
+/** A campaign already sent to one person through the given lists: returns the id of the email. */
+export async function addSentCampaignEmail(accountId: string, contactId: string, email: string, lists: string[]): Promise<string> {
+  const audience = { lists, segments: [], excludeLists: [], excludeSegments: [] }
+  const [c] = await db()`
+    insert into public.campaigns (account_id, name, subject, blocks, status, audience)
+    values (${accountId}, 'Promo di prova', 'Offerta', '[]'::jsonb, 'sent', ${db().json(audience)}) returning id`
+  const [m] = await db()`
+    insert into public.email_messages (account_id, campaign_id, contact_id, to_email, kind, subject, status, sent_at)
+    values (${accountId}, ${c.id}, ${contactId}, ${email}, 'campaign', 'Offerta', 'sent', now()) returning id`
+  return m.id
+}
+
+export async function subscriptionStatus(listId: string, contactId: string): Promise<string | undefined> {
+  const [row] = await db()`select status from public.list_subscriptions where list_id = ${listId} and contact_id = ${contactId}`
+  return row?.status
+}
+
+/** A fixed segment of people (the static kind: who is in it is decided by hand). */
+export async function addStaticSegment(accountId: string, name: string, contactIds: string[]): Promise<string> {
+  const [s] = await db()`insert into public.segments (account_id, name, object_type, kind) values (${accountId}, ${name}, 'contact', 'static') returning id`
+  for (const id of contactIds) await db()`insert into public.segment_members (segment_id, account_id, entity_id) values (${s.id}, ${accountId}, ${id})`
+  return s.id
+}
+
+export async function addContactWithEmail(accountId: string, firstName: string, email: string): Promise<string> {
+  const [row] = await db()`insert into public.contacts (account_id, first_name, email) values (${accountId}, ${firstName}, ${email}) returning id`
+  return row.id
+}
+
+/** A sent campaign with what happened to each email (clicked, opened, bounced…). */
+export async function addCampaignWithResults(
+  accountId: string,
+  name: string,
+  recipients: { contactId: string; email: string; status?: 'delivered' | 'bounced'; opened?: boolean; clicked?: boolean }[],
+): Promise<string> {
+  const [c] = await db()`
+    insert into public.campaigns (account_id, name, subject, blocks, status, sent_at)
+    values (${accountId}, ${name}, 'Offerta', '[]'::jsonb, 'sent', now() - interval '2 days') returning id`
+  for (const r of recipients) {
+    const click = r.clicked ? new Date(Date.now() - 86_400_000).toISOString() : null
+    const open = r.opened || r.clicked ? new Date(Date.now() - 86_400_000).toISOString() : null
+    await db()`
+      insert into public.email_messages (account_id, campaign_id, contact_id, to_email, kind, subject, status, sent_at, opened_at, first_click_at, last_click_at, clicks)
+      values (${accountId}, ${c.id}, ${r.contactId}, ${r.email}, 'campaign', 'Offerta', ${r.status ?? 'delivered'}, now() - interval '2 days',
+              ${open}::timestamptz, ${click}::timestamptz, ${click}::timestamptz, ${r.clicked ? 1 : 0})`
+  }
+  return c.id
+}
+
+/** The address replies go to ("Rispondi a" of the email style). */
+export async function setReplyTo(accountId: string, replyTo: string) {
+  await db()`insert into public.email_settings (account_id, reply_to) values (${accountId}, ${replyTo})
+             on conflict (account_id) do update set reply_to = excluded.reply_to`
+}
+
+/** A draft campaign to a list, from blocks of the editor. */
+export async function addDraftCampaign(accountId: string, name: string, lists: string[]): Promise<string> {
+  const audience = { lists, segments: [], excludeLists: [], excludeSegments: [] }
+  const blocks = [
+    { id: 'logo', type: 'logo' },
+    { id: 'h', type: 'heading', text: 'Le novità del mese', align: 'center' },
+    { id: 't', type: 'text', html: '<p>Ciao {{nome}}, ecco le offerte.</p>', align: 'left' },
+    { id: 'b', type: 'button', label: 'Scopri le offerte', href: 'https://example.com/offerte', align: 'center' },
+    { id: 'footer', type: 'footer' },
+  ]
+  const [c] = await db()`
+    insert into public.campaigns (account_id, name, subject, blocks, status, audience)
+    values (${accountId}, ${name}, 'Le novità del mese', ${db().json(blocks)}, 'draft', ${db().json(audience)}) returning id`
+  return c.id
+}
+
+/** A subscription waiting for confirmation, with the nonce of its link (the token is signed by the test). */
+export async function addPendingSubscription(accountId: string, listId: string, contactId: string): Promise<{ id: string; nonce: string }> {
+  const nonce = randomBytes(16).toString('base64url')
+  const hash = createHash('sha256').update(nonce).digest('hex')
+  const [s] = await db()`
+    insert into public.list_subscriptions (account_id, list_id, contact_id, status, source, confirm_token_hash)
+    values (${accountId}, ${listId}, ${contactId}, 'pending', 'form', ${hash}) returning id`
+  return { id: s.id, nonce }
+}
+
+/** A role made by the business, with only the permissions given, and a person with it. */
+export async function addMemberWithCustomRole(accountId: string, userId: string, name: string, permissions: Record<string, string[]>) {
+  const [r] = await db()`insert into public.roles (account_id, name, permissions) values (${accountId}, ${name}, ${db().json(permissions)}) returning id`
+  await db()`insert into public.memberships (account_id, user_id, role_id) values (${accountId}, ${userId}, ${r.id})`
+}
+
+/** The site of the business: the {{sito}} buttons of the ready-made templates point there. */
+export async function setEmailWebsite(accountId: string, website: string) {
+  await db()`insert into public.email_settings (account_id, website) values (${accountId}, ${website})
+             on conflict (account_id) do update set website = excluded.website`
+}
+
+export async function addEvent(accountId: string, name: string): Promise<string> {
+  const [e] = await db()`insert into public.events (account_id, name, type, starts_on, ends_on) values (${accountId}, ${name}, 'live', current_date, current_date + 2) returning id`
+  return e.id
+}

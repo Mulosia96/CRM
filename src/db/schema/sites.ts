@@ -1,7 +1,7 @@
 import { sql } from 'drizzle-orm'
 import { boolean, check, index, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core'
 import { authUsers } from 'drizzle-orm/supabase'
-import { permissionPolicies, sitePolicies } from './_policies'
+import { mailPolicies, permissionPolicies, sitePolicies } from './_policies'
 import { accounts } from './accounts'
 import { tags } from './custom-fields'
 
@@ -10,7 +10,9 @@ export const siteKeys = pgTable(
   'site_keys',
   {
     id: uuid('id').primaryKey().defaultRandom(),
-    accountId: uuid('account_id').notNull().references(() => accounts.id, { onDelete: 'cascade' }),
+    accountId: uuid('account_id')
+      .notNull()
+      .references(() => accounts.id, { onDelete: 'cascade' }),
     name: text('name').notNull(),
     prefix: text('prefix').notNull(),
     keyHash: text('key_hash').notNull().unique(),
@@ -29,12 +31,16 @@ export const forms = pgTable(
   'forms',
   {
     id: uuid('id').primaryKey().defaultRandom(),
-    accountId: uuid('account_id').notNull().references(() => accounts.id, { onDelete: 'cascade' }),
+    accountId: uuid('account_id')
+      .notNull()
+      .references(() => accounts.id, { onDelete: 'cascade' }),
     name: text('name').notNull(),
     fields: text('fields').array().$type<FormField[]>().notNull(),
     requireConsentEmail: boolean('require_consent_email').notNull().default(false),
     consentText: text('consent_text'),
     tagId: uuid('tag_id').references(() => tags.id, { onDelete: 'set null' }),
+    /** Mailing list the form subscribes to, with a confirmation email (no foreign key: email.ts already refers to forms). */
+    listId: uuid('list_id'),
     successMessage: text('success_message').notNull().default('Grazie! Ti ricontatteremo presto.'),
     active: boolean('active').notNull().default(true),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
@@ -44,5 +50,6 @@ export const forms = pgTable(
     index('forms_account_idx').on(t.accountId),
     ...permissionPolicies('forms', t.accountId, { write: [['sites', 'edit']] }),
     ...sitePolicies('forms', t.accountId, ['select']),
+    ...mailPolicies('forms', t.accountId, ['select']),
   ],
 ).enableRLS()

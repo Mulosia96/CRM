@@ -1,7 +1,7 @@
 import { sql } from 'drizzle-orm'
 import { boolean, check, index, integer, pgTable, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core'
 import { authUsers } from 'drizzle-orm/supabase'
-import { permissionPolicies, sitePolicies } from './_policies'
+import { mailPolicies, permissionPolicies, sitePolicies } from './_policies'
 import { accounts } from './accounts'
 import { companies, contacts } from './contacts'
 import { siteKeys } from './sites'
@@ -14,7 +14,9 @@ export const orders = pgTable(
   'orders',
   {
     id: uuid('id').primaryKey().defaultRandom(),
-    accountId: uuid('account_id').notNull().references(() => accounts.id, { onDelete: 'cascade' }),
+    accountId: uuid('account_id')
+      .notNull()
+      .references(() => accounts.id, { onDelete: 'cascade' }),
     contactId: uuid('contact_id').references(() => contacts.id, { onDelete: 'set null' }),
     companyId: uuid('company_id').references(() => companies.id, { onDelete: 'set null' }),
     externalId: text('external_id'),
@@ -38,11 +40,23 @@ export const orders = pgTable(
     check('orders_channel_check', sql`${t.channel} in ('banco','sito','telefono','altro')`),
     check('orders_status_check', sql`${t.status} in ('pending','completed','cancelled')`),
     check('orders_amounts_check', sql`${t.totalCents} >= 0 and ${t.paidCents} >= 0 and ${t.paidCents} <= ${t.totalCents}`),
-    uniqueIndex('orders_external_idx').on(t.accountId, t.externalId).where(sql`${t.externalId} is not null`),
+    uniqueIndex('orders_external_idx')
+      .on(t.accountId, t.externalId)
+      .where(sql`${t.externalId} is not null`),
     index('orders_contact_idx').on(t.accountId, t.contactId, t.status, t.orderedAt),
     index('orders_ordered_idx').on(t.accountId, t.orderedAt),
-    ...permissionPolicies('orders', t.accountId, { read: [['orders', 'view'], ['loyalty_desk', 'view']], write: [['orders', 'edit'], ['loyalty_desk', 'edit']] }),
+    ...permissionPolicies('orders', t.accountId, {
+      read: [
+        ['orders', 'view'],
+        ['loyalty_desk', 'view'],
+      ],
+      write: [
+        ['orders', 'edit'],
+        ['loyalty_desk', 'edit'],
+      ],
+    }),
     ...sitePolicies('orders', t.accountId, ['select', 'insert', 'update']),
+    ...mailPolicies('orders', t.accountId, ['select']),
   ],
 ).enableRLS()
 
@@ -53,7 +67,9 @@ export const orderLines = pgTable(
     orderId: uuid('order_id')
       .notNull()
       .references(() => orders.id, { onDelete: 'cascade' }),
-    accountId: uuid('account_id').notNull().references(() => accounts.id, { onDelete: 'cascade' }),
+    accountId: uuid('account_id')
+      .notNull()
+      .references(() => accounts.id, { onDelete: 'cascade' }),
     name: text('name').notNull(),
     quantity: integer('quantity').notNull(),
     unitPriceCents: integer('unit_price_cents').notNull(),
@@ -64,7 +80,16 @@ export const orderLines = pgTable(
     check('order_lines_quantity_check', sql`${t.quantity} > 0`),
     check('order_lines_price_check', sql`${t.unitPriceCents} >= 0`),
     index('order_lines_order_idx').on(t.orderId),
-    ...permissionPolicies('order_lines', t.accountId, { read: [['orders', 'view'], ['loyalty_desk', 'view']], write: [['orders', 'edit'], ['loyalty_desk', 'edit']] }),
+    ...permissionPolicies('order_lines', t.accountId, {
+      read: [
+        ['orders', 'view'],
+        ['loyalty_desk', 'view'],
+      ],
+      write: [
+        ['orders', 'edit'],
+        ['loyalty_desk', 'edit'],
+      ],
+    }),
     ...sitePolicies('order_lines', t.accountId, ['select', 'insert']),
   ],
 ).enableRLS()

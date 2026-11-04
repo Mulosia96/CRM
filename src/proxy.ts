@@ -3,8 +3,8 @@ import { NextResponse, type NextRequest } from 'next/server'
 
 const PUBLIC_PATHS = ['/accedi', '/registrati', '/auth', '/password']
 
-/** Called by connected sites and visitors: the site key (or the public form) is the authentication. */
-const OPEN_PATHS = ['/api/v1', '/api/forms', '/f']
+/** Called by connected sites, visitors and email recipients: the site key, the public form or a signed token is the authentication. */
+const OPEN_PATHS = ['/api/v1', '/api/forms', '/f', '/e', '/api/email', '/disiscrizione', '/conferma']
 
 const under = (path: string, prefixes: string[]) => prefixes.some(p => path === p || path.startsWith(p + '/'))
 

@@ -1,7 +1,7 @@
 import { sql, type SQL } from 'drizzle-orm'
 import { boolean, check, date, index, jsonb, pgTable, primaryKey, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core'
 import { authUsers } from 'drizzle-orm/supabase'
-import { memberPolicies, sitePolicies } from './_policies'
+import { mailPolicies, memberPolicies, sitePolicies } from './_policies'
 import { accounts } from './accounts'
 
 export type Address = { street?: string; city?: string; zip?: string; province?: string; country?: string }
@@ -18,23 +18,29 @@ export const contacts = pgTable(
   'contacts',
   {
     id: uuid('id').primaryKey().defaultRandom(),
-    accountId: uuid('account_id').notNull().references(() => accounts.id, { onDelete: 'cascade' }),
+    accountId: uuid('account_id')
+      .notNull()
+      .references(() => accounts.id, { onDelete: 'cascade' }),
     firstName: text('first_name'),
     lastName: text('last_name'),
     email: text('email'),
     phone: text('phone'),
     birthDate: date('birth_date'),
-    address: jsonb('address').$type<Address>().notNull().default(sql`'{}'::jsonb`),
+    address: jsonb('address')
+      .$type<Address>()
+      .notNull()
+      .default(sql`'{}'::jsonb`),
     notes: text('notes'),
     source: text('source').$type<ContactSource>().notNull().default('manual'),
-    custom: jsonb('custom').$type<CustomValues>().notNull().default(sql`'{}'::jsonb`),
+    custom: jsonb('custom')
+      .$type<CustomValues>()
+      .notNull()
+      .default(sql`'{}'::jsonb`),
     createdBy: uuid('created_by').references(() => authUsers.id, { onDelete: 'set null' }),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
     deletedAt: timestamp('deleted_at', { withTimezone: true }),
-    searchText: text('search_text').generatedAlwaysAs(
-      (): SQL => searchable(sql`first_name`, sql`last_name`, sql`email`, sql`phone`),
-    ),
+    searchText: text('search_text').generatedAlwaysAs((): SQL => searchable(sql`first_name`, sql`last_name`, sql`email`, sql`phone`)),
   },
   t => [
     check('contacts_source_check', sql`${t.source} in ('manual','import','site','form','event','ai')`),
@@ -46,6 +52,7 @@ export const contacts = pgTable(
     index('contacts_search_trgm_idx').using('gin', sql`${t.searchText} gin_trgm_ops`),
     ...memberPolicies('contacts', t.accountId),
     ...sitePolicies('contacts', t.accountId, ['select', 'insert', 'update']),
+    ...mailPolicies('contacts', t.accountId, ['select']),
   ],
 ).enableRLS()
 
@@ -53,24 +60,30 @@ export const companies = pgTable(
   'companies',
   {
     id: uuid('id').primaryKey().defaultRandom(),
-    accountId: uuid('account_id').notNull().references(() => accounts.id, { onDelete: 'cascade' }),
+    accountId: uuid('account_id')
+      .notNull()
+      .references(() => accounts.id, { onDelete: 'cascade' }),
     name: text('name').notNull(),
     vatNumber: text('vat_number'),
     taxCode: text('tax_code'),
-    address: jsonb('address').$type<Address>().notNull().default(sql`'{}'::jsonb`),
+    address: jsonb('address')
+      .$type<Address>()
+      .notNull()
+      .default(sql`'{}'::jsonb`),
     website: text('website'),
     phone: text('phone'),
     email: text('email'),
     industry: text('industry'),
     notes: text('notes'),
-    custom: jsonb('custom').$type<CustomValues>().notNull().default(sql`'{}'::jsonb`),
+    custom: jsonb('custom')
+      .$type<CustomValues>()
+      .notNull()
+      .default(sql`'{}'::jsonb`),
     createdBy: uuid('created_by').references(() => authUsers.id, { onDelete: 'set null' }),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
     deletedAt: timestamp('deleted_at', { withTimezone: true }),
-    searchText: text('search_text').generatedAlwaysAs(
-      (): SQL => searchable(sql`name`, sql`vat_number`, sql`email`, sql`phone`),
-    ),
+    searchText: text('search_text').generatedAlwaysAs((): SQL => searchable(sql`name`, sql`vat_number`, sql`email`, sql`phone`)),
   },
   t => [
     index('companies_account_deleted_idx').on(t.accountId, t.deletedAt),
@@ -78,22 +91,32 @@ export const companies = pgTable(
     index('companies_account_vat_idx').on(t.accountId, t.vatNumber),
     index('companies_search_trgm_idx').using('gin', sql`${t.searchText} gin_trgm_ops`),
     ...memberPolicies('companies', t.accountId),
+    ...mailPolicies('companies', t.accountId, ['select']),
   ],
 ).enableRLS()
 
 export const contactCompanies = pgTable(
   'contact_companies',
   {
-    accountId: uuid('account_id').notNull().references(() => accounts.id, { onDelete: 'cascade' }),
-    contactId: uuid('contact_id').notNull().references(() => contacts.id, { onDelete: 'cascade' }),
-    companyId: uuid('company_id').notNull().references(() => companies.id, { onDelete: 'cascade' }),
+    accountId: uuid('account_id')
+      .notNull()
+      .references(() => accounts.id, { onDelete: 'cascade' }),
+    contactId: uuid('contact_id')
+      .notNull()
+      .references(() => contacts.id, { onDelete: 'cascade' }),
+    companyId: uuid('company_id')
+      .notNull()
+      .references(() => companies.id, { onDelete: 'cascade' }),
     role: text('role'),
     isPrimary: boolean('is_primary').notNull().default(false),
   },
   t => [
     primaryKey({ columns: [t.contactId, t.companyId] }),
-    uniqueIndex('contact_companies_one_primary_idx').on(t.contactId).where(sql`${t.isPrimary}`),
+    uniqueIndex('contact_companies_one_primary_idx')
+      .on(t.contactId)
+      .where(sql`${t.isPrimary}`),
     index('contact_companies_company_idx').on(t.companyId),
     ...memberPolicies('contact_companies', t.accountId),
+    ...mailPolicies('contact_companies', t.accountId, ['select']),
   ],
 ).enableRLS()

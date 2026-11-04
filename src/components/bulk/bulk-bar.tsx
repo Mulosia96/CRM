@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { bulkTag, bulkUpdateField, softDelete } from '@/features/bulk-ops/actions'
 import type { BulkField } from '@/features/bulk-ops/service'
+import { subscribeToList } from '@/features/mailing-lists/actions'
 import { addToStaticSegment } from '@/features/segments/actions'
 import type { CustomFieldDef } from '@/features/custom-fields/validate'
 import type { Tag } from '@/features/tags/service'
@@ -17,12 +18,15 @@ type Props = {
   customDefs: CustomFieldDef[]
   staticSegments: { id: string; name: string }[]
   isOwner: boolean
+  /** Mailing lists the role may subscribe people to (contacts only); none = no list action. */
+  mailingLists?: { id: string; name: string }[]
   onDone: (notice: Notice) => void
 }
 
 /** Appears when rows are selected: add a tag, change one field, delete. */
-export function BulkBar({ entityType, selected, tags, customDefs, staticSegments, isOwner, onDone }: Props) {
-  const [mode, setMode] = useState<'none' | 'tag' | 'field' | 'segment'>('none')
+export function BulkBar({ entityType, selected, tags, customDefs, staticSegments, isOwner, mailingLists = [], onDone }: Props) {
+  const [mode, setMode] = useState<'none' | 'tag' | 'field' | 'segment' | 'list'>('none')
+  const [listId, setListId] = useState('')
   const [segmentId, setSegmentId] = useState('')
   const [tagId, setTagId] = useState('')
   const [field, setField] = useState<BulkField>('address.city')
@@ -64,6 +68,11 @@ export function BulkBar({ entityType, selected, tags, customDefs, staticSegments
         <Button size="sm" variant={mode === 'segment' ? 'secondary' : 'outline'} onClick={() => setMode(mode === 'segment' ? 'none' : 'segment')}>
           Aggiungi a un segmento fisso
         </Button>
+        {entityType === 'contact' && mailingLists.length > 0 && (
+          <Button size="sm" variant={mode === 'list' ? 'secondary' : 'outline'} onClick={() => setMode(mode === 'list' ? 'none' : 'list')}>
+            Iscrivi a una lista
+          </Button>
+        )}
         <Button
           size="sm"
           variant="destructive"
@@ -168,6 +177,38 @@ export function BulkBar({ entityType, selected, tags, customDefs, staticSegments
           {staticSegments.length === 0 && <span className="text-sm text-muted-foreground">Crea prima un segmento fisso nella pagina Segmenti.</span>}
         </div>
       )}
+      {mode === 'list' && (
+        <div className="flex flex-wrap items-center gap-2">
+          <select
+            aria-label="Lista"
+            className="h-9 rounded-lg border border-input bg-card px-2 text-sm"
+            value={listId}
+            onChange={e => setListId(e.target.value)}
+          >
+            <option value="">Scegli una lista</option>
+            {mailingLists.map(l => (
+              <option key={l.id} value={l.id}>
+                {l.name}
+              </option>
+            ))}
+          </select>
+          <Button
+            size="sm"
+            disabled={!listId || pending}
+            onClick={() => {
+              setError(null)
+              startTransition(async () => {
+                const r = await subscribeToList(listId, selected)
+                if (!r.ok) return setError(r.error)
+                setMode('none')
+                onDone({ message: subscribeMessage(r.data) })
+              })
+            }}
+          >
+            Iscrivi
+          </Button>
+        </div>
+      )}
       {error && (
         <p role="alert" className="text-sm text-destructive">
           {error}
@@ -175,4 +216,16 @@ export function BulkBar({ entityType, selected, tags, customDefs, staticSegments
       )}
     </div>
   )
+}
+
+/** "2 persone iscritte. 1 saltata: senza consenso." */
+function subscribeMessage(r: { added: number; skippedNoConsent: number; skippedUnsubscribed: number; already: number }): string {
+  const parts = [r.added === 1 ? '1 persona iscritta' : `${r.added} persone iscritte`]
+  if (r.already) parts.push(`${r.already} già nella lista`)
+  if (r.skippedNoConsent) parts.push(`${r.skippedNoConsent} ${r.skippedNoConsent === 1 ? 'saltata' : 'saltate'}: senza consenso alle email`)
+  if (r.skippedUnsubscribed)
+    parts.push(
+      `${r.skippedUnsubscribed} ${r.skippedUnsubscribed === 1 ? 'saltata' : 'saltate'}: si ${r.skippedUnsubscribed === 1 ? 'era disiscritta' : 'erano disiscritte'}`,
+    )
+  return parts.join('. ') + '.'
 }

@@ -26,6 +26,7 @@ export type EditableForm = {
   requireConsentEmail: boolean
   consentText: string
   tagId: string
+  listId: string
   successMessage: string
   active: boolean
 }
@@ -36,6 +37,7 @@ export const EMPTY_FORM: EditableForm = {
   requireConsentEmail: false,
   consentText: 'Acconsento a ricevere email con offerte e novità.',
   tagId: '',
+  listId: '',
   successMessage: 'Grazie! Ti ricontatteremo presto.',
   active: true,
 }
@@ -66,11 +68,14 @@ export function Snippet({ code }: { code: string }) {
 export function FormEditor({
   initial,
   tags,
+  lists = [],
   canManage,
   onDone,
 }: {
   initial: EditableForm
   tags: { id: string; name: string }[]
+  /** Mailing lists the form can subscribe to (with a confirmation email). */
+  lists?: { id: string; name: string }[]
   canManage: boolean
   onDone?: () => void
 }) {
@@ -89,7 +94,7 @@ export function FormEditor({
         setError(null)
         setSaved(false)
         startTransition(async () => {
-          const input = { ...f, tagId: f.tagId || null, consentText: f.consentText || null }
+          const input = { ...f, tagId: f.tagId || null, listId: f.listId || null, consentText: f.consentText || null }
           const r = initial.id ? await updateForm(initial.id, input) : await createForm(input)
           if (!r.ok) return setError(r.error)
           setSaved(true)
@@ -148,6 +153,25 @@ export function FormEditor({
               ))}
             </select>
           </div>
+          {lists.length > 0 && (
+            <div className="space-y-1">
+              <Label htmlFor={`${key}-list`}>Iscrivi alla lista</Label>
+              <select
+                id={`${key}-list`}
+                className="h-9 rounded-lg border border-input bg-card px-2 text-sm"
+                value={f.listId}
+                onChange={e => setF({ ...f, listId: e.target.value })}
+              >
+                <option value="">Nessuna</option>
+                {lists.map(l => (
+                  <option key={l.id} value={l.id}>
+                    {l.name}
+                  </option>
+                ))}
+              </select>
+              {f.listId && <p className="max-w-64 text-xs text-muted-foreground">Chi dà il consenso riceve un’email per confermare l’iscrizione.</p>}
+            </div>
+          )}
           <div className="min-w-60 flex-1 space-y-1">
             <Label htmlFor={`${key}-success`}>Messaggio dopo l’invio</Label>
             <Input id={`${key}-success`} value={f.successMessage} onChange={e => setF({ ...f, successMessage: e.target.value })} />

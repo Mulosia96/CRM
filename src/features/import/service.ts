@@ -13,6 +13,7 @@ import { analyzeRows, type Analysis, type CompanyData, type ContactData, type Fi
 import { suggestColumnMapping, type ImportKind, type Mapping } from './mapping'
 import { ImportFileError, parseFile } from './parse'
 import { requirePermission } from '@/features/members/permissions'
+import { addSubscriptions } from '@/features/mailing-lists/service'
 
 export type Strategy = 'skip' | 'update' | 'create'
 
@@ -230,8 +231,9 @@ export async function runImportFor(
   mapping: Mapping,
   strategy: Strategy,
   extraTagId?: string,
+  listId?: string,
 ): Promise<ActionResult<{ operationId: string; created: number; updated: number; skipped: number }>> {
-  const denied = requirePermission(ctx, 'contacts', 'edit')
+  const denied = requirePermission(ctx, 'contacts', 'edit') ?? (listId ? requirePermission(ctx, 'lists', 'edit') : null)
   if (denied) return denied
   return withUserDb(ctx.userId, async tx => {
     const loaded = await loadAnalysis(tx, ctx, uploadId, mapping)
@@ -345,6 +347,10 @@ export async function runImportFor(
           })),
         )
       }
+
+      // 6b. Optional mailing list for the imported people: only who has the consent (the one just recorded from
+      //     the file counts), never who left that list before.
+      if (listId && kind === 'contact') await addSubscriptions(tx, ctx.accountId, listId, touched.map(t => t.id), 'import', ctx.userId)
 
       // 7. Timeline: "Arrivato da un import".
       for (let i = 0; i < touched.length; i += CHUNK) {

@@ -1,11 +1,28 @@
 import AxeBuilder from '@axe-core/playwright'
 import type { Page } from '@playwright/test'
 import { expect, test } from './fixtures'
-import { addContact, addOrder, setModules, setTheme } from './seed'
+import { signToken } from '@/features/email/tokens'
+import {
+  addContact,
+  addDraftCampaign,
+  addList,
+  addOrder,
+  addPendingSubscription,
+  addSentCampaignEmail,
+  grantEmailConsent,
+  setModules,
+  setTheme,
+  subscribe,
+} from './seed'
 
 /** WCAG 2 A and AA, as Review Focus 7 of the tappa 3 plan asks. */
 async function violations(page: Page) {
-  const r = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze()
+  // The email preview is a sandboxed frame without scripts: axe cannot run inside it (it waits forever), and it shows
+  // the email, not the CRM.
+  const r = await new AxeBuilder({ page })
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+    .exclude('iframe[title="Anteprima dell’email"]')
+    .analyze()
   return r.violations.map(v => `${v.id}: ${v.nodes.map(n => n.target.join(' ')).join(' | ')}`)
 }
 
@@ -25,6 +42,49 @@ for (const theme of ['dark', 'light'] as const) {
       await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
       expect(await violations(page), path).toEqual([])
     }
+  })
+
+  test(`the email, list and event pages have no accessibility violations, theme ${theme}`, async ({ page, browser, loggedInOwner }) => {
+    test.setTimeout(180_000)
+    const { accountId, userId } = loggedInOwner
+    await setModules(accountId, { campaigns: true, events: true })
+    await setTheme(userId, theme)
+    const anna = await addContact(accountId, { firstName: 'Anna' })
+    await grantEmailConsent(accountId, anna)
+    const list = await addList(accountId, 'Newsletter')
+    await subscribe(accountId, list, anna)
+    const draft = await addDraftCampaign(accountId, 'Novità di novembre', [list])
+    const message = await addSentCampaignEmail(accountId, anna, 'anna@example.com', [list])
+
+    for (const path of [
+      '/campagne',
+      `/campagne/${draft}/modifica`,
+      `/campagne/${draft}/riepilogo`,
+      '/liste',
+      `/liste/${list}`,
+      '/eventi',
+      '/eventi/nuovo',
+      '/impostazioni/email',
+    ]) {
+      await page.goto(path)
+      await expect(page.locator('html')).toHaveClass(new RegExp(`\\b${theme}\\b`))
+      // The editor and the summary render the email in the dev server: the first visit compiles MJML.
+      await expect(page.getByRole('heading', { level: 1 })).toBeVisible({ timeout: 30_000 })
+      expect(await violations(page), path).toEqual([])
+    }
+
+    // The pages a person reaches from an email, without signing in.
+    const bruno = await addContact(accountId, { firstName: 'Bruno' })
+    const pending = await addPendingSubscription(accountId, list, bruno)
+    const context = await browser.newContext()
+    await context.addInitScript(t => window.localStorage.setItem('theme', t), theme)
+    const visitor = await context.newPage()
+    for (const path of [`/disiscrizione/${signToken({ m: message, p: 'u' })}`, `/conferma/${signToken({ m: `${pending.id}:${pending.nonce}`, p: 'k' })}`]) {
+      await visitor.goto(path)
+      await expect(visitor.getByRole('heading', { level: 1 })).toBeVisible()
+      expect(await violations(visitor), path.split('/')[1]).toEqual([])
+    }
+    await context.close()
   })
 
   test(`the sign-in page has no accessibility violations, theme ${theme}`, async ({ browser }) => {

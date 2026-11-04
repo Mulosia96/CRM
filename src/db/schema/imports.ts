@@ -9,7 +9,9 @@ export const importUploads = pgTable(
   'import_uploads',
   {
     id: uuid('id').primaryKey().defaultRandom(),
-    accountId: uuid('account_id').notNull().references(() => accounts.id, { onDelete: 'cascade' }),
+    accountId: uuid('account_id')
+      .notNull()
+      .references(() => accounts.id, { onDelete: 'cascade' }),
     createdBy: uuid('created_by').references(() => authUsers.id, { onDelete: 'set null' }),
     fileName: text('file_name').notNull(),
     kind: text('kind').$type<'contact' | 'company'>().notNull(),
