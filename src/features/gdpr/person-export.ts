@@ -1,6 +1,6 @@
 import 'server-only'
 import { and, asc, eq, inArray } from 'drizzle-orm'
-import { asMailRole, withUserDb } from '@/db/client'
+import { withUserDb } from '@/db/client'
 import {
   consents,
   emailMessages,
@@ -21,7 +21,7 @@ import { tagsOf } from '@/features/tags/service'
 import { fail, ok, type ActionResult } from '@/lib/action-result'
 import { formatEuro } from '@/lib/money'
 import type { ServiceCtx } from '@/lib/service-ctx'
-import { requirePermission } from '@/features/members/permissions'
+import { can, requirePermission } from '@/features/members/permissions'
 
 /** Right of access (design §5.17): everything the CRM knows about one person, as JSON. */
 export async function exportPersonFor(ctx: ServiceCtx, contactId: string): Promise<ActionResult<{ filename: string; json: string }>> {
@@ -71,37 +71,46 @@ export async function exportPersonFor(ctx: ServiceCtx, contactId: string): Promi
       .from(loyaltyLedger)
       .where(and(eq(loyaltyLedger.accountId, ctx.accountId), eq(loyaltyLedger.contactId, contactId)))
       .orderBy(asc(loyaltyLedger.createdAt))
-    // Lists, emails and events are read as the mail role: the answer to the person is complete whatever the role of who exports.
-    const mail = await asMailRole(tx, ctx.accountId, async () => ({
-      subscriptions: await tx
-        .select({
-          list: mailingLists.name,
-          status: listSubscriptions.status,
-          source: listSubscriptions.source,
-          subscribedAt: listSubscriptions.subscribedAt,
-          unsubscribedAt: listSubscriptions.unsubscribedAt,
-        })
-        .from(listSubscriptions)
-        .innerJoin(mailingLists, eq(mailingLists.id, listSubscriptions.listId))
-        .where(and(eq(listSubscriptions.accountId, ctx.accountId), eq(listSubscriptions.contactId, contactId))),
-      emails: await tx
-        .select({
-          subject: emailMessages.subject,
-          kind: emailMessages.kind,
-          status: emailMessages.status,
-          sentAt: emailMessages.sentAt,
-          openedAt: emailMessages.openedAt,
-          firstClickAt: emailMessages.firstClickAt,
-        })
-        .from(emailMessages)
-        .where(and(eq(emailMessages.accountId, ctx.accountId), eq(emailMessages.contactId, contactId)))
-        .orderBy(asc(emailMessages.queuedAt)),
-      events: await tx
-        .select({ name: eventsTable.name, startsOn: eventsTable.startsOn, status: eventPeople.status })
-        .from(eventPeople)
-        .innerJoin(eventsTable, eq(eventsTable.id, eventPeople.eventId))
-        .where(and(eq(eventPeople.accountId, ctx.accountId), eq(eventPeople.contactId, contactId))),
-    }))
+    // Lists, emails and events only for a role that sees them, like orders and points (decision of Simone, 2026-11-04):
+    // the export holds what the person who makes it can see.
+    const seesLists = can(ctx.role, 'lists', 'view')
+    const seesCampaigns = can(ctx.role, 'campaigns', 'view')
+    const mail = {
+      subscriptions: !seesLists
+        ? []
+        : await tx
+            .select({
+              list: mailingLists.name,
+              status: listSubscriptions.status,
+              source: listSubscriptions.source,
+              subscribedAt: listSubscriptions.subscribedAt,
+              unsubscribedAt: listSubscriptions.unsubscribedAt,
+            })
+            .from(listSubscriptions)
+            .innerJoin(mailingLists, eq(mailingLists.id, listSubscriptions.listId))
+            .where(and(eq(listSubscriptions.accountId, ctx.accountId), eq(listSubscriptions.contactId, contactId))),
+      emails: !seesCampaigns
+        ? []
+        : await tx
+            .select({
+              subject: emailMessages.subject,
+              kind: emailMessages.kind,
+              status: emailMessages.status,
+              sentAt: emailMessages.sentAt,
+              openedAt: emailMessages.openedAt,
+              firstClickAt: emailMessages.firstClickAt,
+            })
+            .from(emailMessages)
+            .where(and(eq(emailMessages.accountId, ctx.accountId), eq(emailMessages.contactId, contactId)))
+            .orderBy(asc(emailMessages.queuedAt)),
+      events: !seesCampaigns
+        ? []
+        : await tx
+            .select({ name: eventsTable.name, startsOn: eventsTable.startsOn, status: eventPeople.status })
+            .from(eventPeople)
+            .innerJoin(eventsTable, eq(eventsTable.id, eventPeople.eventId))
+            .where(and(eq(eventPeople.accountId, ctx.accountId), eq(eventPeople.contactId, contactId))),
+    }
     const iso = (d: Date | null) => d?.toISOString() ?? null
     const data = {
       esportatoIl: new Date().toISOString(),
@@ -139,22 +148,26 @@ export async function exportPersonFor(ctx: ServiceCtx, contactId: string): Promi
         saldo: movements.reduce((s, m) => s + m.delta, 0),
         movimenti: movements.map(m => ({ quando: m.createdAt.toISOString(), punti: m.delta, tipo: m.kind, nota: m.note })),
       },
-      mailingList: mail.subscriptions.map(s => ({
-        lista: s.list,
-        stato: s.status,
-        origine: s.source,
-        iscrittoIl: iso(s.subscribedAt),
-        disiscrittoIl: iso(s.unsubscribedAt),
-      })),
-      emailRicevute: mail.emails.map(m => ({
-        oggetto: m.subject,
-        tipo: m.kind,
-        esito: m.status,
-        inviataIl: iso(m.sentAt),
-        apertaIl: iso(m.openedAt),
-        cliccataIl: iso(m.firstClickAt),
-      })),
-      eventi: mail.events.map(e => ({ evento: e.name, data: e.startsOn, stato: e.status })),
+      ...(seesLists && {
+        mailingList: mail.subscriptions.map(s => ({
+          lista: s.list,
+          stato: s.status,
+          origine: s.source,
+          iscrittoIl: iso(s.subscribedAt),
+          disiscrittoIl: iso(s.unsubscribedAt),
+        })),
+      }),
+      ...(seesCampaigns && {
+        emailRicevute: mail.emails.map(m => ({
+          oggetto: m.subject,
+          tipo: m.kind,
+          esito: m.status,
+          inviataIl: iso(m.sentAt),
+          apertaIl: iso(m.openedAt),
+          cliccataIl: iso(m.firstClickAt),
+        })),
+        eventi: mail.events.map(e => ({ evento: e.name, data: e.startsOn, stato: e.status })),
+      }),
     }
     await recordAudit(tx, { accountId: ctx.accountId, actorUserId: ctx.userId, action: 'export_person', entityType: 'contact', entityId: contactId })
     const slug =

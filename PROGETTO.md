@@ -262,6 +262,9 @@ Fonti: [Supabase – guida prezzi 2026](https://www.jetadmin.io/blog/supabase-pr
 | 2026-11-02 | **Email**: editor a blocchi facilitato, **mailing list** (anche create da segmenti), **automazioni** (programmate, sequenze, newsletter fissa, "quando succede X") portate nella prima versione | Richiesta di Simone; non solo per pizzerie, anche piccole imprese |
 | 2026-11-02 | **Report**: grafico a scelta (barre, linee, torta, tabella, pivot, mappa), divisione per posizione geografica e fasce di fatturato, dashboard componibili | Richiesta di Simone (come usa HubSpot al lavoro) |
 | 2026-11-02 | **Ordine delle tappe**: 3 aspetto e ruoli, 4 email/liste/campagne/eventi (con invio vero delle email), 5 automazioni, 6 report, poi vendite, abbonamenti, IA | Proposta di Claude approvata da Simone |
+| 2026-11-04 | **Export dei dati di una persona**: contiene solo quello che il ruolo di chi esporta può vedere (ordini, punti, liste, email, eventi) | Decisione di Simone: se la persona non li vede non ha senso inserirli |
+| 2026-11-04 | **Annullare un import** non toglie dalle liste chi c’era già: per toglierlo serve un passaggio a parte (a mano) | Decisione di Simone |
+| 2026-11-04 | **Il ruolo Cassa** non vede nella cronologia le email (nemmeno quelle che scrive) | Decisione di Simone |
 
 ## 11. Domande aperte
 
@@ -368,5 +371,5 @@ Fonti: [Supabase – guida prezzi 2026](https://www.jetadmin.io/blog/supabase-pr
 - Da portare a Simone: oggi chi ha il ruolo Cassa può scrivere un’email a un contatto ma non la vede nella cronologia (le voci email sono nascoste a chi non vede le campagne).
 
 - Revisione finale indipendente: "pronta con correzioni", 2 problemi critici e 5 importanti, tutti corretti con test: un segmento rotto (campo cancellato) bloccava gli invii di tutte le attività; le notifiche di Amazon erano accettate da qualsiasi argomento SNS (ora serve `SES_SNS_TOPIC_ARN`); consenso, iscrizione, cestino e indirizzo ora ricontrollati quando l'email parte; "Annulla iscrizione" ora funziona anche per chi arriva da un segmento; riepilogo corretto per il ruolo Marketing; regole di sospensione, invio ed email di prova anche nel database; un clic dopo l'ordine non toglie più la vendita. 13 cose minori rimandate; elenco completo nel registro `docs/superpowers/plans/2026-11-03-tappa-4-registro.md`.
-- Da decidere con Simone: (1) l'export dei dati di una persona comprende sempre le email ricevute, ma ordini e punti dipendono dal ruolo di chi esporta; (2) annullando un import, chi c'era già resta iscritto alla lista; (3) chi ha il ruolo Cassa può scrivere un'email a un contatto ma non la vede nella cronologia.
+- Simone ha deciso le tre domande aperte (§10, 2026-11-04): l'export della persona contiene solo quello che il ruolo di chi esporta vede (corretto: prima liste, email ed eventi c'erano sempre); annullare un import non toglie dalle liste chi c'era già; la Cassa non vede le email nella cronologia.
 - Simone ha scelto di unire la tappa 4 in `main` e pubblicarla su GitHub (2026-11-04), con le suite verdi (unit 287, integrazione 394, e2e 118) e la build riuscita. Prossimo passo: il Task 0 di Simone (dominio, Amazon SES, DNS, CRM online in prova) e poi il Task 17, la prova di invio vero.

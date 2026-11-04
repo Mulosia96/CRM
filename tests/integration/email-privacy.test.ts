@@ -102,6 +102,22 @@ describe('the rights of the person', () => {
     expect(data.eventi).toMatchObject([{ evento: 'Fiera', stato: 'present' }])
   })
 
+  test('a role that does not see lists, campaigns and events exports the person without them (decision of Simone, 2026-11-04)', async () => {
+    const a = await person('Fabio', 'subscribed', 'present')
+    await adminDb
+      .insert(emailMessages)
+      .values({ accountId, campaignId, contactId: a, toEmail: 'fabio@example.com', kind: 'campaign', subject: 'Offerta', status: 'delivered', sentAt: new Date() })
+    const u = await createTestUser()
+    await memberWithRole(accountId, u.userId, 'cassa')
+    const r = await exportPersonFor({ userId: u.userId, accountId, role: grantFor('cassa') }, a)
+    if (!r.ok) throw new Error(r.error)
+    const data = JSON.parse(r.data.json)
+    expect(data.persona.nome).toBe('Fabio')
+    expect(data).not.toHaveProperty('mailingList')
+    expect(data).not.toHaveProperty('emailRicevute')
+    expect(data).not.toHaveProperty('eventi')
+  })
+
   test('erasing removes subscriptions, emails and event presence; the campaign stays', async () => {
     const a = await person('Elena', 'subscribed', 'present')
     await adminDb.insert(emailMessages).values({ accountId, campaignId, contactId: a, toEmail: 'elena@example.com', kind: 'campaign', subject: 'x' })
