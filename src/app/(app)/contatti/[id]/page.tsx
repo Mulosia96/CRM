@@ -3,6 +3,7 @@ import { can } from '@/features/members/permissions'
 import { PageHeader } from '@/components/layout/page-header'
 import { notFound } from 'next/navigation'
 import { MessageCircle } from 'lucide-react'
+import { WriteEmailDialog } from '@/components/contacts/write-email-dialog'
 import { CompanyLinks } from '@/components/contacts/company-links'
 import { ContactForm } from '@/components/contacts/contact-form'
 import { DeleteRecordButton } from '@/components/bulk/delete-record-button'
@@ -74,6 +75,7 @@ export default async function ContactPage({ params }: PageProps<'/contatti/[id]'
                 Scrivi su WhatsApp
               </Button>
             )}
+            {!readOnly && contact.email && <WriteEmailDialog contactId={contact.id} email={contact.email} />}
             {!readOnly && <DeleteRecordButton type="contact" id={contact.id} listHref="/contatti" />}
           </>
         }

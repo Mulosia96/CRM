@@ -179,3 +179,9 @@ export async function addCampaignWithResults(
   }
   return c.id
 }
+
+/** The address replies go to ("Rispondi a" of the email style). */
+export async function setReplyTo(accountId: string, replyTo: string) {
+  await db()`insert into public.email_settings (account_id, reply_to) values (${accountId}, ${replyTo})
+             on conflict (account_id) do update set reply_to = excluded.reply_to`
+}

@@ -10,6 +10,7 @@ import { brandFrom } from './brand'
 import { uploadEmailImageFor } from './images'
 import { renderEmail } from './render'
 import { getEmailSettings, saveEmailSettingsFor, type EmailStyle } from './settings'
+import { sendSingleEmailFor } from './single'
 import { saveTemplateFor } from './templates-saved'
 
 export async function saveEmailStyle(style: EmailStyle): Promise<ActionResult<null>> {
@@ -59,4 +60,11 @@ export async function previewEmail(content: EmailContent, style?: Partial<EmailS
     unsubscribeUrl: 'https://esempio.it/disiscrizione',
   })
   return ok({ html })
+}
+
+/** "Scrivi un'email" from the contact page. */
+export async function sendSingleEmail(contactId: string, message: { subject: string; text: string }): Promise<ActionResult<null>> {
+  const r = await sendSingleEmailFor(await currentServiceCtx(), contactId, message)
+  if (r.ok) revalidatePath(`/contatti/${contactId}`)
+  return r
 }

@@ -1,5 +1,6 @@
 'use client'
 
+import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useState, useTransition } from 'react'
 import { Button } from '@/components/ui/button'
@@ -43,6 +44,14 @@ function describe(e: TimelineEntry): string {
       return 'Iscritto alla raccolta punti'
     case 'form':
       return `Ha compilato il modulo${d.formName ? ` “${String(d.formName)}”` : ''} sul sito`
+    case 'email_sent':
+      return `Ha ricevuto la campagna “${String(d.campaignName ?? '')}”`
+    case 'email_single':
+      return `Email inviata: “${String(d.subject ?? '')}”`
+    case 'list_subscribed':
+      return `Iscritto alla lista “${String(d.listName ?? '')}”${d.source ? ` (${String(d.source)})` : ''}`
+    case 'list_unsubscribed':
+      return `Disiscritto dalla lista “${String(d.listName ?? '')}”${d.source ? ` (${String(d.source)})` : ''}`
     default:
       return e.kind
   }
@@ -159,6 +168,14 @@ export function Timeline({ entityType, entityId, initial, initialCursor, current
               ) : (
                 <>
                   <p className="text-sm">{describe(e)}</p>
+                  {e.kind === 'email_sent' && typeof e.data.campaignId === 'string' && (
+                    <Link href={`/campagne/${e.data.campaignId}`} className="text-sm underline">
+                      Vedi i risultati
+                    </Link>
+                  )}
+                  {e.kind === 'email_single' && typeof e.data.preview === 'string' && e.data.preview && (
+                    <p className="mt-1 line-clamp-3 rounded-lg bg-muted p-2 text-sm whitespace-pre-wrap">{e.data.preview}</p>
+                  )}
                   {e.kind === 'form' && typeof e.data.message === 'string' && e.data.message && (
                     <p className="mt-1 rounded-lg bg-muted p-2 text-sm whitespace-pre-wrap">{e.data.message}</p>
                   )}
