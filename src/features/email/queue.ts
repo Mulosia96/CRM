@@ -10,7 +10,7 @@ import { brandFrom } from './brand'
 import { applyMerge, type MergeData } from './merge'
 import { renderEmail } from './render'
 import { mailBaseUrl, signToken } from './tokens'
-import type { MailTransport, OutgoingEmail } from './transport'
+import { testAllowlistFromEnv, type MailTransport, type OutgoingEmail } from './transport'
 import { syncLinkedLists } from '@/features/mailing-lists/service'
 
 type Claimed = {
@@ -153,6 +153,8 @@ async function prepare(tx: Tx, row: Claimed, now: Date): Promise<Prepared> {
   const email = row.to_email.trim().toLowerCase()
   const [blocked] = await tx.select({ email: emailSuppressions.email }).from(emailSuppressions).where(eq(emailSuppressions.email, email))
   if (blocked) return skip('Indirizzo bloccato: un’email precedente è rimbalzata')
+  const allowlist = testAllowlistFromEnv()
+  if (allowlist && !allowlist.has(email)) return skip('Indirizzo non in prova: in fase di prova partono solo le email agli indirizzi di EMAIL_TEST_ALLOWLIST')
 
   const [settings] = await tx.select().from(emailSettings).where(eq(emailSettings.accountId, row.account_id))
   if (isPromotional(row.kind)) {
