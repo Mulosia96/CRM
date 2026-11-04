@@ -1,7 +1,19 @@
 import 'server-only'
 import { and, asc, eq, inArray } from 'drizzle-orm'
-import { withUserDb } from '@/db/client'
-import { consents, loyaltyCards, loyaltyLedger, orderLines, orders, timelineEvents } from '@/db/schema'
+import { asMailRole, withUserDb } from '@/db/client'
+import {
+  consents,
+  emailMessages,
+  eventPeople,
+  events as eventsTable,
+  listSubscriptions,
+  loyaltyCards,
+  loyaltyLedger,
+  mailingLists,
+  orderLines,
+  orders,
+  timelineEvents,
+} from '@/db/schema'
 import { recordAudit } from '@/features/audit/record'
 import { companiesOfContact } from '@/features/companies/service'
 import { getContact } from '@/features/contacts/service'
@@ -59,6 +71,38 @@ export async function exportPersonFor(ctx: ServiceCtx, contactId: string): Promi
       .from(loyaltyLedger)
       .where(and(eq(loyaltyLedger.accountId, ctx.accountId), eq(loyaltyLedger.contactId, contactId)))
       .orderBy(asc(loyaltyLedger.createdAt))
+    // Lists, emails and events are read as the mail role: the answer to the person is complete whatever the role of who exports.
+    const mail = await asMailRole(tx, ctx.accountId, async () => ({
+      subscriptions: await tx
+        .select({
+          list: mailingLists.name,
+          status: listSubscriptions.status,
+          source: listSubscriptions.source,
+          subscribedAt: listSubscriptions.subscribedAt,
+          unsubscribedAt: listSubscriptions.unsubscribedAt,
+        })
+        .from(listSubscriptions)
+        .innerJoin(mailingLists, eq(mailingLists.id, listSubscriptions.listId))
+        .where(and(eq(listSubscriptions.accountId, ctx.accountId), eq(listSubscriptions.contactId, contactId))),
+      emails: await tx
+        .select({
+          subject: emailMessages.subject,
+          kind: emailMessages.kind,
+          status: emailMessages.status,
+          sentAt: emailMessages.sentAt,
+          openedAt: emailMessages.openedAt,
+          firstClickAt: emailMessages.firstClickAt,
+        })
+        .from(emailMessages)
+        .where(and(eq(emailMessages.accountId, ctx.accountId), eq(emailMessages.contactId, contactId)))
+        .orderBy(asc(emailMessages.queuedAt)),
+      events: await tx
+        .select({ name: eventsTable.name, startsOn: eventsTable.startsOn, status: eventPeople.status })
+        .from(eventPeople)
+        .innerJoin(eventsTable, eq(eventsTable.id, eventPeople.eventId))
+        .where(and(eq(eventPeople.accountId, ctx.accountId), eq(eventPeople.contactId, contactId))),
+    }))
+    const iso = (d: Date | null) => d?.toISOString() ?? null
     const data = {
       esportatoIl: new Date().toISOString(),
       persona: {
@@ -95,6 +139,22 @@ export async function exportPersonFor(ctx: ServiceCtx, contactId: string): Promi
         saldo: movements.reduce((s, m) => s + m.delta, 0),
         movimenti: movements.map(m => ({ quando: m.createdAt.toISOString(), punti: m.delta, tipo: m.kind, nota: m.note })),
       },
+      mailingList: mail.subscriptions.map(s => ({
+        lista: s.list,
+        stato: s.status,
+        origine: s.source,
+        iscrittoIl: iso(s.subscribedAt),
+        disiscrittoIl: iso(s.unsubscribedAt),
+      })),
+      emailRicevute: mail.emails.map(m => ({
+        oggetto: m.subject,
+        tipo: m.kind,
+        esito: m.status,
+        inviataIl: iso(m.sentAt),
+        apertaIl: iso(m.openedAt),
+        cliccataIl: iso(m.firstClickAt),
+      })),
+      eventi: mail.events.map(e => ({ evento: e.name, data: e.startsOn, stato: e.status })),
     }
     await recordAudit(tx, { accountId: ctx.accountId, actorUserId: ctx.userId, action: 'export_person', entityType: 'contact', entityId: contactId })
     const slug =

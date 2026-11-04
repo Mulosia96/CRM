@@ -23,6 +23,7 @@ import { checkCustomValues } from '@/features/custom-fields/apply'
 import { requirePermission } from '@/features/members/permissions'
 import { fail, ok, type ActionResult } from '@/lib/action-result'
 import type { ServiceCtx } from '@/lib/service-ctx'
+import { undoEmailItem } from '@/features/contacts/merge-email'
 import { runBulkOperation } from './run'
 
 export const UNDO_DAYS = 30
@@ -69,6 +70,9 @@ function ownerOf(item: Item): string {
     case 'order':
     case 'loyalty_entry':
     case 'loyalty_card':
+    case 'list_subscription':
+    case 'email_message':
+    case 'event_person':
       return String((item.after ?? {}).contactId ?? '')
     default:
       // records themselves, entity_tag (entityId = tagged record), contact_company (entityId = contact)
@@ -301,6 +305,11 @@ export async function undoBulkOperation(tx: Tx, ctx: ServiceCtx, operationId: st
           .where(and(eq(loyaltyCards.accountId, ctx.accountId), eq(loyaltyCards.contactId, now)))
         break
       }
+      case 'list_subscription':
+      case 'email_message':
+      case 'event_person':
+        await undoEmailItem(tx, ctx.accountId, item, id => recordExists(tx, ctx.accountId, id))
+        break
       case 'timeline_event': {
         if (!item.before) {
           await tx.delete(timelineEvents).where(and(eq(timelineEvents.accountId, ctx.accountId), eq(timelineEvents.id, item.entityId)))

@@ -267,6 +267,20 @@
       "when": 1793735903305,
       "tag": "0037_email_images_bucket",
       "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1793782450725,
+      "tag": "0038_event_people_mail",
+      "breakpoints": true
+    },
+    {
+      "idx": 39,
+      "version": "7",
+      "when": 1793782454439,
+      "tag": "0039_event_people_mail_grants",
+      "breakpoints": true
     }
   ]
 }

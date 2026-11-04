@@ -70,3 +70,19 @@ describe('actions of tappa 3', () => {
     expect(labels('etichette', 'cassa')).toEqual([])
   })
 })
+
+describe('actions of tappa 4', () => {
+  const labels = (q: string, preset: Parameters<typeof grantFor>[0], modules = allOn) => matchActions(q, modules, grantFor(preset)).map(a => a.label)
+
+  test('"campagna" finds "Nuova campagna" for marketing, not for the till', () => {
+    expect(labels('campagna', 'marketing')).toContain('Nuova campagna')
+    expect(labels('campagna', 'cassa')).not.toContain('Nuova campagna')
+  })
+
+  test('mailing list, event and email style', () => {
+    expect(labels('mailing', 'marketing')).toContain('Nuova mailing list')
+    expect(labels('fiera', 'marketing')).toContain('Nuovo evento')
+    expect(labels('fiera', 'marketing', { ...allOn, events: false })).not.toContain('Nuovo evento')
+    expect(labels('logo email', 'titolare')).toContain('Stile delle email')
+  })
+})

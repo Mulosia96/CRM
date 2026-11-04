@@ -1,0 +1,3 @@
+CREATE POLICY "event_people_mail_select" ON "event_people" AS PERMISSIVE FOR SELECT TO "crm_mail" USING ("event_people"."account_id" = (select public.mail_account_id()));--> statement-breakpoint
+CREATE POLICY "event_people_mail_insert" ON "event_people" AS PERMISSIVE FOR INSERT TO "crm_mail" WITH CHECK ("event_people"."account_id" = (select public.mail_account_id()));--> statement-breakpoint
+CREATE POLICY "event_people_mail_update" ON "event_people" AS PERMISSIVE FOR UPDATE TO "crm_mail" USING ("event_people"."account_id" = (select public.mail_account_id())) WITH CHECK ("event_people"."account_id" = (select public.mail_account_id()));

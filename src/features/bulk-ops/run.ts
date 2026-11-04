@@ -16,6 +16,9 @@ export type BulkEntityType =
   | 'order'
   | 'loyalty_entry'
   | 'loyalty_card'
+  | 'list_subscription'
+  | 'email_message'
+  | 'event_person'
 
 type Snapshot = Record<string, unknown>
 

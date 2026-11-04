@@ -46,3 +46,16 @@ export async function withMailDb<T>(accountId: string, fn: (tx: Tx) => Promise<T
     return fn(tx)
   })
 }
+
+/**
+ * Inside a transaction of withUserDb: a few steps as crm_mail for one account, then back to the user.
+ * For an operation the user is allowed to do (checked by the caller) that must move rows the user's role
+ * cannot write, atomically with the rest — the merge of two contacts and its undo.
+ */
+export async function asMailRole<T>(tx: Tx, accountId: string, fn: () => Promise<T>): Promise<T> {
+  await tx.execute(sql`set local role crm_mail`)
+  await tx.execute(sql`select set_config('app.mail_account', ${accountId}, true)`)
+  const result = await fn()
+  await tx.execute(sql`set local role authenticated`)
+  return result
+}

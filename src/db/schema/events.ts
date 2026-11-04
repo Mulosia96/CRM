@@ -53,6 +53,8 @@ export const eventPeople = pgTable(
     uniqueIndex('event_people_unique_idx').on(t.eventId, t.contactId),
     index('event_people_contact_idx').on(t.accountId, t.contactId),
     ...permissionPolicies('event_people', t.accountId, { read: [['campaigns', 'view']], write: [['campaigns', 'edit']] }),
+    // The merge of two contacts moves event presence as the mail role (a role that merges may not edit events).
+    ...mailPolicies('event_people', t.accountId, ['select', 'insert', 'update']),
   ],
 ).enableRLS()
 
