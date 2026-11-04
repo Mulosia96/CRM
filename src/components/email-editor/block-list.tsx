@@ -4,6 +4,7 @@ import { DndContext, KeyboardSensor, PointerSensor, closestCenter, useSensor, us
 import { SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 import { ChevronDown, ChevronUp, GripVertical, Trash2 } from 'lucide-react'
+import { useId } from 'react'
 import { Button } from '@/components/ui/button'
 import type { Block } from '@/features/email/blocks'
 import { cn } from '@/lib/utils'
@@ -20,6 +21,8 @@ type Props = {
 
 /** The blocks of the email, in order: drag them by the handle, or move them with the buttons (keyboard and screen readers). */
 export function BlockList({ blocks, selected, readOnly, onSelect, onMove, onRemove }: Props) {
+  // The same id on the server and in the browser: without it dnd-kit numbers its descriptions differently and hydration fails.
+  const dndId = useId()
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
@@ -32,7 +35,7 @@ export function BlockList({ blocks, selected, readOnly, onSelect, onMove, onRemo
     )
   }
   return (
-    <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
+    <DndContext id={dndId} sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
       <SortableContext items={blocks.map(b => b.id)} strategy={verticalListSortingStrategy}>
         <ol aria-label="Blocchi dell’email" className="space-y-1.5">
           {blocks.map((b, i) => (

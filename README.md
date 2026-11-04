@@ -35,6 +35,8 @@ CRM in abbonamento per attività commerciali, botteghe e piccole aziende.
 - In locale le email finiscono nella casella finta Mailpit (http://127.0.0.1:54324). Per l'invio vero con Amazon SES: [`docs/email-invio.md`](docs/email-invio.md).
 - Gli invii li fa il **processo in background**: `npm run worker`, oppure dentro il server web con `WORKER_IN_WEB=1` in `.env.local` (fase A e test e2e).
 - La porta SMTP di Mailpit (54325) è in `supabase/config.toml`: dopo averla cambiata serve `npx supabase stop` e `npx supabase start`.
+- Variabili (modello in `.env.example`): `EMAIL_TRANSPORT` (`smtp` per Mailpit, `ses` per Amazon), `EMAIL_FROM_DOMAIN` (dominio del mittente), `EMAIL_LINK_SECRET` (firma dei link di clic, disiscrizione e conferma: obbligatoria online), `EMAIL_TEST_ALLOWLIST` (con `ses`, in prova partono solo le email a questi indirizzi), `ADMIN_ALERT_EMAIL` (chi riceve l'avviso di un'attività sospesa per spam), `WORKER_IN_WEB`, e per Amazon `AWS_REGION`, `SES_CONFIGURATION_SET` e le chiavi (solo su Render).
+- Le parti nuove: *Email e campagne* (`/campagne`, editor a blocchi, riepilogo obbligatorio, risultati), *Mailing list* (`/liste`), *Eventi* (`/eventi`, con il calendario delle occasioni), *Impostazioni → Stile delle email* e *Ricorrenze*, "Scrivi un'email" dalla scheda di un contatto.
 
 ## Backup
 

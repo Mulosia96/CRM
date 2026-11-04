@@ -53,7 +53,13 @@ export function EmailPreview({ content }: { content: EmailContent }) {
         </div>
       </div>
       {error && <p className="text-sm text-muted-foreground">Anteprima non aggiornata: {error}</p>}
-      <div className="overflow-x-auto rounded-xl border bg-[#f4f4f7] p-2">
+      {/* On a narrow screen the 600px email scrolls sideways: the box takes the focus, so the keyboard can scroll it too. */}
+      <div
+        tabIndex={0}
+        role="region"
+        aria-label="Anteprima, scorri per vederla tutta"
+        className="overflow-x-auto rounded-xl border bg-[#f4f4f7] p-2 outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      >
         <iframe title="Anteprima dell’email" srcDoc={html} sandbox="" width={width} className="mx-auto block h-[640px] max-w-none rounded-lg bg-white" />
       </div>
     </section>

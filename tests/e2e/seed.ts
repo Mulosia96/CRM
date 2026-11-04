@@ -185,3 +185,46 @@ export async function setReplyTo(accountId: string, replyTo: string) {
   await db()`insert into public.email_settings (account_id, reply_to) values (${accountId}, ${replyTo})
              on conflict (account_id) do update set reply_to = excluded.reply_to`
 }
+
+/** A draft campaign to a list, from blocks of the editor. */
+export async function addDraftCampaign(accountId: string, name: string, lists: string[]): Promise<string> {
+  const audience = { lists, segments: [], excludeLists: [], excludeSegments: [] }
+  const blocks = [
+    { id: 'logo', type: 'logo' },
+    { id: 'h', type: 'heading', text: 'Le novità del mese', align: 'center' },
+    { id: 't', type: 'text', html: '<p>Ciao {{nome}}, ecco le offerte.</p>', align: 'left' },
+    { id: 'b', type: 'button', label: 'Scopri le offerte', href: 'https://example.com/offerte', align: 'center' },
+    { id: 'footer', type: 'footer' },
+  ]
+  const [c] = await db()`
+    insert into public.campaigns (account_id, name, subject, blocks, status, audience)
+    values (${accountId}, ${name}, 'Le novità del mese', ${db().json(blocks)}, 'draft', ${db().json(audience)}) returning id`
+  return c.id
+}
+
+/** A subscription waiting for confirmation, with the nonce of its link (the token is signed by the test). */
+export async function addPendingSubscription(accountId: string, listId: string, contactId: string): Promise<{ id: string; nonce: string }> {
+  const nonce = randomBytes(16).toString('base64url')
+  const hash = createHash('sha256').update(nonce).digest('hex')
+  const [s] = await db()`
+    insert into public.list_subscriptions (account_id, list_id, contact_id, status, source, confirm_token_hash)
+    values (${accountId}, ${listId}, ${contactId}, 'pending', 'form', ${hash}) returning id`
+  return { id: s.id, nonce }
+}
+
+/** A role made by the business, with only the permissions given, and a person with it. */
+export async function addMemberWithCustomRole(accountId: string, userId: string, name: string, permissions: Record<string, string[]>) {
+  const [r] = await db()`insert into public.roles (account_id, name, permissions) values (${accountId}, ${name}, ${db().json(permissions)}) returning id`
+  await db()`insert into public.memberships (account_id, user_id, role_id) values (${accountId}, ${userId}, ${r.id})`
+}
+
+/** The site of the business: the {{sito}} buttons of the ready-made templates point there. */
+export async function setEmailWebsite(accountId: string, website: string) {
+  await db()`insert into public.email_settings (account_id, website) values (${accountId}, ${website})
+             on conflict (account_id) do update set website = excluded.website`
+}
+
+export async function addEvent(accountId: string, name: string): Promise<string> {
+  const [e] = await db()`insert into public.events (account_id, name, type, starts_on, ends_on) values (${accountId}, ${name}, 'live', current_date, current_date + 2) returning id`
+  return e.id
+}
