@@ -48,6 +48,8 @@ function describe(e: TimelineEntry): string {
       return `Ha ricevuto la campagna “${String(d.campaignName ?? '')}”`
     case 'email_single':
       return `Email inviata: “${String(d.subject ?? '')}”`
+    case 'event_status':
+      return `${d.status === 'present' ? 'Presente a' : d.status === 'registered' ? 'Iscritto a' : 'Invitato a'} “${String(d.eventName ?? '')}”`
     case 'list_subscribed':
       return `Iscritto alla lista “${String(d.listName ?? '')}”${d.source ? ` (${String(d.source)})` : ''}`
     case 'list_unsubscribed':

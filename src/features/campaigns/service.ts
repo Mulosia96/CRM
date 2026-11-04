@@ -2,7 +2,7 @@ import 'server-only'
 import { and, count, desc, eq, sql } from 'drizzle-orm'
 import { z } from 'zod'
 import { withUserDb, type Tx } from '@/db/client'
-import { campaigns, emailMessages, emailTemplates, type CampaignStatus } from '@/db/schema'
+import { campaigns, emailMessages, emailTemplates, events, type CampaignStatus } from '@/db/schema'
 import { emailSchema, type Block, type EmailContent } from '@/features/email/blocks'
 import { cleanBlocks } from '@/features/email/sanitize'
 import { READY_TEMPLATES } from '@/features/email/templates'
@@ -39,6 +39,16 @@ export function contentOf(c: Pick<CampaignRow, 'subject' | 'preheader' | 'blocks
   return { subject: c.subject, preheader: c.preheader ?? undefined, blocks: c.blocks as Block[] }
 }
 
+/** The event of a campaign must belong to the same business (the foreign key alone does not look at the account). */
+async function eventExists(tx: Tx, accountId: string, eventId: string): Promise<boolean> {
+  if (!/^[0-9a-f-]{36}$/i.test(eventId)) return false
+  const [e] = await tx
+    .select({ id: events.id })
+    .from(events)
+    .where(and(eq(events.accountId, accountId), eq(events.id, eventId)))
+  return !!e
+}
+
 /** A new draft: from a ready-made template, from a template saved by the business, or empty. */
 export async function createCampaignFor(
   ctx: ServiceCtx,
@@ -47,6 +57,7 @@ export async function createCampaignFor(
   const denied = requirePermission(ctx, 'campaigns', 'edit')
   if (denied) return denied
   return withUserDb(ctx.userId, async tx => {
+    if (input.eventId && !(await eventExists(tx, ctx.accountId, input.eventId))) return fail('Evento non trovato', 'not_found')
     let name = 'Nuova campagna'
     let content = BLANK
     if ('templateKey' in input.from) {
@@ -108,6 +119,7 @@ export async function updateCampaignFor(
     const current = await getCampaign(tx, ctx.accountId, id)
     if (!current) return fail('Campagna non trovata', 'not_found')
     if (current.status !== 'draft') return fail('Si può cambiare solo una bozza', 'conflict')
+    if (input.eventId && !(await eventExists(tx, ctx.accountId, input.eventId))) return fail('Evento non trovato', 'not_found')
     await tx.update(campaigns).set(set).where(eq(campaigns.id, id))
     return ok(null)
   })

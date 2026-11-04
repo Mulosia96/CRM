@@ -29,6 +29,8 @@ import { getAppContext } from '@/lib/context'
 import { formatDate, formatPhone, personName, whatsappHref } from '@/lib/format'
 import { ListsBox } from '@/components/mailing-lists/lists-box'
 import { listsOfContact } from '@/features/mailing-lists/service'
+import { EventsBox } from '@/components/events/events-box'
+import { eventsOfContact } from '@/features/events/service'
 
 const UUID = /^[0-9a-f-]{36}$/i
 
@@ -53,12 +55,13 @@ export default async function ContactPage({ params }: PageProps<'/contatti/[id]'
           ? { status: await cardStatus(tx, ctx.account.id, id), history: await ledgerOf(tx, ctx.account.id, id, 10) }
           : null,
       mailingLists: ctx.account.modules.campaigns && can(ctx.role, 'lists', 'view') ? await listsOfContact(tx, ctx.account.id, id) : null,
+      events: ctx.account.modules.events && can(ctx.role, 'campaigns', 'view') ? await eventsOfContact(tx, ctx.account.id, id) : null,
       orders:
         ctx.account.modules.orders && can(ctx.role, 'orders', 'view') ? await listOrders(tx, ctx.account.id, { contactId: id, page: 1, pageSize: 5 }) : null,
     }
   })
   if (!data) notFound()
-  const { contact, companies, defs, allTags, tags, timeline, consents, loyalty, orders, mailingLists } = data
+  const { contact, companies, defs, allTags, tags, timeline, consents, loyalty, orders, mailingLists, events } = data
   // Roles that can only look see the same page without anything that changes the person.
   const readOnly = !can(ctx.role, 'contacts', 'edit')
 
@@ -138,6 +141,7 @@ export default async function ContactPage({ params }: PageProps<'/contatti/[id]'
                 hasConsent={consents.email_marketing.status === 'granted'}
               />
             )}
+            {events && <EventsBox events={events} />}
             <TagPicker entityType="contact" entityId={contact.id} all={allTags} current={tags} readOnly={readOnly} />
             <CompanyLinks contactId={contact.id} links={companies} readOnly={readOnly} />
             <ConsentsCard contactId={contact.id} consents={consents} canErase={ctx.role.owner} readOnly={readOnly} />
