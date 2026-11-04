@@ -159,3 +159,23 @@ export async function addContactWithEmail(accountId: string, firstName: string, 
   const [row] = await db()`insert into public.contacts (account_id, first_name, email) values (${accountId}, ${firstName}, ${email}) returning id`
   return row.id
 }
+
+/** A sent campaign with what happened to each email (clicked, opened, bounced…). */
+export async function addCampaignWithResults(
+  accountId: string,
+  name: string,
+  recipients: { contactId: string; email: string; status?: 'delivered' | 'bounced'; opened?: boolean; clicked?: boolean }[],
+): Promise<string> {
+  const [c] = await db()`
+    insert into public.campaigns (account_id, name, subject, blocks, status, sent_at)
+    values (${accountId}, ${name}, 'Offerta', '[]'::jsonb, 'sent', now() - interval '2 days') returning id`
+  for (const r of recipients) {
+    const click = r.clicked ? new Date(Date.now() - 86_400_000).toISOString() : null
+    const open = r.opened || r.clicked ? new Date(Date.now() - 86_400_000).toISOString() : null
+    await db()`
+      insert into public.email_messages (account_id, campaign_id, contact_id, to_email, kind, subject, status, sent_at, opened_at, first_click_at, last_click_at, clicks)
+      values (${accountId}, ${c.id}, ${r.contactId}, ${r.email}, 'campaign', 'Offerta', ${r.status ?? 'delivered'}, now() - interval '2 days',
+              ${open}::timestamptz, ${click}::timestamptz, ${click}::timestamptz, ${r.clicked ? 1 : 0})`
+  }
+  return c.id
+}

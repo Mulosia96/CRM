@@ -6,6 +6,7 @@ import type { EmailContent } from '@/features/email/blocks'
 import type { ActionResult } from '@/lib/action-result'
 import { getAppContext } from '@/lib/context'
 import { currentServiceCtx } from '@/lib/service-ctx'
+import { segmentFromOutcomeFor, type Outcome } from './report'
 import { cancelScheduledFor, sendCampaignFor } from './send'
 import { createCampaignFor, deleteCampaignFor, sendTestEmailFor, updateCampaignFor } from './service'
 
@@ -46,5 +47,12 @@ export async function sendCampaign(id: string, when: { at: 'now' } | { at: strin
 export async function cancelScheduled(id: string): Promise<ActionResult<null>> {
   const r = await cancelScheduledFor(await currentServiceCtx(), id)
   if (r.ok) revalidatePath(`/campagne/${id}`)
+  return r
+}
+
+/** "Crea un segmento con queste persone" from the results of a campaign. */
+export async function segmentFromOutcome(id: string, outcome: Outcome, name: string): Promise<ActionResult<{ id: string }>> {
+  const r = await segmentFromOutcomeFor(await currentServiceCtx(), id, outcome, name)
+  if (r.ok) revalidatePath('/segmenti')
   return r
 }
