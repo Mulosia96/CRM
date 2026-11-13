@@ -18,3 +18,7 @@
 - Regole fisse: ogni tabella con dati di un'attività ha `account_id` e RLS. Le query degli utenti passano da `withUserDb`. `adminDb` solo per sistema e test.
 - Ruoli e permessi: ogni servizio controlla `requirePermission(ctx, area, azione)` (o `requireOwner`); le policy RLS usano `permissionPolicies`/`permittedTo` di `src/db/schema/_policies.ts`; le pagine usano `guard`/`guardAny` (`src/lib/guard.ts`). Un permesso nuovo va in tutti e tre i posti, e quello che un ruolo non può usare non si mostra.
 - Aspetto: colori solo come token in `src/app/globals.css` (mai classi di colore scritte a mano, tranne i colori delle etichette scelti dall'utente); pagine con `PageHeader`, `Panel`, `EmptyState` (`src/components/layout/`). Accessibilità: `npx playwright test a11y` deve restare a 0 problemi.
+
+## Scheda per la Regia
+
+- `STATO.md` è la scheda breve di questo progetto, letta dal cruscotto in `C:\Users\Simone\Documents\Regia`. A fine sessione aggiornala (data, fase, prossimo passo, problemi aperti, cosa aspetta Simone) senza cambiare i titoli delle sezioni.
