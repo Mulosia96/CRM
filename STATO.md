@@ -1,5 +1,5 @@
 # Stato: CRM
-aggiornato: 2026-11-13
+aggiornato: 2026-11-25
 fase: tappa 4 (email, liste, campagne, eventi) completata e su GitHub; manca la prova di invio vero
 <!-- Scheda letta dal cruscotto della Regia (C:\Users\Simone\Documents\Regia). Aggiornala a fine sessione. Non cambiare i titoli delle sezioni. -->
 
@@ -7,7 +7,7 @@ fase: tappa 4 (email, liste, campagne, eventi) completata e su GitHub; manca la 
 CRM per piccole attività commerciali: clienti, trattative, tessera fedeltà, email e campagne, eventi.
 
 ## Prossimo passo
-Prova di invio vero delle email (Task 17), appena Simone ha preparato dominio e Amazon SES.
+Completare il Task 0 indicato in docs/email-invio.md (dominio, Amazon SES, DNS e ambiente online di prova); poi eseguire il Task 17 con i soli indirizzi di test autorizzati.
 
 ## Problemi aperti
 - Nessuno.

@@ -22,3 +22,7 @@
 ## Scheda per la Regia
 
 - `STATO.md` è la scheda breve di questo progetto, letta dal cruscotto in `C:\Users\Simone\Documents\Regia`. A fine sessione aggiornala (data, fase, prossimo passo, problemi aperti, cosa aspetta Simone) senza cambiare i titoli delle sezioni.
+
+## Progetti paralleli (25 novembre 2026)
+
+Lead Radar è un'app interna separata dal CRM, nel progetto locale C:\Users\mapsadmin\Documents\Lead-radar e nel repository privato https://github.com/Mulosia96/lead-radar. Leggi il suo brief lì quando il task riguarda Lead Radar. Non trasferire codice, dati, schema o roadmap tra i due prodotti senza un requisito esplicito. In questa sessione è stato aggiornato solo lo stato documentale; il codice applicativo resta invariato. La prova reale di invio richiede che Simone completi prima il Task 0: dominio, Amazon SES, DNS e CRM online in prova.

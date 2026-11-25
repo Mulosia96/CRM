@@ -4,7 +4,7 @@
 > Regola: quello che decide Simone va in "Decisioni"; quello che propone Claude e Simone non ha ancora confermato è marcato **[ipotesi]**.
 
 - **Creato:** 2026-10-17
-- **Ultimo aggiornamento:** 2026-11-04 (tappa 4 unita in `main` e su GitHub; in attesa dell’invio vero)
+- **Ultimo aggiornamento:** 2026-11-25 (tappa 4 pronta; prova di invio in attesa del Task 0 di Simone)
 - **Fase attuale:** 4 — Tappe 1, 2 e 3 su GitHub (`main`). **Tappa 4 (email, liste, campagne ed eventi): codice completato**, unito in `main` e su GitHub il 2026-11-04: editor delle email a blocchi con stile dell’attività e 24 modelli pronti, mailing list (anche da segmenti), iscrizione dal modulo del sito con doppia conferma, campagne con riepilogo obbligatorio, invio subito o programmato, risultati (clic, aperture indicative, vendite generate), disiscrizione con un clic, Amazon SES con rimbalzi e segnalazioni di spam, email singola dalla scheda, eventi con persone e campagne, calendario delle occasioni e promemoria nella pagina iniziale. Revisione finale fatta e correzioni applicate. Manca la **prova di invio vero** (Task 17), che si fa dopo il Task 0 di Simone (dominio, Amazon SES, DNS, CRM online in prova: [`docs/email-invio.md`](docs/email-invio.md)).
 - **Codice:** repository privato https://github.com/Mulosia96/crm (ramo `main`). Pull Request della tappa 1: https://github.com/Mulosia96/crm/pull/1
 - **Piani di sviluppo:** [`docs/superpowers/plans/2026-10-17-roadmap.md`](docs/superpowers/plans/2026-10-17-roadmap.md) (un piano per tappa). Piano attivo: [`tappa 4`](docs/superpowers/plans/2026-11-03-tappa-4-email-liste-campagne-eventi.md) (codice completato, Task 17 in attesa).
@@ -373,3 +373,9 @@ Fonti: [Supabase – guida prezzi 2026](https://www.jetadmin.io/blog/supabase-pr
 - Revisione finale indipendente: "pronta con correzioni", 2 problemi critici e 5 importanti, tutti corretti con test: un segmento rotto (campo cancellato) bloccava gli invii di tutte le attività; le notifiche di Amazon erano accettate da qualsiasi argomento SNS (ora serve `SES_SNS_TOPIC_ARN`); consenso, iscrizione, cestino e indirizzo ora ricontrollati quando l'email parte; "Annulla iscrizione" ora funziona anche per chi arriva da un segmento; riepilogo corretto per il ruolo Marketing; regole di sospensione, invio ed email di prova anche nel database; un clic dopo l'ordine non toglie più la vendita. 13 cose minori rimandate; elenco completo nel registro `docs/superpowers/plans/2026-11-03-tappa-4-registro.md`.
 - Simone ha deciso le tre domande aperte (§10, 2026-11-04): l'export della persona contiene solo quello che il ruolo di chi esporta vede (corretto: prima liste, email ed eventi c'erano sempre); annullare un import non toglie dalle liste chi c'era già; la Cassa non vede le email nella cronologia.
 - Simone ha scelto di unire la tappa 4 in `main` e pubblicarla su GitHub (2026-11-04), con le suite verdi (unit 287, integrazione 394, e2e 118) e la build riuscita. Prossimo passo: il Task 0 di Simone (dominio, Amazon SES, DNS, CRM online in prova) e poi il Task 17, la prova di invio vero.
+
+### 2026-11-25 — Sessione 8 (ricognizione condivisa)
+- Verificato il ramo main: la tappa 4 è completa; nei documenti del progetto non risultano problemi applicativi aperti.
+- Aggiornata la documentazione condivisa per distinguere il CRM da Lead Radar.
+- Il codice del CRM non è stato modificato: la prossima prova reale dipende dal Task 0 (dominio, Amazon SES, DNS e ambiente online di prova) descritto in docs/email-invio.md.
+- Restano da decidere le regole di scadenza dei punti e la gestione della revoca del consenso, già elencate tra le domande aperte.
