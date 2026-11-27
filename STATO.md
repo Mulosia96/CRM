@@ -7,7 +7,7 @@ fase: tappa 4 (email, liste, campagne, eventi) completata e su GitHub; manca la 
 CRM per piccole attività commerciali: clienti, trattative, tessera fedeltà, email e campagne, eventi.
 
 ## Prossimo passo
-Task 0 rimandato da Simone (2026-11-27): si va avanti con il resto. Pronte le bozze legali in docs/legale/. Cosa accendere quando arriva il dominio: docs/da-attivare.md.
+Task 0 rimandato (2026-11-27). Piano della tappa 5 (automazioni) scritto, da rileggere con Simone prima di scrivere il codice. Cosa accendere col dominio: docs/da-attivare.md.
 
 ## Problemi aperti
 - Nessuno.
