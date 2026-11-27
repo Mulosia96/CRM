@@ -70,6 +70,12 @@ export function romeDayEnd(now: Date): Date {
   return new Date(fromLocal({ ...l, d: l.d + 1, h: 0, mi: 0 }).getTime() - 1000)
 }
 
+/** The end of the day an automation at a date is for (context.date, "YYYY-MM-DD"), or of today. */
+function dayEndOf(context: Record<string, unknown>, now: Date): Date {
+  const d = typeof context.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(context.date) ? context.date : null
+  return romeDayEnd(d ? romeLocalToUtc(`${d}T12:00`) : now)
+}
+
 /** When a wait ends: days and hours on the Rome calendar (the clock time stays across summer time), then "until" a time and a weekday. */
 export function waitUntil(now: Date, step: Extract<Step, { type: 'wait' }>): Date {
   const start = parseLocal(utcToRomeLocal(now))
@@ -397,7 +403,7 @@ async function advance(tx: Tx, enrollmentId: string, now: Date): Promise<Automat
             body: { automationEmailId: step.emailId },
             via: e.via === 'other' ? null : e.via,
             queuedAt: now,
-            notAfter: dated ? romeDayEnd(now) : null,
+            notAfter: dated ? dayEndOf(e.context, now) : null,
           })
           .onConflictDoNothing()
           .returning({ id: emailMessages.id })

@@ -330,6 +330,13 @@
       "when": 1795813550620,
       "tag": "0046_automation_steps_rules",
       "breakpoints": true
+    },
+    {
+      "idx": 47,
+      "version": "7",
+      "when": 1795814116924,
+      "tag": "0047_automation_segment_seen",
+      "breakpoints": true
     }
   ]
 }

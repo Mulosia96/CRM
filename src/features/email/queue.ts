@@ -86,7 +86,11 @@ export async function dueWork(now: Date): Promise<void> {
   const { processDueCampaigns } = await import('@/features/campaigns/send')
   await processDueCampaigns(now)
   const { processSignals, runAutomationsOnce } = await import('@/features/automations/engine')
+  const { maybeRunDaily } = await import('@/features/automations/daily')
+  const { maybeSyncSegments } = await import('@/features/automations/segments')
   await processSignals(now)
+  await maybeRunDaily(now)
+  await maybeSyncSegments(now)
   await runAutomationsOnce({ now })
   if (now.getTime() - lastListSync >= LIST_SYNC_EVERY_MS) {
     lastListSync = now.getTime()

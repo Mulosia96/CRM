@@ -237,6 +237,30 @@ export const notifications = pgTable(
   ],
 ).enableRLS()
 
+/**
+ * Who the hourly check already saw in the segments of an automation (segment_entered, sequences to a segment):
+ * only who is new to that picture enters. Rewritten when the automation is switched on again.
+ */
+export const automationSegmentSeen = pgTable(
+  'automation_segment_seen',
+  {
+    automationId: uuid('automation_id')
+      .notNull()
+      .references(() => automations.id, { onDelete: 'cascade' }),
+    contactId: uuid('contact_id')
+      .notNull()
+      .references(() => contacts.id, { onDelete: 'cascade' }),
+    accountId: uuid('account_id')
+      .notNull()
+      .references(() => accounts.id, { onDelete: 'cascade' }),
+  },
+  t => [
+    primaryKey({ columns: [t.automationId, t.contactId] }),
+    index('automation_segment_seen_account_idx').on(t.accountId),
+    ...mailPolicies('automation_segment_seen', t.accountId, ['select', 'insert', 'delete']),
+  ],
+).enableRLS()
+
 /** Small system table: when the daily and hourly automation checks last ran (no account data). */
 export const automationRunsState = pgTable('automation_runs_state', {
   key: text('key').primaryKey(),
