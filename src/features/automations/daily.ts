@@ -3,7 +3,7 @@ import { and, eq, inArray, sql } from 'drizzle-orm'
 import { adminDb } from '@/db/admin'
 import { withMailDb, type Tx } from '@/db/client'
 import { automationRunsState, automations } from '@/db/schema'
-import { utcToRomeLocal } from '@/lib/rome-time'
+import { romeDay, utcToRomeLocal } from '@/lib/rome-time'
 import { enroll, type AutomationRow } from './engine'
 import { DAILY_TRIGGERS, triggerSchema, type Trigger } from './schema'
 import { purgeSignals } from './signals'
@@ -12,8 +12,6 @@ import { purgeSignals } from './signals'
 
 export const DAILY_HOUR = 6
 
-/** "YYYY-MM-DD" of the Rome day of an instant. */
-export const romeDay = (now: Date) => utcToRomeLocal(now).slice(0, 10)
 /** A calendar day moved by `days` ("2027-02-28" + 1 → "2027-03-01"). */
 export function addDays(day: string, days: number): string {
   const [y, m, d] = day.split('-').map(Number)

@@ -50,3 +50,6 @@ export function nextWindowStart(now: Date, from: number, to: number): Date | nul
   const next = new Date(Date.UTC(y, m - 1, d + 1)).toISOString().slice(0, 10)
   return romeLocalToUtc(`${next}T${two(from)}:00`)
 }
+
+/** "YYYY-MM-DD" of the Rome day of an instant. */
+export const romeDay = (d: Date): string => utcToRomeLocal(d).slice(0, 10)

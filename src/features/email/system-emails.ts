@@ -35,3 +35,17 @@ export function suspensionAlertEmail(opts: { business: string; complaints: numbe
     ],
   }
 }
+
+/** A notice of the CRM also by email (the "tell a colleague" step, newsletter issues to approve). */
+export function colleagueNoticeEmail(opts: { title: string; body?: string; url?: string }): EmailContent {
+  const esc = (v: string) => v.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+  return {
+    subject: opts.title,
+    blocks: [
+      { id: 'title', type: 'heading', text: opts.title, align: 'left' },
+      ...(opts.body ? [{ id: 'what', type: 'text' as const, html: `<p>${esc(opts.body)}</p>`, align: 'left' as const }] : []),
+      ...(opts.url ? [{ id: 'go', type: 'button' as const, label: 'Apri nel CRM', href: opts.url, align: 'left' as const }] : []),
+      { id: 'why', type: 'text', html: '<p>Ricevi questa email perché sei tra le persone da avvisare nel CRM.</p>', align: 'left' },
+    ],
+  }
+}

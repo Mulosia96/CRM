@@ -6,6 +6,7 @@ import { emailMessages, memberships, notifications, roles } from '@/db/schema'
 import { can, cleanPermissions, type Area, type Action, type RoleGrant } from '@/features/members/permissions'
 import { ok, type ActionResult } from '@/lib/action-result'
 import type { ServiceCtx } from '@/lib/service-ctx'
+import { colleagueNoticeEmail } from '@/features/email/system-emails'
 import { mailBaseUrl } from '@/features/email/tokens'
 
 export type Member = { userId: string; email: string; role: RoleGrant }
@@ -77,28 +78,21 @@ export async function notify(
       href: href ?? null,
       contactId: seesPeople ? (opts.contactId ?? null) : null,
     })
+    const content = colleagueNoticeEmail({ title: opts.title, body: body ?? undefined, url: href ? `${base}${href}` : undefined })
     await tx.insert(emailMessages).values({
       accountId: opts.accountId,
       toEmail: m.email,
       kind: 'system',
-      subject: opts.title,
-      body: {
-        subject: opts.title,
-        blocks: [
-          { id: 'title', type: 'heading', text: opts.title, align: 'left' },
-          ...(body ? [{ id: 'what', type: 'text', html: `<p>${escapeHtml(body)}</p>`, align: 'left' }] : []),
-          ...(href ? [{ id: 'go', type: 'button', label: 'Apri nel CRM', href: `${base}${href}`, align: 'left' }] : []),
-        ],
-      },
+      subject: content.subject,
+      body: content,
     })
   }
   return opts.recipients.length
 }
 
-const escapeHtml = (v: string) => v.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-
 export type NotificationRow = { id: string; title: string; body: string | null; href: string | null; readAt: Date | null; createdAt: Date }
 
+/** The notices of the signed-in user (the database shows each user only their own). */
 export async function listNotifications(tx: Tx, accountId: string, opts: { unreadOnly?: boolean; limit?: number } = {}): Promise<NotificationRow[]> {
   return tx
     .select({

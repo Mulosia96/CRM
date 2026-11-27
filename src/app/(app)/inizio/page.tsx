@@ -8,6 +8,8 @@ import { Button } from '@/components/ui/button'
 import { withUserDb } from '@/db/client'
 import { homeStats, PERIODS, type HomeStats, type KpiKey, type Period, type TodoKey } from '@/features/home/stats'
 import { can } from '@/features/members/permissions'
+import { listNotifications } from '@/features/notifications/service'
+import { romeDay } from '@/lib/rome-time'
 import { getAppContext } from '@/lib/context'
 import { SOURCE_LABEL } from '@/lib/format'
 import { formatEuro } from '@/lib/money'
@@ -48,9 +50,19 @@ export default async function HomePage({ searchParams }: PageProps<'/inizio'>) {
   const ctx = await getAppContext()
   const sp = await searchParams
   const period: Period = PERIODS.includes(sp.periodo as Period) ? (sp.periodo as Period) : '30g'
-  const s = await withUserDb(ctx.userId, tx => homeStats(tx, ctx.account.id, ctx.role, period, new Date(), ctx.account.modules))
+  const { s, notices } = await withUserDb(ctx.userId, async tx => ({
+    s: await homeStats(tx, ctx.account.id, ctx.role, period, new Date(), ctx.account.modules),
+    notices: await listNotifications(tx, ctx.account.id, { unreadOnly: true, limit: 5 }),
+  }))
   const empty = s.contacts === 0 && s.companies === 0
-  const todo: TodoItem[] = s.todo.filter(t => t.count > 0).map(t => ({ key: t.key, href: t.href, ...TODO_TEXT[t.key](t.count, t) }))
+  // The notices of today not read yet come first (the "tell a colleague" step, issues to approve).
+  const today = romeDay(new Date())
+  const todo: TodoItem[] = [
+    ...notices
+      .filter(n => romeDay(n.createdAt) === today)
+      .map(n => ({ key: `n-${n.id}`, label: n.body ? `${n.title}: ${n.body}` : n.title, action: 'Apri', href: n.href ?? '/inizio' })),
+    ...s.todo.filter(t => t.count > 0).map(t => ({ key: t.key, href: t.href, ...TODO_TEXT[t.key](t.count, t) })),
+  ]
 
   return (
     <div className="mx-auto max-w-6xl space-y-6 p-4 md:p-6">
