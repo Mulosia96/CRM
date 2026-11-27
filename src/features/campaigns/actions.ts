@@ -8,7 +8,7 @@ import { getAppContext } from '@/lib/context'
 import { currentServiceCtx } from '@/lib/service-ctx'
 import { segmentFromOutcomeFor, type Outcome } from './report'
 import { cancelScheduledFor, sendCampaignFor } from './send'
-import { createCampaignFor, deleteCampaignFor, sendTestEmailFor, updateCampaignFor } from './service'
+import { createCampaignFor, deleteCampaignFor, sendTestEmailFor, setSkipOverAdviceFor, updateCampaignFor } from './service'
 
 export async function createCampaign(
   from: { templateKey: string } | { templateId: string } | { blank: true },
@@ -42,6 +42,13 @@ export async function sendCampaign(id: string, when: { at: 'now' } | { at: strin
   const r = await sendCampaignFor(await currentServiceCtx(), id, when, summaryToken)
   if (r.ok) revalidatePath('/campagne')
   return r.ok ? { ok: true, data: null } : r
+}
+
+/** "Togli queste persone dal pubblico": who is over the weekly advice is left out of this campaign. */
+export async function skipOverAdvice(id: string, skip: boolean): Promise<ActionResult<null>> {
+  const r = await setSkipOverAdviceFor(await currentServiceCtx(), id, skip)
+  if (r.ok) revalidatePath(`/campagne/${id}/riepilogo`)
+  return r
 }
 
 export async function cancelScheduled(id: string): Promise<ActionResult<null>> {

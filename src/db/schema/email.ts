@@ -136,7 +136,14 @@ export const listSubscriptions = pgTable(
 ).enableRLS()
 
 export type CampaignStatus = 'draft' | 'scheduled' | 'sending' | 'sent' | 'cancelled' | 'skipped'
-export type Audience = { lists: string[]; segments: string[]; excludeLists: string[]; excludeSegments: string[] }
+export type Audience = {
+  lists: string[]
+  segments: string[]
+  excludeLists: string[]
+  excludeSegments: string[]
+  /** Leave out who already got the advised number of promotional emails this week ("Togli queste persone dal pubblico"). */
+  skipOverAdvice?: boolean
+}
 
 export const campaigns = pgTable(
   'campaigns',

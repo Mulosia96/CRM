@@ -24,6 +24,7 @@ import { brandFrom } from './brand'
 import { applyMerge, type MergeData } from './merge'
 import { renderEmail } from './render'
 import { mailBaseUrl, signToken } from './tokens'
+import { nextWindowStart } from '@/lib/rome-time'
 import { testAllowlistFromEnv, type MailTransport, type OutgoingEmail } from './transport'
 import { syncLinkedLists } from '@/features/mailing-lists/service'
 
@@ -241,6 +242,14 @@ async function prepare(tx: Tx, row: Claimed, now: Date): Promise<Prepared> {
   const [settings] = await tx.select().from(emailSettings).where(eq(emailSettings.accountId, row.account_id))
   if (isPromotional(row.kind)) {
     if (settings?.suspendedAt) return skip('Invii sospesi per troppe segnalazioni di spam')
+    // Window of the day (Rome): outside it the email waits for the next opening, without counting as an attempt.
+    const opening = nextWindowStart(now, settings?.sendFromHour ?? 8, settings?.sendToHour ?? 21)
+    if (opening) {
+      if (row.not_after && opening.getTime() > new Date(row.not_after).getTime())
+        return skip('Fuori dalla sua data: la giornata è finita fuori dalla fascia oraria')
+      await tx.update(emailMessages).set({ status: 'queued', claimedAt: null, queuedAt: opening }).where(eq(emailMessages.id, row.id))
+      return { outcome: 'deferred' }
+    }
     const limit = rampLimit(settings?.firstSendAt ?? null, now)
     if (limit !== null) {
       const [{ today, tomorrow }] = (await tx.execute<{ today: Date; tomorrow: Date }>(sql`

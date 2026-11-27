@@ -13,6 +13,7 @@ import { getAppContext } from '@/lib/context'
 import { guard } from '@/lib/guard'
 import { utcToRomeLocal } from '@/lib/rome-time'
 import { currentServiceCtx } from '@/lib/service-ctx'
+import { AdviceToggle } from './advice-toggle'
 import { SendPanel } from './send-panel'
 
 export const metadata = { title: 'Riepilogo' }
@@ -29,8 +30,9 @@ const REASONS: [keyof Excluded, string][] = [
   ['inTrash', 'nel cestino'],
   ['excludedByRule', 'tra le persone escluse'],
   ['sameEmail', 'stessa email di un’altra persona'],
+  ['overAdvice', 'tolte perché hanno già ricevuto molte email questa settimana'],
 ]
-type Excluded = Record<'noConsent' | 'unsubscribed' | 'noEmail' | 'blocked' | 'inTrash' | 'excludedByRule' | 'sameEmail', number>
+type Excluded = Record<'noConsent' | 'unsubscribed' | 'noEmail' | 'blocked' | 'inTrash' | 'excludedByRule' | 'sameEmail' | 'overAdvice', number>
 
 /** The mandatory summary before sending (design §5.9): to how many, who is left out and why, the email, when. */
 export default async function SummaryPage({ params }: PageProps<'/campagne/[id]/riepilogo'>) {
@@ -94,6 +96,16 @@ export default async function SummaryPage({ params }: PageProps<'/campagne/[id]/
                 Il tuo account è nuovo: oggi partono al massimo {summary.todayLimit.toLocaleString('it-IT')} email, le altre nei giorni seguenti.
               </p>
             )}
+            {summary.overAdvice > 0 && (
+              <div className="mt-3 rounded-lg border border-warning/60 bg-warning/10 p-2 text-sm">
+                <p>
+                  {people(summary.overAdvice)} {summary.overAdvice === 1 ? 'ha' : 'hanno'} già ricevuto {summary.weeklyAdvice} o più email promozionali negli
+                  ultimi 7 giorni. Ti consigliamo di non scrivere più spesso, ma puoi mandarla lo stesso.
+                </p>
+                <AdviceToggle id={id} skipping={false} canEdit={can(ctx.role, 'campaigns', 'edit')} />
+              </div>
+            )}
+            {summary.skipOverAdvice && <AdviceToggle id={id} skipping canEdit={can(ctx.role, 'campaigns', 'edit')} />}
           </Panel>
           <SendPanel
             id={id}
@@ -101,6 +113,7 @@ export default async function SummaryPage({ params }: PageProps<'/campagne/[id]/
             canSend={can(ctx.role, 'campaigns', 'send') && !summary.suspended && summary.recipients > 0}
             hasPermission={can(ctx.role, 'campaigns', 'send')}
             minLocal={inFiveMinutes()}
+            window={summary.window}
           />
         </div>
         <Panel title="L’email" className="p-0 [&>div]:px-4 [&>div]:pt-4">

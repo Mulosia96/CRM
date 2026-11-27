@@ -8,7 +8,7 @@ import { resolveAudience } from '@/features/campaigns/audience'
 import { checkSuspension, handleSesEvent } from '@/features/email/feedback'
 import { runQueueOnce } from '@/features/email/queue'
 import { memoryTransport, sesTransport } from '@/features/email/transport'
-import { createTestAccount, createTestUser, resetDb } from './helpers'
+import { createTestAccount, createTestUser, resetDb, inSendWindow } from './helpers'
 
 let accountId: string
 let owner: string
@@ -91,7 +91,11 @@ describe('notifications from Amazon SES', () => {
   test('a bounce or a spam report about another address changes nothing', async () => {
     const { messageId, contactId } = await sent('anna@example.com', 'ses-10')
     await handleSesEvent(bounce('ses-10', 'altro@example.com', 'Permanent'))
-    await handleSesEvent({ eventType: 'Complaint', mail: { messageId: 'ses-10' }, complaint: { complainedRecipients: [{ emailAddress: 'altro@example.com' }] } })
+    await handleSesEvent({
+      eventType: 'Complaint',
+      mail: { messageId: 'ses-10' },
+      complaint: { complainedRecipients: [{ emailAddress: 'altro@example.com' }] },
+    })
     expect(await status(messageId)).toBe('sent')
     expect(await adminDb.select().from(emailSuppressions)).toEqual([])
     const rows = await adminDb.select().from(consents).where(eq(consents.contactId, contactId))
@@ -164,7 +168,9 @@ describe('sending through Amazon SES', () => {
   test('the raw email carries the one-click unsubscribe headers and the configuration set', async () => {
     process.env.SES_CONFIGURATION_SET = 'crm'
     const inputs: Record<string, unknown>[] = []
-    const transport = sesTransport({ send: async (cmd: SendEmailCommand) => (inputs.push(cmd.input as unknown as Record<string, unknown>), { MessageId: 'ses-xyz' }) })
+    const transport = sesTransport({
+      send: async (cmd: SendEmailCommand) => (inputs.push(cmd.input as unknown as Record<string, unknown>), { MessageId: 'ses-xyz' }),
+    })
     const r = await transport.send({
       from: '"Pizzeria" <pizzeria@invii.example.it>',
       replyTo: 'info@pizzeria.it',
@@ -191,7 +197,7 @@ describe('sending through Amazon SES', () => {
       await adminDb.insert(emailMessages).values({ accountId, campaignId, contactId: p.id, toEmail: email, kind: 'campaign', subject: 'x' })
     }
     const transport = memoryTransport()
-    await runQueueOnce({ transport })
+    await runQueueOnce({ transport, now: inSendWindow() })
     expect(transport.sent.map(m => m.to)).toEqual(['simone@example.com'])
     const [skipped] = await adminDb.select().from(emailMessages).where(eq(emailMessages.toEmail, 'cliente@example.com'))
     expect(skipped).toMatchObject({ status: 'skipped', skipReason: expect.stringContaining('non in prova') })

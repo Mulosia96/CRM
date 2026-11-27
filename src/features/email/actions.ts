@@ -9,12 +9,18 @@ import { emailSchema, type EmailContent } from './blocks'
 import { brandFrom } from './brand'
 import { uploadEmailImageFor } from './images'
 import { renderEmail } from './render'
-import { getEmailSettings, saveEmailSettingsFor, type EmailStyle } from './settings'
+import { getEmailSettings, saveEmailSettingsFor, saveSendingRulesFor, type EmailStyle, type SendingRules } from './settings'
 import { sendSingleEmailFor } from './single'
 import { saveTemplateFor } from './templates-saved'
 
 export async function saveEmailStyle(style: EmailStyle): Promise<ActionResult<null>> {
   const r = await saveEmailSettingsFor(await currentServiceCtx(), style)
+  if (r.ok) revalidatePath('/impostazioni/email')
+  return r
+}
+
+export async function saveSendingRules(rules: SendingRules): Promise<ActionResult<null>> {
+  const r = await saveSendingRulesFor(await currentServiceCtx(), rules)
   if (r.ok) revalidatePath('/impostazioni/email')
   return r
 }

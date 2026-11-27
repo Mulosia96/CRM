@@ -9,6 +9,12 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { sendCampaign } from '@/features/campaigns/actions'
 
+/** A chosen time ("2026-12-01T22:30", Rome) outside the window of the promotional emails. */
+const outside = (local: string, w: { from: number; to: number }) => {
+  const hour = Number(local.slice(11, 13))
+  return hour < w.from || hour >= w.to
+}
+
 /** Send now, or at a day and time (Rome). Who cannot send sees who will. */
 export function SendPanel({
   id,
@@ -16,12 +22,14 @@ export function SendPanel({
   canSend,
   hasPermission,
   minLocal,
+  window,
 }: {
   id: string
   token: string
   canSend: boolean
   hasPermission: boolean
   minLocal: string
+  window: { from: number; to: number }
 }) {
   const router = useRouter()
   const [at, setAt] = useState('')
@@ -59,6 +67,12 @@ export function SendPanel({
             Programma
           </Button>
         </div>
+        {at && outside(at, window) && (
+          <p className="rounded-lg border border-warning/60 bg-warning/10 p-2 text-sm">
+            Le email promozionali partono dalle {window.from} alle {window.to}: se la programmi a quest’ora, partirà all’apertura della fascia, alle{' '}
+            {window.from}.
+          </p>
+        )}
         {error && (
           <p role="alert" className="text-sm text-destructive">
             {error}

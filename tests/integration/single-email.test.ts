@@ -7,7 +7,7 @@ import { sendSingleEmailFor } from '@/features/email/single'
 import { memoryTransport } from '@/features/email/transport'
 import { grantFor } from '@/features/members/permissions'
 import type { ServiceCtx } from '@/lib/service-ctx'
-import { createTestAccount, createTestUser, memberWithRole, resetDb } from './helpers'
+import { createTestAccount, createTestUser, memberWithRole, resetDb, inSendWindow } from './helpers'
 
 let accountId: string
 let contactId: string
@@ -37,7 +37,9 @@ test('a person who edits contacts writes to one of them: a single email in the q
   const r = await sendSingleEmailFor(collaboratore, contactId, message)
   expect(r).toEqual({ ok: true, data: null })
   const rows = await adminDb.select().from(emailMessages).where(eq(emailMessages.contactId, contactId))
-  expect(rows).toMatchObject([{ kind: 'single', status: 'queued', toEmail: 'anna@example.com', subject: 'La sua prenotazione', createdBy: collaboratore.userId }])
+  expect(rows).toMatchObject([
+    { kind: 'single', status: 'queued', toEmail: 'anna@example.com', subject: 'La sua prenotazione', createdBy: collaboratore.userId },
+  ])
 })
 
 test('the till role can write too, even without seeing the campaigns', async () => {
@@ -60,9 +62,18 @@ test('a contact without an email, or an empty subject, is refused', async () => 
 })
 
 test('at most 50 a day for each person', async () => {
-  await adminDb.insert(emailMessages).values(
-    Array.from({ length: 50 }, () => ({ accountId, contactId, toEmail: 'anna@example.com', kind: 'single' as const, subject: 'x', createdBy: collaboratore.userId })),
-  )
+  await adminDb
+    .insert(emailMessages)
+    .values(
+      Array.from({ length: 50 }, () => ({
+        accountId,
+        contactId,
+        toEmail: 'anna@example.com',
+        kind: 'single' as const,
+        subject: 'x',
+        createdBy: collaboratore.userId,
+      })),
+    )
   expect(await sendSingleEmailFor(collaboratore, contactId, message)).toMatchObject({ ok: false, code: 'invalid' })
   expect(await sendSingleEmailFor(cassa, contactId, message)).toEqual({ ok: true, data: null })
 })
@@ -70,7 +81,7 @@ test('at most 50 a day for each person', async () => {
 test('once sent it is in the timeline of the contact, in the style of the business, without unsubscribe, answering to the business', async () => {
   await sendSingleEmailFor(collaboratore, contactId, message)
   const transport = memoryTransport()
-  await runQueueOnce({ transport })
+  await runQueueOnce({ transport, now: inSendWindow() })
   expect(transport.sent).toHaveLength(1)
   const sent = transport.sent[0]
   expect(sent).toMatchObject({ to: 'anna@example.com', subject: 'La sua prenotazione', replyTo: 'info@dalucia.it' })

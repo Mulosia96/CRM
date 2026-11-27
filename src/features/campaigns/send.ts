@@ -5,6 +5,7 @@ import { adminDb } from '@/db/admin'
 import { asMailRole, withMailDb, withUserDb } from '@/db/client'
 import { campaigns, emailMessages, emailSettings } from '@/db/schema'
 import { rampLimit } from '@/features/email/queue'
+import { DEFAULT_WEEKLY_ADVICE, overWeeklyAdvice } from '@/features/email/weekly-advice'
 import { syncLinkedLists } from '@/features/mailing-lists/service'
 import { requirePermission } from '@/features/members/permissions'
 import { fail, ok, type ActionResult } from '@/lib/action-result'
@@ -55,6 +56,12 @@ export type CampaignSummary = AudienceResult['excluded'] & {
   /** Promotional emails that can still leave today because of the ramp-up of new accounts (null = no limit). */
   todayLimit: number | null
   suspended: boolean
+  /** Recipients who already got the advised number of promotional emails this week (advice, not a limit). */
+  overAdvice: number
+  weeklyAdvice: number
+  skipOverAdvice: boolean
+  /** The window of the promotional emails, Rome hours. */
+  window: { from: number; to: number }
   token: string
 }
 
@@ -78,17 +85,31 @@ export async function summaryFor(ctx: ServiceCtx, campaignId: string, now = new 
         .where(
           and(
             eq(emailMessages.accountId, ctx.accountId),
-            eq(emailMessages.kind, 'campaign'),
+            inArray(emailMessages.kind, ['campaign', 'automation']),
             sql`${emailMessages.sentAt} >= (date_trunc('day', ${now.toISOString()}::timestamptz at time zone 'Europe/Rome')) at time zone 'Europe/Rome'`,
           ),
         )
       todayLimit = Math.max(0, limit - n)
     }
+    const busy = c.audience.skipOverAdvice
+      ? []
+      : await asMailRole(tx, ctx.accountId, () =>
+          overWeeklyAdvice(
+            tx,
+            ctx.accountId,
+            audience.recipients.map(r => r.contactId),
+            now,
+          ),
+        )
     return ok({
       ...audience.excluded,
       recipients: audience.recipients.length,
       todayLimit,
       suspended: !!settings?.suspendedAt,
+      overAdvice: busy.length,
+      weeklyAdvice: settings?.weeklyAdvice ?? DEFAULT_WEEKLY_ADVICE,
+      skipOverAdvice: !!c.audience.skipOverAdvice,
+      window: { from: settings?.sendFromHour ?? 8, to: settings?.sendToHour ?? 21 },
       token: signSummary({ c: c.id, f: fingerprint(c), n: audience.recipients.length, e: now.getTime() + SUMMARY_VALID_MS }),
     })
   })
@@ -124,7 +145,10 @@ export async function sendCampaignFor(
     if (s.n === 0) return fail('Nessuno riceverebbe questa campagna: cambia il pubblico', 'invalid')
     const [settings] = await tx.select({ suspendedAt: emailSettings.suspendedAt }).from(emailSettings).where(eq(emailSettings.accountId, ctx.accountId))
     if (settings?.suspendedAt) return fail('Invii sospesi per troppe segnalazioni di spam: contatta l’assistenza', 'forbidden')
-    await tx.update(campaigns).set({ status: 'scheduled', scheduledAt: at, sentBy: ctx.userId, sendError: null, updatedAt: now }).where(eq(campaigns.id, campaignId))
+    await tx
+      .update(campaigns)
+      .set({ status: 'scheduled', scheduledAt: at, sentBy: ctx.userId, sendError: null, updatedAt: now })
+      .where(eq(campaigns.id, campaignId))
     return ok({ scheduledAt: at })
   })
 }

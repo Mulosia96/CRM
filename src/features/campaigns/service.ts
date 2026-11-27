@@ -125,6 +125,15 @@ export async function updateCampaignFor(
   })
 }
 
+/** Leaves out of a draft (or puts back) who is over the weekly advice of promotional emails. */
+export async function setSkipOverAdviceFor(ctx: ServiceCtx, id: string, skip: boolean): Promise<ActionResult<null>> {
+  const denied = requirePermission(ctx, 'campaigns', 'edit')
+  if (denied) return denied
+  const current = await withUserDb(ctx.userId, tx => getCampaign(tx, ctx.accountId, id))
+  if (!current) return fail('Campagna non trovata', 'not_found')
+  return updateCampaignFor(ctx, id, { audience: { ...current.audience, skipOverAdvice: skip } })
+}
+
 export async function deleteCampaignFor(ctx: ServiceCtx, id: string): Promise<ActionResult<null>> {
   const denied = requirePermission(ctx, 'campaigns', 'delete')
   if (denied) return denied

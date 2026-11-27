@@ -4,7 +4,7 @@ import { adminDb } from '@/db/admin'
 import { campaigns, consents, contacts, emailMessages, emailSettings, emailSuppressions, timelineEvents } from '@/db/schema'
 import { rampLimit, recoverInterrupted, runQueueOnce } from '@/features/email/queue'
 import { memoryTransport } from '@/features/email/transport'
-import { createTestAccount, createTestUser, resetDb } from './helpers'
+import { createTestAccount, createTestUser, resetDb, inSendWindow } from './helpers'
 
 let accountId: string
 let campaignId: string
@@ -52,14 +52,14 @@ describe('runQueueOnce', () => {
     await queue(await person('Anna', 'anna@example.com'), 'anna@example.com')
     await queue(await person('Bruno', 'bruno@example.com'), 'bruno@example.com')
     const transport = memoryTransport()
-    await Promise.all([runQueueOnce({ transport }), runQueueOnce({ transport })])
+    await Promise.all([runQueueOnce({ transport, now: inSendWindow() }), runQueueOnce({ transport, now: inSendWindow() })])
     expect(transport.sent.map(m => m.to).sort()).toEqual(['anna@example.com', 'bruno@example.com'])
   })
 
   test('the email is personalised, has the business as sender and the one-click unsubscribe headers', async () => {
     const id = await queue(await person('Anna', 'anna@example.com'), 'anna@example.com')
     const transport = memoryTransport()
-    expect(await runQueueOnce({ transport })).toMatchObject({ sent: 1 })
+    expect(await runQueueOnce({ transport, now: inSendWindow() })).toMatchObject({ sent: 1 })
     const [m] = transport.sent
     expect(m.subject).toBe('Ciao Anna')
     expect(m.from).toMatch(/^"?Pizzeria Da Lucia"? <.+@.+>$/)
@@ -74,7 +74,7 @@ describe('runQueueOnce', () => {
   test('a sent campaign email writes "email_sent" in the history of the person', async () => {
     const anna = await person('Anna', 'anna@example.com')
     await queue(anna, 'anna@example.com')
-    await runQueueOnce({ transport: memoryTransport() })
+    await runQueueOnce({ transport: memoryTransport(), now: inSendWindow() })
     const history = await adminDb
       .select()
       .from(timelineEvents)
@@ -87,7 +87,7 @@ describe('runQueueOnce', () => {
     await adminDb.insert(emailSuppressions).values({ email: 'rimbalzo@example.com', reason: 'hard_bounce' })
     const id = await queue(await person('Rita', 'rimbalzo@example.com'), 'Rimbalzo@Example.com')
     const transport = memoryTransport()
-    expect(await runQueueOnce({ transport })).toMatchObject({ skipped: 1, sent: 0 })
+    expect(await runQueueOnce({ transport, now: inSendWindow() })).toMatchObject({ skipped: 1, sent: 0 })
     expect(transport.sent).toEqual([])
     expect(await statusOf(id)).toMatchObject({ status: 'skipped', skipReason: expect.stringContaining('rimbalz') })
   })
@@ -103,7 +103,7 @@ describe('runQueueOnce', () => {
       body: { subject: 'Conferma l’iscrizione', blocks: [{ id: 't', type: 'text', html: '<p>Conferma</p>', align: 'left' }] },
     })
     const transport = memoryTransport()
-    await runQueueOnce({ transport })
+    await runQueueOnce({ transport, now: inSendWindow() })
     expect(await statusOf(promo)).toMatchObject({ status: 'skipped', skipReason: expect.stringContaining('sospes') })
     expect(await statusOf(confirm)).toMatchObject({ status: 'sent' })
   })
@@ -113,7 +113,7 @@ describe('runQueueOnce', () => {
     const b = await queue(await person('Bruno', 'bruno@example.com'), 'bruno@example.com')
     const transport = memoryTransport()
     transport.failNext(new Error('Casella piena'))
-    expect(await runQueueOnce({ transport })).toMatchObject({ failed: 1, sent: 1 })
+    expect(await runQueueOnce({ transport, now: inSendWindow() })).toMatchObject({ failed: 1, sent: 1 })
     expect(await statusOf(a)).toMatchObject({ status: 'failed', error: 'Casella piena' })
     expect(await statusOf(b)).toMatchObject({ status: 'sent' })
   })
@@ -139,20 +139,18 @@ describe('daily ramp-up of new accounts', () => {
       .insert(contacts)
       .values(Array.from({ length: 200 }, (_, i) => ({ accountId, firstName: `P${i}`, email: `p${i}@example.com` })))
       .returning({ id: contacts.id })
-    await adminDb
-      .insert(emailMessages)
-      .values(
-        others.map((c, i) => ({
-          accountId,
-          campaignId,
-          contactId: c.id,
-          toEmail: `p${i}@example.com`,
-          kind: 'campaign' as const,
-          subject: 'x',
-          status: 'sent' as const,
-          sentAt: now,
-        })),
-      )
+    await adminDb.insert(emailMessages).values(
+      others.map((c, i) => ({
+        accountId,
+        campaignId,
+        contactId: c.id,
+        toEmail: `p${i}@example.com`,
+        kind: 'campaign' as const,
+        subject: 'x',
+        status: 'sent' as const,
+        sentAt: now,
+      })),
+    )
     const id = await queue(anna, 'anna@example.com', { queuedAt: now })
     const transport = memoryTransport()
     expect(await runQueueOnce({ transport, now })).toMatchObject({ deferred: 1, sent: 0 })
@@ -171,7 +169,7 @@ describe('restarts', () => {
     expect(await recoverInterrupted()).toBe(1)
     expect(await statusOf(id)).toMatchObject({ status: 'interrupted' })
     const transport = memoryTransport()
-    await runQueueOnce({ transport })
+    await runQueueOnce({ transport, now: inSendWindow() })
     expect(transport.sent).toEqual([])
   })
 
