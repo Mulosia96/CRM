@@ -316,6 +316,13 @@
       "when": 1795811914279,
       "tag": "0044_automations_rules",
       "breakpoints": true
+    },
+    {
+      "idx": 45,
+      "version": "7",
+      "when": 1795812203613,
+      "tag": "0045_automation_signals",
+      "breakpoints": true
     }
   ]
 }
