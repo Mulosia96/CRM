@@ -2,7 +2,20 @@ import 'server-only'
 import { and, eq, inArray, sql } from 'drizzle-orm'
 import { adminDb } from '@/db/admin'
 import { withMailDb, type Tx } from '@/db/client'
-import { accounts, campaigns, contacts, emailMessages, emailSettings, emailSuppressions, listSubscriptions, timelineEvents, type MessageKind } from '@/db/schema'
+import {
+  accounts,
+  automationEmails,
+  automationEnrollments,
+  automations,
+  campaigns,
+  contacts,
+  emailMessages,
+  emailSettings,
+  emailSuppressions,
+  listSubscriptions,
+  timelineEvents,
+  type MessageKind,
+} from '@/db/schema'
 import { currentConsentStatus } from '@/features/gdpr/consents'
 import { cardStatus } from '@/features/loyalty/service'
 import { LEVEL_LABEL } from '@/features/loyalty/rules'
@@ -25,6 +38,9 @@ type Claimed = {
   body: Record<string, unknown> | null
   queued_at: string | Date
   via: 'list' | 'segment' | null
+  automation_id: string | null
+  enrollment_id: string | null
+  not_after: string | Date | null
 }
 
 export type QueueRun = { sent: number; skipped: number; failed: number; deferred: number }
@@ -45,9 +61,11 @@ export function rampLimit(firstSendAt: Date | null, now: Date): number | null {
 }
 
 /** Promotional emails: they need consent at queue time, count in the ramp-up, stop when the account is suspended. */
-const isPromotional = (kind: MessageKind) => kind === 'campaign'
+const isPromotional = (kind: MessageKind) => kind === 'campaign' || kind === 'automation'
 /** Emails whose links are tracked (clicks and opens). */
-const isTracked = (kind: MessageKind) => kind === 'campaign' || kind === 'single' || kind === 'test'
+const isTracked = (kind: MessageKind) => kind === 'campaign' || kind === 'automation' || kind === 'single' || kind === 'test'
+/** Emails that count in the daily ramp-up of a new account. */
+const RAMP_KINDS: MessageKind[] = ['campaign', 'automation']
 
 /** Rows stuck in "sending" (the worker stopped between taking and finishing them): never sent again, counted apart. */
 export async function recoverInterrupted(now = new Date()): Promise<number> {
@@ -62,11 +80,14 @@ export async function recoverInterrupted(now = new Date()): Promise<number> {
 let lastListSync = 0
 const LIST_SYNC_EVERY_MS = 60 * 60_000
 
-/** Scheduled work run by the worker at every turn: due campaigns, and lists linked to a segment once an hour. */
+/** Scheduled work run by the worker at every turn: due campaigns, the automations, and lists linked to a segment once an hour. */
 export async function dueWork(now: Date): Promise<void> {
   // Imported here: the campaigns import rampLimit from this file.
   const { processDueCampaigns } = await import('@/features/campaigns/send')
   await processDueCampaigns(now)
+  const { processSignals, runAutomationsOnce } = await import('@/features/automations/engine')
+  await processSignals(now)
+  await runAutomationsOnce({ now })
   if (now.getTime() - lastListSync >= LIST_SYNC_EVERY_MS) {
     lastListSync = now.getTime()
     await syncLinkedLists()
@@ -85,7 +106,7 @@ export async function runQueueOnce(opts: { transport: MailTransport; now?: Date;
       limit ${opts.batch ?? 50}
       for update skip locked
     )
-    returning id, account_id, kind, campaign_id, contact_id, to_email, subject, body, queued_at, via`)) as unknown as Claimed[]
+    returning id, account_id, kind, campaign_id, contact_id, to_email, subject, body, queued_at, via, automation_id, enrollment_id, not_after`)) as unknown as Claimed[]
 
   const run: QueueRun = { sent: 0, skipped: 0, failed: 0, deferred: 0 }
   // RETURNING has no order: the oldest emails go first.
@@ -97,7 +118,9 @@ export async function runQueueOnce(opts: { transport: MailTransport; now?: Date;
   return run
 }
 
-type Prepared = { outcome: 'skipped' | 'deferred' } | { outcome: 'send'; email: OutgoingEmail; links: string[]; campaignName: string | null; preview: string }
+type Prepared =
+  | { outcome: 'skipped' | 'deferred' }
+  | { outcome: 'send'; email: OutgoingEmail; links: string[]; campaignName: string | null; automationName: string | null; preview: string }
 
 async function processOne(row: Claimed, transport: MailTransport, now: Date): Promise<keyof QueueRun> {
   let prepared: Prepared
@@ -119,17 +142,19 @@ async function processOne(row: Claimed, transport: MailTransport, now: Date): Pr
           .values({ accountId: row.account_id, firstSendAt: now })
           .onConflictDoUpdate({ target: emailSettings.accountId, set: { firstSendAt: sql`coalesce(${emailSettings.firstSendAt}, ${iso(now)}::timestamptz)` } })
       }
-      if (row.contact_id && (row.kind === 'campaign' || row.kind === 'single')) {
+      if (row.contact_id && (row.kind === 'campaign' || row.kind === 'automation' || row.kind === 'single')) {
         await tx.insert(timelineEvents).values({
           accountId: row.account_id,
           entityType: 'contact',
           entityId: row.contact_id,
-          kind: row.kind === 'campaign' ? 'email_sent' : 'email_single',
+          kind: row.kind === 'single' ? 'email_single' : 'email_sent',
           occurredAt: now,
           data:
             row.kind === 'campaign'
               ? { messageId: row.id, campaignId: row.campaign_id, campaignName: prepared.campaignName }
-              : { messageId: row.id, subject: prepared.email.subject, preview: prepared.preview },
+              : row.kind === 'automation'
+                ? { messageId: row.id, automationId: row.automation_id, automationName: prepared.automationName, subject: prepared.email.subject }
+                : { messageId: row.id, subject: prepared.email.subject, preview: prepared.preview },
         })
       }
     })
@@ -147,8 +172,8 @@ async function finish(row: Claimed, set: Partial<typeof emailMessages.$inferInse
 }
 
 /**
- * A campaign row may wait days in the queue (ramp-up): what made the person a recipient is checked again when it leaves.
- * Returns why it no longer goes, or null.
+ * A campaign or automation row may wait days in the queue (ramp-up): what made the person a recipient is checked again
+ * when it leaves. Returns why it no longer goes, or null.
  */
 async function stillReachable(tx: Tx, row: Claimed): Promise<string | null> {
   const [c] = await tx
@@ -158,6 +183,24 @@ async function stillReachable(tx: Tx, row: Claimed): Promise<string | null> {
   if (!c || c.deletedAt) return 'Contatto nel cestino'
   if ((c.email ?? '').trim().toLowerCase() !== row.to_email.trim().toLowerCase()) return 'Il contatto ha cambiato indirizzo email'
   if ((await currentConsentStatus(tx, row.account_id, row.contact_id!, 'email_marketing')) !== 'granted') return 'Senza consenso alle email promozionali'
+  if (row.kind === 'automation') {
+    const [en] = row.enrollment_id
+      ? await tx
+          .select({ status: automationEnrollments.status, listId: automationEnrollments.listId })
+          .from(automationEnrollments)
+          .where(eq(automationEnrollments.id, row.enrollment_id))
+      : []
+    if (!en || en.status === 'exited') return 'Uscito dall’automazione'
+    if (row.via === 'list' && en.listId) {
+      const [sub] = await tx
+        .select({ id: listSubscriptions.id })
+        .from(listSubscriptions)
+        .where(and(eq(listSubscriptions.contactId, row.contact_id!), eq(listSubscriptions.listId, en.listId), eq(listSubscriptions.status, 'subscribed')))
+        .limit(1)
+      if (!sub) return 'Disiscritto dalla lista dell’automazione'
+    }
+    return null
+  }
   if (row.via === 'list') {
     const [camp] = await tx.select({ audience: campaigns.audience }).from(campaigns).where(eq(campaigns.id, row.campaign_id!))
     const lists = camp?.audience.lists ?? []
@@ -185,7 +228,8 @@ async function prepare(tx: Tx, row: Claimed, now: Date): Promise<Prepared> {
   const allowlist = testAllowlistFromEnv()
   if (allowlist && !allowlist.has(email)) return skip('Indirizzo non in prova: in fase di prova partono solo le email agli indirizzi di EMAIL_TEST_ALLOWLIST')
 
-  if (row.kind === 'campaign' && row.contact_id) {
+  if (row.not_after && now.getTime() > new Date(row.not_after).getTime()) return skip('Fuori tempo: il giorno di questa email è passato')
+  if ((row.kind === 'campaign' || row.kind === 'automation') && row.contact_id) {
     const reason = await stillReachable(tx, row)
     if (reason) return skip(reason)
   }
@@ -207,7 +251,7 @@ async function prepare(tx: Tx, row: Claimed, now: Date): Promise<Prepared> {
         .where(
           and(
             eq(emailMessages.accountId, row.account_id),
-            eq(emailMessages.kind, 'campaign'),
+            inArray(emailMessages.kind, RAMP_KINDS),
             inArray(emailMessages.status, ['sent', 'delivered', 'bounced', 'complained']),
             sql`${emailMessages.sentAt} >= ${iso(new Date(today))}::timestamptz`,
           ),
@@ -226,11 +270,22 @@ async function prepare(tx: Tx, row: Claimed, now: Date): Promise<Prepared> {
   const [account] = await tx.select({ name: accounts.name }).from(accounts).where(eq(accounts.id, row.account_id))
   let content: EmailContent
   let campaignName: string | null = null
+  let automationName: string | null = null
   if (row.kind === 'campaign') {
     const [c] = await tx.select().from(campaigns).where(eq(campaigns.id, row.campaign_id!))
     if (!c) return skip('Campagna non trovata')
     content = { subject: c.subject, preheader: c.preheader ?? undefined, blocks: c.blocks as EmailContent['blocks'] }
     campaignName = c.name
+  } else if (row.kind === 'automation') {
+    // The content as it is now: a change to the email before it leaves applies.
+    const [m] = await tx
+      .select({ subject: automationEmails.subject, preheader: automationEmails.preheader, blocks: automationEmails.blocks, automationName: automations.name })
+      .from(automationEmails)
+      .innerJoin(automations, eq(automations.id, automationEmails.automationId))
+      .where(eq(automationEmails.id, String(row.body?.automationEmailId ?? '')))
+    if (!m) return skip('Email dell’automazione non trovata')
+    content = { subject: m.subject, preheader: m.preheader ?? undefined, blocks: m.blocks as EmailContent['blocks'] }
+    automationName = m.automationName
   } else {
     content = row.body as EmailContent
   }
@@ -258,12 +313,13 @@ async function prepare(tx: Tx, row: Claimed, now: Date): Promise<Prepared> {
     outcome: 'send',
     links: rendered.links,
     campaignName,
+    automationName,
     preview: rendered.text.slice(0, 140),
     email: {
       from: `"${senderName}" <${senderAddress(account.name)}@${fromDomain}>`,
       replyTo: settings?.replyTo || undefined,
       to: row.to_email,
-      subject: applyMerge(row.kind === 'campaign' ? content.subject : row.subject, merge),
+      subject: applyMerge(row.kind === 'campaign' || row.kind === 'automation' ? content.subject : row.subject, merge),
       html: rendered.html,
       text: rendered.text,
       headers,
@@ -301,6 +357,14 @@ async function mergeDataFor(tx: Tx, row: Claimed, content: EmailContent, account
       const best = card.rewards.filter(r => r.affordable).sort((a, b) => b.cost - a.cost)[0]
       data.premio = best?.name
     }
+  }
+  // An automation started by a reward or a level shows that one, not the best one at the moment of sending.
+  if (row.kind === 'automation' && row.enrollment_id) {
+    const [en] = await tx.select({ context: automationEnrollments.context }).from(automationEnrollments).where(eq(automationEnrollments.id, row.enrollment_id))
+    const ctx = en?.context ?? {}
+    if (typeof ctx.rewardName === 'string') data.premio = ctx.rewardName
+    if (typeof ctx.level === 'string') data.livello = LEVEL_LABEL[ctx.level as keyof typeof LEVEL_LABEL] ?? data.livello
+    if (typeof ctx.points === 'number' && data.punti === undefined) data.punti = ctx.points
   }
   return data
 }

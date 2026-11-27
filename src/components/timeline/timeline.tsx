@@ -45,7 +45,9 @@ function describe(e: TimelineEntry): string {
     case 'form':
       return `Ha compilato il modulo${d.formName ? ` “${String(d.formName)}”` : ''} sul sito`
     case 'email_sent':
-      return `Ha ricevuto la campagna “${String(d.campaignName ?? '')}”`
+      return d.automationName
+        ? `Ha ricevuto l’email “${String(d.subject ?? '')}” dell’automazione “${String(d.automationName)}”`
+        : `Ha ricevuto la campagna “${String(d.campaignName ?? '')}”`
     case 'email_single':
       return `Email inviata: “${String(d.subject ?? '')}”`
     case 'event_status':

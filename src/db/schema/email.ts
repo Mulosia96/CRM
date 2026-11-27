@@ -94,7 +94,7 @@ export const mailingLists = pgTable(
 ).enableRLS()
 
 export type SubscriptionStatus = 'pending' | 'subscribed' | 'unsubscribed'
-export type SubscriptionSource = 'manual' | 'import' | 'form' | 'segment'
+export type SubscriptionSource = 'manual' | 'import' | 'form' | 'segment' | 'automation'
 
 export const listSubscriptions = pgTable(
   'list_subscriptions',
@@ -120,7 +120,7 @@ export const listSubscriptions = pgTable(
   },
   t => [
     check('list_subscriptions_status_check', sql`${t.status} in ('pending','subscribed','unsubscribed')`),
-    check('list_subscriptions_source_check', sql`${t.source} in ('manual','import','form','segment')`),
+    check('list_subscriptions_source_check', sql`${t.source} in ('manual','import','form','segment','automation')`),
     uniqueIndex('list_subscriptions_unique_idx').on(t.listId, t.contactId),
     index('list_subscriptions_contact_idx').on(t.accountId, t.contactId),
     ...permissionPolicies('list_subscriptions', t.accountId, {
