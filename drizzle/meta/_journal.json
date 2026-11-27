@@ -302,6 +302,20 @@
       "when": 1793786600660,
       "tag": "0042_email_insert_rule",
       "breakpoints": true
+    },
+    {
+      "idx": 43,
+      "version": "7",
+      "when": 1795811908288,
+      "tag": "0043_automations",
+      "breakpoints": true
+    },
+    {
+      "idx": 44,
+      "version": "7",
+      "when": 1795811914279,
+      "tag": "0044_automations_rules",
+      "breakpoints": true
     }
   ]
 }
