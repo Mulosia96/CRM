@@ -21,6 +21,7 @@ import { getAppContext } from '@/lib/context'
 import { guard } from '@/lib/guard'
 import { namesOf } from '@/components/automations/types'
 import { AutomationEditor } from './automation-editor'
+import { StateControls } from './state-controls'
 
 export const metadata = { title: 'Automazione' }
 
@@ -71,7 +72,14 @@ export default async function AutomationPage({ params }: PageProps<'/automazioni
         back={{ href: '/automazioni', label: 'Tutte le automazioni' }}
         title={a.name}
         description={`${KIND_LABEL[a.kind]} · ${describeTrigger(trigger, namesOf(choices))}`}
-        actions={<AutomationStatusBadge status={a.status} />}
+        actions={
+          <>
+            <AutomationStatusBadge status={a.status} />
+            {can(ctx.role, 'automations', 'send') && (
+              <StateControls id={a.id} status={a.status} inside={Object.values(data.people).reduce((n, x) => n + x, 0)} />
+            )}
+          </>
+        }
       />
       <AutomationEditor
         id={a.id}

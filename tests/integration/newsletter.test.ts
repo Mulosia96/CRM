@@ -138,3 +138,14 @@ describe('issues of a newsletter', () => {
     expect((await issues())[0].status).toBe('draft')
   })
 })
+
+describe('a newsletter paused', () => {
+  test('its issue approved before the pause does not leave', async () => {
+    await prepareIssues(PREPARE)
+    const [issue] = await issues()
+    expect(await approve(owner, issue.id)).toMatchObject({ ok: true })
+    await adminDb.update(automations).set({ status: 'paused' }).where(eq(automations.id, newsletterId))
+    await skipUnapprovedIssues(ISSUE)
+    expect((await issues())[0]).toMatchObject({ status: 'skipped', sendError: 'La newsletter era in pausa o spenta' })
+  })
+})

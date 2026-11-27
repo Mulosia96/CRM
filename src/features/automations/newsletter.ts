@@ -1,5 +1,5 @@
 import 'server-only'
-import { and, desc, eq, isNotNull, sql } from 'drizzle-orm'
+import { and, desc, eq, inArray, isNotNull, sql } from 'drizzle-orm'
 import { adminDb } from '@/db/admin'
 import { withMailDb, withUserDb, type Tx } from '@/db/client'
 import { automationEmails, automations, campaigns } from '@/db/schema'
@@ -112,6 +112,18 @@ export async function prepareIssues(now: Date): Promise<number> {
 
 /** At the time of the issue, a draft that nobody approved is skipped (with a notice); an approved one leaves as a campaign. */
 export async function skipUnapprovedIssues(now: Date): Promise<number> {
+  // A newsletter paused or switched off sends nothing: its issues due now are skipped, approved or not.
+  await adminDb
+    .update(campaigns)
+    .set({ status: 'skipped', sendError: 'La newsletter era in pausa o spenta', updatedAt: now })
+    .where(
+      and(
+        isNotNull(campaigns.automationId),
+        inArray(campaigns.status, ['draft', 'scheduled']),
+        sql`${campaigns.scheduledAt} <= ${now.toISOString()}::timestamptz`,
+        sql`exists (select 1 from automations a where a.id = ${campaigns.automationId} and a.status <> 'active')`,
+      ),
+    )
   const due = await adminDb
     .select({ id: campaigns.id, accountId: campaigns.accountId, name: campaigns.name })
     .from(campaigns)

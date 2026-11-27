@@ -40,10 +40,10 @@ const onPairs = (month: ReturnType<typeof sql>, day: ReturnType<typeof sql>, pai
     sql` or `,
   )
 
-type Hit = { contactId: string; entryKey?: string; context: Record<string, unknown> }
+export type Hit = { contactId: string; entryKey?: string; context: Record<string, unknown> }
 
 /** The people a daily start finds today. */
-async function candidates(tx: Tx, accountId: string, t: Trigger, today: string): Promise<Hit[]> {
+export async function candidates(tx: Tx, accountId: string, t: Trigger, today: string): Promise<Hit[]> {
   const rows = <T>(q: ReturnType<typeof sql>) => tx.execute(q) as unknown as Promise<T[]>
   switch (t.type) {
     case 'birthday': {

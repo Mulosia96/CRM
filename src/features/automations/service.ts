@@ -21,6 +21,7 @@ import {
 import { BUILT_MODULES } from '@/features/accounts/modules'
 import { listCustomFields } from '@/features/custom-fields/service'
 import { getProgram } from '@/features/loyalty/program'
+import { recordAudit } from '@/features/audit/record'
 import { requirePermission, type RoleGrant } from '@/features/members/permissions'
 import { segmentLookup } from '@/features/segments/service'
 import { fail, ok, type ActionResult } from '@/lib/action-result'
@@ -330,6 +331,16 @@ export async function saveAutomationFor(ctx: ServiceCtx, id: string, input: Save
       })
       .where(eq(automations.id, id))
     const moved = live ? await asMailRole(tx, ctx.accountId, () => relocateEnrollments(tx, id, a.steps as Step[], steps.data)) : 0
+    // The schema saved stays in the register: what an active automation did, and when, can be read again.
+    if (live)
+      await recordAudit(tx, {
+        accountId: ctx.accountId,
+        actorUserId: ctx.userId,
+        action: 'automation_changed',
+        entityType: 'automation',
+        entityId: id,
+        details: { name: a.name, version: a.version + 1, trigger: trigger.data, steps: steps.data, moved },
+      })
     return ok({ errors, moved })
   })
 }

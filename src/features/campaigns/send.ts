@@ -33,23 +33,27 @@ function fingerprint(c: Pick<CampaignRow, 'audience' | 'subject' | 'preheader' |
 
 type SummaryPayload = { c: string; f: string; n: number; e: number }
 
-function signSummary(p: SummaryPayload): string {
+/** A small signed payload (summaries of campaigns and automations): readable, but not changeable. */
+export function signPayload(p: object): string {
   const data = Buffer.from(JSON.stringify(p)).toString('base64url')
   return `${data}.${createHmac('sha256', secret()).update(data).digest('base64url')}`
 }
 
-function readSummary(token: string): SummaryPayload | null {
+export function readPayload<T>(token: string): T | null {
   const [data, sig] = token.split('.')
   if (!data || !sig) return null
   const expected = createHmac('sha256', secret()).update(data).digest()
   const given = Buffer.from(sig, 'base64url')
   if (given.length !== expected.length || !timingSafeEqual(given, expected)) return null
   try {
-    return JSON.parse(Buffer.from(data, 'base64url').toString('utf8')) as SummaryPayload
+    return JSON.parse(Buffer.from(data, 'base64url').toString('utf8')) as T
   } catch {
     return null
   }
 }
+
+const signSummary = (p: SummaryPayload) => signPayload(p)
+const readSummary = (token: string) => readPayload<SummaryPayload>(token)
 
 /** Why a summary token no longer approves this campaign (null when it does). */
 export function checkSummaryToken(token: string, c: Pick<CampaignRow, 'id' | 'audience' | 'subject' | 'preheader' | 'blocks'>, now: Date): string | null {

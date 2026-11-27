@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache'
 import type { ActionResult } from '@/lib/action-result'
 import { currentServiceCtx } from '@/lib/service-ctx'
 import type { AutomationKind } from '@/db/schema'
+import { activateFor, pauseFor, resumeFor, turnOffFor } from './activate'
 import { approveIssueFor, unapproveIssueFor } from './newsletter'
 import type { EmailContent } from '@/features/email/blocks'
 import type { Step, ValidationError } from './schema'
@@ -78,5 +79,18 @@ export async function saveAutomationEmail(emailId: string, input: { name: string
 export async function deleteAutomationEmail(automationId: string, emailId: string): Promise<ActionResult<null>> {
   const r = await deleteAutomationEmailFor(await currentServiceCtx(), emailId)
   if (r.ok) revalidatePath(`/automazioni/${automationId}`)
+  return r
+}
+
+export async function activateAutomation(id: string, token: string): Promise<ActionResult<null>> {
+  const r = await activateFor(await currentServiceCtx(), id, token)
+  if (r.ok) revalidatePath(`/automazioni/${id}`)
+  return r
+}
+
+export async function setAutomationState(id: string, to: 'pause' | 'resume' | 'off'): Promise<ActionResult<{ exited: number }>> {
+  const ctx = await currentServiceCtx()
+  const r = to === 'pause' ? await pauseFor(ctx, id) : to === 'resume' ? await resumeFor(ctx, id) : await turnOffFor(ctx, id)
+  if (r.ok) revalidatePath(`/automazioni/${id}`)
   return r
 }
