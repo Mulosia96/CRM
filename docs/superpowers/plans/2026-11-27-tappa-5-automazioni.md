@@ -8,7 +8,7 @@
 2. **Newsletter a cadenza fissa:** per esempio il primo lunedì del mese alle 10. Il CRM prepara la bozza qualche giorno prima e la manda solo se qualcuno l'ha approvata.
 3. **"Quando succede X, fai Y":** compleanno, premio sbloccato, salita di livello, primo ordine, "non compra da 60 giorni", etichetta ricevuta e gli altri punti di partenza del §6.2.
 
-Il tutto con **modelli pronti**, uno **schema a passi in fila** leggibile anche dal telefono, un **riepilogo prima di accendere**, le **regole del §6.5** (consenso, mai due volte lo stesso passo, rientri, tetto settimanale, fascia oraria) e i **risultati**.
+Il tutto con **modelli pronti**, uno **schema a passi in fila** leggibile anche dal telefono, un **riepilogo prima di accendere**, le **regole del §6.5** (consenso, mai due volte lo stesso passo, rientri, consiglio sulle email a settimana, fascia oraria) e i **risultati**.
 
 La tappa **non richiede il dominio né Amazon SES**: si sviluppa e si prova con Mailpit e con il trasporto `memory`, come la tappa 4. Le automazioni useranno l'invio vero quando Simone avrà completato il Task 0 della tappa 4 (`docs/da-attivare.md`).
 
@@ -35,7 +35,7 @@ La tappa **non richiede il dominio né Amazon SES**: si sviluppa e si prova con 
 
 Insieme al design principale [`2026-10-17-crm-design.md`](../specs/2026-10-17-crm-design.md): §5.9 (email), §5.17 (privacy), §6.3 (lavori in background affidabili).
 
-Decisioni delle tappe precedenti: registri [tappa 1](2026-10-17-tappa-1-registro-esecuzione.md), [tappa 2](2026-10-18-tappa-2-registro-esecuzione.md), [tappa 3](2026-11-02-tappa-3-registro.md), [tappa 4](2026-11-03-tappa-4-registro.md). Dalla tappa 4 arrivano qui il tetto settimanale per persona e la fascia oraria (sezione "Rimandato ad altre tappe").
+Decisioni delle tappe precedenti: registri [tappa 1](2026-10-17-tappa-1-registro-esecuzione.md), [tappa 2](2026-10-18-tappa-2-registro-esecuzione.md), [tappa 3](2026-11-02-tappa-3-registro.md), [tappa 4](2026-11-03-tappa-4-registro.md). Dalla tappa 4 arrivano qui il tetto settimanale per persona (diventato un consiglio, vedi sotto) e la fascia oraria (sezione "Rimandato ad altre tappe").
 
 ## Global Constraints
 
@@ -53,12 +53,12 @@ Valgono tutti i Global Constraints delle tappe 1–4: colori solo come token; `P
   - se l'automazione parte da una lista, serve anche l'iscrizione `subscribed` a quella lista (stessa regola delle campagne);
   - il controllo si rifà quando l'email parte, non solo all'entrata;
   - la disiscrizione con un clic da un'email di automazione toglie il consenso generale, oppure l'iscrizione alla lista di partenza. In più **fa uscire la persona da tutte le automazioni** dell'attività in cui è dentro.
-- **Tetto settimanale per persona** (design §6.5): al massimo **3 email promozionali** in 7 giorni da campagne **e** automazioni, modificabile in Impostazioni → Email (`email_settings.weekly_cap`, da 1 a 14).
-  - Un'email oltre il tetto si **rimanda** al primo momento in cui la persona torna sotto il tetto.
-  - Un'email **legata a una data** (auguri di compleanno, anniversario, data scelta) che si dovrebbe rimandare oltre la sua giornata si **salta**, con il motivo "tetto settimanale".
-  - Le email di servizio (conferma iscrizione, prova, sistema) e l'email singola dalla scheda non contano e non sono contate.
+- **Email a settimana per persona: un consiglio, non un limite** (deciso da Simone il 2026-11-27, cambia il §6.5 del design). Il CRM consiglia di non superare **3 email promozionali** a persona in 7 giorni, da campagne e automazioni insieme. Il numero si cambia in Impostazioni → Email (`email_settings.weekly_advice`, da 1 a 14). Niente viene mai rimandato o saltato per questo: l'attività resta libera di mandare di più.
+  - Il **riepilogo di una campagna** e quello **di accensione di un'automazione** avvisano: "34 persone hanno già ricevuto 3 email questa settimana: con questa diventano 4. Il consiglio è non superare 3". C'è il link all'elenco di queste persone e a "Togli queste persone dal pubblico", che le aggiunge alle esclusioni della campagna.
+  - Nello **schema** di un'automazione, una sequenza con più di 3 email in 7 giorni mostra lo stesso consiglio sui passi interessati.
+  - Le email di servizio (conferma iscrizione, prova, sistema) e l'email singola dalla scheda non contano.
 - **Fascia oraria** (design §6.5): le email promozionali partono solo tra le **8:00 e le 21:00** di Roma (`email_settings.send_from_hour` e `send_to_hour`, modificabili). Fuori fascia la riga resta in coda con `queued_at` spostato all'inizio della fascia successiva. Vale anche per le campagne programmate dalla tappa 4: chi programma alle 23 vede l'avviso "partirà alle 8:00".
-- **Ora di Roma** per tutto: cadenze, giorno del compleanno, "da N giorni", fasce e tetto.
+- **Ora di Roma** per tutto: cadenze, giorno del compleanno, "da N giorni", fasce e conteggio settimanale.
 - **Modifiche a un'automazione accesa** (design §6.5): valgono per i passi che le persone non hanno ancora fatto.
   - Un passo cancellato fa saltare al successivo chi ci stava aspettando sopra.
   - Ogni salvataggio di un'automazione accesa incrementa `version`, e lo schema salvato resta nel registro delle attività.
@@ -78,9 +78,8 @@ Valgono tutti i Global Constraints delle tappe 1–4: colori solo come token; `P
 1. **Riavvio a metà.** Il worker si ferma dopo aver accodato l'email del passo 2 ma prima di segnare il passo come fatto. Al riavvio l'email non si accoda una seconda volta (chiave unica) e la persona va avanti. → test nel Task 4.
 2. **Due worker insieme.** Due `runAutomationsOnce` in parallelo sulla stessa iscrizione: un solo passo eseguito e una sola email. → test nel Task 4.
 3. **Rientri.** Il compleanno entra una volta per anno solare anche se il controllo giornaliero gira due volte o il server si riavvia. Un'automazione "mai" non fa rientrare chi è uscito. → test nei Task 4 e 5.
-4. **Tetto e fascia.**
-   - La quarta email promozionale della settimana alla stessa persona si rimanda.
-   - Un'email di compleanno che finirebbe il giorno dopo si salta.
+4. **Consiglio settimanale e fascia.**
+   - La quarta email promozionale della settimana alla stessa persona **parte** (nessun limite), e il riepilogo prima dell'invio la conta tra quelle oltre il consiglio.
    - Un'email accodata alle 22:30 parte alle 8:00.
    - Il cambio d'ora (29 marzo 2026 e 25 ottobre 2026) non sposta la fascia.
 
@@ -113,7 +112,7 @@ Valgono tutti i Global Constraints delle tappe 1–4: colori solo come token; `P
   - `src/db/schema/email.ts`:
     - `email_messages`: `kind` accetta `'automation'`; colonne nuove `automation_id`, `enrollment_id`, `step_id`, `not_after`; indice unico (`enrollment_id`, `step_id`) dove `enrollment_id is not null`;
     - `campaigns`: colonne nuove `automation_id` (uscita di una newsletter) e `approved_by`/`approved_at`; `status` accetta `'skipped'`;
-    - `email_settings`: colonne nuove `weekly_cap` (3), `send_from_hour` (8), `send_to_hour` (21), con i check;
+    - `email_settings`: colonne nuove `weekly_advice` (3), `send_from_hour` (8), `send_to_hour` (21), con i check;
   - `src/db/schema/index.ts`.
 - Test: `tests/integration/automations-schema.test.ts`.
 
@@ -150,7 +149,7 @@ Valgono tutti i Global Constraints delle tappe 1–4: colori solo come token; `P
   - con il ruolo Collaboratore senza `automations.send`, un `update automations set status = 'active'` fallisce anche scritto a mano in SQL;
   - una seconda riga in `email_messages` con la stessa (`enrollment_id`, `step_id`) fallisce;
   - una seconda iscrizione con la stessa (`automation_id`, `contact_id`, `entry_key`) fallisce;
-  - `weekly_cap = 0` e `send_from_hour >= send_to_hour` sono rifiutati.
+  - `weekly_advice = 0` e `send_from_hour >= send_to_hour` sono rifiutati.
 - [ ] **Step 2:** `npm run test:int -- automations-schema` → FAIL.
 - [ ] **Step 3: Implementa** schema, migrazioni e grant.
 - [ ] **Step 4:** PASS; `npm run typecheck`; `npm run test:int -- rls permissions-db hidden-everywhere` ancora verdi.
@@ -326,33 +325,30 @@ Solo codice puro, senza database: il cuore che userà tutto il resto.
 
 ---
 
-### Task 6: Tetto settimanale e fascia oraria
+### Task 6: Fascia oraria e consiglio sulle email a settimana
 
 **Files:**
 - Modify:
   - `src/features/email/queue.ts`;
-  - `src/features/email/settings.ts` e la pagina Impostazioni → Email: tetto e fascia modificabili da chi ha `settings.edit`;
-  - `src/features/campaigns/send.ts`: avviso nel riepilogo quando l'ora scelta è fuori fascia.
+  - `src/features/email/settings.ts` e la pagina Impostazioni → Email: fascia e numero consigliato modificabili da chi ha `settings.edit`;
+  - `src/features/campaigns/send.ts`: nel riepilogo, avviso quando l'ora scelta è fuori fascia e conteggio delle persone oltre il consiglio settimanale, con "Togli queste persone dal pubblico".
 - Test: `tests/integration/email-cap-window.test.ts`.
 
 **Interfaces:**
-- Nella coda, per le email promozionali (`campaign` e `automation`), dopo blocchi e sospensione e prima della rampa:
-  1. **fascia:** fuori dalla fascia di Roma la riga torna `queued` con `queued_at` = prossima apertura della fascia, e conta in `deferred`;
-  2. **tetto:** si contano le email promozionali `sent`, `delivered` o `sending` alla stessa persona nelle ultime 168 ore. Se sono già `weekly_cap`:
-     - con `not_after` e la prossima data libera dopo `not_after` → `skipped`, "tetto settimanale";
-     - altrimenti torna `queued` con `queued_at` = momento in cui la più vecchia delle email contate esce dalle 168 ore, spostato nella fascia.
+- Nella coda, per le email promozionali (`campaign` e `automation`), dopo blocchi e sospensione e prima della rampa: **fascia**. Fuori dalla fascia di Roma la riga torna `queued` con `queued_at` = prossima apertura della fascia, e conta in `deferred`. Un'email con `not_after` che uscirebbe dalla sua giornata per la fascia parte comunque all'apertura della fascia di quel giorno, oppure, se la giornata è finita, è `skipped` "fuori dalla sua data".
+- `overWeeklyAdvice(tx, accountId, contactIds, now): Promise<{ contactId: string; count: number }[]>`: le persone che hanno già ricevuto almeno `weekly_advice` email promozionali (`sent`, `delivered` o `sending`) nelle ultime 168 ore. La usano il riepilogo delle campagne, il riepilogo di accensione e lo schema. **Non** la usa la coda.
 - `nextWindowStart(now, from, to)` in `src/lib/rome-time.ts`, con i test sul cambio d'ora.
 
 - [ ] **Step 1: Test che falliscono** (Review Focus 4):
-  - tre email promozionali in settimana partono; la quarta si rimanda al momento giusto;
-  - un'email con `not_after` oggi, oltre il tetto, viene saltata con il motivo;
+  - tre email promozionali in settimana partono, e parte anche la quarta;
+  - `overWeeklyAdvice` conta la persona con 3 email e non quella con 2; con `weekly_advice = 5` non conta nessuna delle due;
+  - il riepilogo di una campagna mostra il numero giusto, e "Togli queste persone dal pubblico" le esclude;
   - un'email accodata alle 22:30 parte alle 8:00, anche il 29 marzo 2026 e il 25 ottobre 2026;
-  - un'email di conferma alle 23:00 parte subito; un'email singola dalla scheda non conta nel tetto;
-  - `weekly_cap = 5` nelle impostazioni lascia partire la quarta e la quinta.
+  - un'email di conferma alle 23:00 parte subito; un'email singola dalla scheda non conta nel consiglio.
 - [ ] **Step 2:** FAIL.
 - [ ] **Step 3: Implementa.**
 - [ ] **Step 4:** PASS; `email-queue`, `campaigns` ed `email-review-fixes` ancora verdi (alcune prove della tappa 4 che mandano alle 23 vanno aggiornate per fissare l'ora: dillo nel commit).
-- [ ] **Step 5: Commit**: `feat: tetto settimanale per persona e fascia oraria degli invii`
+- [ ] **Step 5: Commit**: `feat: fascia oraria degli invii e consiglio sulle email a settimana`
 
 ---
 
@@ -466,6 +462,7 @@ Solo codice puro, senza database: il cuore che userà tutto il resto.
 - `activationSummaryFor(ctx, id)`, che richiede `automations.send`, dice:
   - **quante persone entrerebbero oggi**: chi compie gli anni oggi, chi è a 60 giorni dall'ultimo ordine, ecc. Per le partenze a evento e a segmento la risposta è "nessuna: entreranno da adesso in poi";
   - **quante sono escluse e perché**: senza consenso, senza email, disiscritte dalla lista, nel cestino;
+  - quante persone **supererebbero il consiglio settimanale** con le email di questa automazione (solo un avviso);
   - le **email al mese stimate**, dagli ultimi 90 giorni di segnali e di date [scelta di Claude], per i limiti dei piani della tappa 8;
   - un token firmato con l'impronta di partenza, passi ed email, valido 30 minuti, come il riepilogo delle campagne.
 - `activateFor(ctx, id, token)`: accende solo se lo schema non è cambiato dal riepilogo. Rifà `validateAutomation`, controlla il tetto di 20 automazioni accese e scrive nel registro delle attività.
@@ -570,7 +567,7 @@ Solo codice puro, senza database: il cuore che userà tutto il resto.
 6. **Lo schema si modifica solo dal computer**; dal telefono si consulta e si mette in pausa.
 7. **Limiti tecnici:** 30 passi, rami a 2 livelli, 20 automazioni accese per attività.
 8. **Controllo giornaliero alle 6:00** di Roma; le email partono poi dalle 8:00 per la fascia oraria.
-9. **Il tetto settimanale vale anche per le campagne**: una campagna mandata a chi ha già ricevuto 3 email in settimana arriva a quella persona qualche giorno dopo. Lo dice il design, ma per un'offerta con scadenza può sorprendere. Il riepilogo della campagna mostrerà "N persone la riceveranno più tardi per il tetto settimanale".
+9. ~~Tetto settimanale obbligatorio~~ → **deciso da Simone il 2026-11-27:** è un consiglio con avvisi nei riepiloghi, non un limite. Confermate anche le scelte 2 (pausa senza arretrati) e 3 (all'accensione su un segmento entrano solo i nuovi).
 
 ## Rimandato ad altre tappe
 
