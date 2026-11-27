@@ -183,12 +183,16 @@ export const campaigns = pgTable(
   t => [
     check('campaigns_status_check', sql`${t.status} in ('draft','scheduled','sending','sent','cancelled','skipped')`),
     index('campaigns_automation_idx').on(t.automationId),
+    /** One issue of a newsletter per date, even with two workers. */
+    uniqueIndex('campaigns_issue_idx')
+      .on(t.automationId, t.scheduledAt)
+      .where(sql`${t.automationId} is not null`),
     index('campaigns_account_idx').on(t.accountId, t.status),
     index('campaigns_due_idx')
       .on(t.scheduledAt)
       .where(sql`${t.status} = 'scheduled'`),
     ...permissionPolicies('campaigns', t.accountId, { read: [['campaigns', 'view']], write: [['campaigns', 'edit']] }),
-    ...mailPolicies('campaigns', t.accountId, ['select', 'update']),
+    ...mailPolicies('campaigns', t.accountId, ['select', 'insert', 'update']),
   ],
 ).enableRLS()
 

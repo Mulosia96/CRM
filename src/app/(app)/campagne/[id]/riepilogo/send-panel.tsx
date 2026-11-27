@@ -7,6 +7,7 @@ import { Panel } from '@/components/layout/panel'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { approveIssue } from '@/features/automations/actions'
 import { sendCampaign } from '@/features/campaigns/actions'
 
 /** A chosen time ("2026-12-01T22:30", Rome) outside the window of the promotional emails. */
@@ -23,6 +24,7 @@ export function SendPanel({
   hasPermission,
   minLocal,
   window,
+  issueAt,
 }: {
   id: string
   token: string
@@ -30,6 +32,8 @@ export function SendPanel({
   hasPermission: boolean
   minLocal: string
   window: { from: number; to: number }
+  /** For an issue of a newsletter: when it leaves (it is approved, not sent). */
+  issueAt?: string
 }) {
   const router = useRouter()
   const [at, setAt] = useState('')
@@ -42,6 +46,40 @@ export function SendPanel({
       if (!r.ok) return setError(r.error)
       router.push(`/campagne/${id}`)
     })
+
+  if (issueAt !== undefined) {
+    return (
+      <Panel title="Approvazione">
+        {hasPermission ? (
+          <div className="space-y-3">
+            <p className="text-sm text-muted-foreground">Questa uscita della newsletter parte {issueAt}, solo se la approvi.</p>
+            <Button
+              size="lg"
+              className="w-full"
+              disabled={!canSend || pending}
+              onClick={() =>
+                startTransition(async () => {
+                  setError(null)
+                  const r = await approveIssue(id, token)
+                  if (!r.ok) return setError(r.error)
+                  router.push(`/campagne/${id}`)
+                })
+              }
+            >
+              Approva l’uscita
+            </Button>
+          </div>
+        ) : (
+          <p className="text-sm text-muted-foreground">La approva chi ha il permesso di accendere le automazioni. Se nessuno la approva in tempo, salta.</p>
+        )}
+        {error && (
+          <p role="alert" className="mt-2 text-sm text-destructive">
+            {error}
+          </p>
+        )}
+      </Panel>
+    )
+  }
 
   if (!hasPermission)
     return (

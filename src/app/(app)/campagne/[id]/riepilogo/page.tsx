@@ -11,6 +11,7 @@ import { getEmailSettings } from '@/features/email/settings'
 import { can } from '@/features/members/permissions'
 import { getAppContext } from '@/lib/context'
 import { guard } from '@/lib/guard'
+import { formatDateTime } from '@/lib/format'
 import { utcToRomeLocal } from '@/lib/rome-time'
 import { currentServiceCtx } from '@/lib/service-ctx'
 import { AdviceToggle } from './advice-toggle'
@@ -66,6 +67,8 @@ export default async function SummaryPage({ params }: PageProps<'/campagne/[id]/
       unsubscribeUrl: 'https://esempio.it/disiscrizione',
     },
   )
+  // An issue of a newsletter is approved with the permission of the automations.
+  const sendArea = data.campaign.automationId ? 'automations' : 'campaigns'
   const excludedLines = REASONS.filter(([k]) => summary[k] > 0).map(([k, label]) => `${summary[k]} ${summary[k] === 1 ? 'esclusa' : 'escluse'}: ${label}`)
 
   return (
@@ -110,8 +113,9 @@ export default async function SummaryPage({ params }: PageProps<'/campagne/[id]/
           <SendPanel
             id={id}
             token={summary.token}
-            canSend={can(ctx.role, 'campaigns', 'send') && !summary.suspended && summary.recipients > 0}
-            hasPermission={can(ctx.role, 'campaigns', 'send')}
+            canSend={can(ctx.role, sendArea, 'send') && !summary.suspended && summary.recipients > 0}
+            hasPermission={can(ctx.role, sendArea, 'send')}
+            issueAt={data.campaign.automationId && data.campaign.scheduledAt ? `il ${formatDateTime(data.campaign.scheduledAt)}` : undefined}
             minLocal={inFiveMinutes()}
             window={summary.window}
           />

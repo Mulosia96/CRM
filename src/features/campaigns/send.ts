@@ -1,6 +1,6 @@
 import 'server-only'
 import { createHash, createHmac, timingSafeEqual } from 'node:crypto'
-import { and, count, eq, inArray, sql } from 'drizzle-orm'
+import { and, count, eq, inArray, isNull, sql } from 'drizzle-orm'
 import { adminDb } from '@/db/admin'
 import { asMailRole, withMailDb, withUserDb } from '@/db/client'
 import { campaigns, emailMessages, emailSettings } from '@/db/schema'
@@ -49,6 +49,15 @@ function readSummary(token: string): SummaryPayload | null {
   } catch {
     return null
   }
+}
+
+/** Why a summary token no longer approves this campaign (null when it does). */
+export function checkSummaryToken(token: string, c: Pick<CampaignRow, 'id' | 'audience' | 'subject' | 'preheader' | 'blocks'>, now: Date): string | null {
+  const s = readSummary(token)
+  if (!s || s.c !== c.id || s.e < now.getTime()) return 'Rivedi il riepilogo prima di continuare'
+  if (fingerprint(c) !== s.f) return 'L’email è cambiata dopo il riepilogo: rivedilo'
+  if (s.n === 0) return 'Nessuno la riceverebbe: cambia il pubblico'
+  return null
 }
 
 export type CampaignSummary = AudienceResult['excluded'] & {
@@ -140,6 +149,7 @@ export async function sendCampaignFor(
   return withUserDb(ctx.userId, async tx => {
     const c = await getCampaign(tx, ctx.accountId, campaignId)
     if (!c) return fail('Campagna non trovata', 'not_found')
+    if (c.automationId) return fail('Un’uscita della newsletter non si invia: si approva, e parte alla sua ora', 'conflict')
     if (c.status !== 'draft') return fail('La campagna è già stata inviata o programmata', 'conflict')
     if (fingerprint(c) !== s.f) return fail('La campagna è cambiata dopo il riepilogo: rivedilo prima di inviare', 'invalid')
     if (s.n === 0) return fail('Nessuno riceverebbe questa campagna: cambia il pubblico', 'invalid')
@@ -161,7 +171,7 @@ export async function cancelScheduledFor(ctx: ServiceCtx, campaignId: string): P
     tx
       .update(campaigns)
       .set({ status: 'draft', scheduledAt: null, updatedAt: new Date() })
-      .where(and(eq(campaigns.accountId, ctx.accountId), eq(campaigns.id, campaignId), eq(campaigns.status, 'scheduled')))
+      .where(and(eq(campaigns.accountId, ctx.accountId), eq(campaigns.id, campaignId), eq(campaigns.status, 'scheduled'), isNull(campaigns.automationId)))
       .returning({ id: campaigns.id }),
   )
   return rows.length ? ok(null) : fail('Si annulla solo una campagna programmata che non è ancora partita', 'conflict')

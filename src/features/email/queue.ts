@@ -85,6 +85,9 @@ const LIST_SYNC_EVERY_MS = 60 * 60_000
 export async function dueWork(now: Date): Promise<void> {
   // Imported here: the campaigns import rampLimit from this file.
   const { processDueCampaigns } = await import('@/features/campaigns/send')
+  const { prepareIssues, skipUnapprovedIssues } = await import('@/features/automations/newsletter')
+  await prepareIssues(now)
+  await skipUnapprovedIssues(now)
   await processDueCampaigns(now)
   const { processSignals, runAutomationsOnce } = await import('@/features/automations/engine')
   const { maybeRunDaily } = await import('@/features/automations/daily')
