@@ -2,10 +2,16 @@ import { beforeEach, describe, expect, test } from 'vitest'
 import { eq } from 'drizzle-orm'
 import { adminDb } from '@/db/admin'
 import { withUserDb } from '@/db/client'
-import { accounts, automationEmails, automations, mailingLists } from '@/db/schema'
+import { accounts, automationEmails, automationEnrollments, automations, consents, contacts, mailingLists } from '@/db/schema'
+import { withMailDb } from '@/db/client'
+import { enroll } from '@/features/automations/engine'
 import {
+  createAutomationEmailFor,
   createAutomationFor,
+  deleteAutomationEmailFor,
   deleteAutomationFor,
+  saveAutomationFor,
+  waitingOnRemovedFor,
   duplicateAutomationFor,
   listAutomations,
   renameAutomationFor,
@@ -101,5 +107,66 @@ describe('changing', () => {
     await adminDb.update(automations).set({ status: 'off' }).where(eq(automations.id, r.data.id))
     expect(await deleteAutomationFor(owner, r.data.id)).toMatchObject({ ok: true })
     expect(await automation(r.data.id)).toBeUndefined()
+  })
+})
+
+describe('saving the schema', () => {
+  test('a draft saves also with problems, and says them on the step', async () => {
+    const r = await createAutomationFor(helper, { templateKey: 'benvenuto', listId })
+    if (!r.ok) throw new Error(r.error)
+    const a = await automation(r.data.id)
+    const steps = [...(a.steps as Step[]), { id: 'x1', type: 'email', emailId: '00000000-0000-0000-0000-000000000000' }]
+    const s = await saveAutomationFor(helper, a.id, { trigger: a.trigger, steps, reentry: 'every', reentryDays: 5000 })
+    if (!s.ok) throw new Error(s.error)
+    expect(s.data.errors).toEqual([{ stepId: 'x1', message: 'L’email non esiste' }])
+    expect(await automation(a.id)).toMatchObject({ reentry: 'every', reentryDays: 730, version: a.version })
+    // A tag that does not exist is said on its step.
+    const t = await saveAutomationFor(helper, a.id, {
+      trigger: a.trigger,
+      steps: [{ id: 't1', type: 'tag', action: 'add', tagId: '00000000-0000-0000-0000-000000000000' }],
+      reentry: 'never',
+      reentryDays: null,
+    })
+    expect(t.ok && t.data.errors[0]).toMatchObject({ stepId: 't1', message: 'L’etichetta non esiste' })
+    expect(await saveAutomationFor(cassa, a.id, { trigger: a.trigger, steps, reentry: 'never', reentryDays: null })).toMatchObject({
+      ok: false,
+      code: 'forbidden',
+    })
+  })
+
+  test('an active one: refused with problems; otherwise a new version, and who waits on a removed step moves on', async () => {
+    const r = await createAutomationFor(owner, { templateKey: 'benvenuto', listId })
+    if (!r.ok) throw new Error(r.error)
+    await adminDb.update(automations).set({ status: 'active', activatedAt: new Date() }).where(eq(automations.id, r.data.id))
+    const a = await automation(r.data.id)
+    const [c] = await adminDb.insert(contacts).values({ accountId, firstName: 'Anna', email: 'anna@example.com' }).returning()
+    await adminDb.insert(consents).values({ accountId, contactId: c.id, purpose: 'email_marketing', status: 'granted', source: 'x', noticeText: 'x' })
+    expect(await withMailDb(accountId, tx => enroll(tx, a, c.id, { now: new Date() }))).toBe('entered')
+    await adminDb.update(automationEnrollments).set({ nextStepId: 'wait1' }).where(eq(automationEnrollments.automationId, a.id))
+
+    const bad = [...(a.steps as Step[]), { id: 'x1', type: 'email', emailId: '00000000-0000-0000-0000-000000000000' }]
+    expect(await saveAutomationFor(owner, a.id, { trigger: a.trigger, steps: bad, reentry: 'never', reentryDays: null })).toMatchObject({
+      ok: false,
+      code: 'invalid',
+    })
+
+    const without = (a.steps as Step[]).filter(s => s.id !== 'wait1')
+    expect(await waitingOnRemovedFor(owner, a.id, without)).toMatchObject({ ok: true, data: { people: 1 } })
+    const s = await saveAutomationFor(owner, a.id, { trigger: a.trigger, steps: without, reentry: 'never', reentryDays: null })
+    expect(s).toMatchObject({ ok: true, data: { errors: [], moved: 1 } })
+    expect((await automation(a.id)).version).toBe(a.version + 1)
+    const [e] = await adminDb.select().from(automationEnrollments).where(eq(automationEnrollments.automationId, a.id))
+    expect(e.nextStepId).toBe('mail2')
+  })
+
+  test('emails: a new one; one a step still uses cannot be deleted', async () => {
+    const r = await createAutomationFor(owner, { templateKey: 'compleanno' })
+    if (!r.ok) throw new Error(r.error)
+    const [used] = await emailsOf(r.data.id)
+    expect(await deleteAutomationEmailFor(owner, used.id)).toMatchObject({ ok: false, code: 'conflict' })
+    const n = await createAutomationEmailFor(owner, r.data.id)
+    if (!n.ok) throw new Error(n.error)
+    expect(await deleteAutomationEmailFor(owner, n.data.id)).toMatchObject({ ok: true })
+    expect(await emailsOf(r.data.id)).toHaveLength(1)
   })
 })

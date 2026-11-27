@@ -1,7 +1,7 @@
 import 'server-only'
-import { and, desc, eq, sql } from 'drizzle-orm'
+import { and, desc, eq, inArray, sql } from 'drizzle-orm'
 import { z } from 'zod'
-import { withUserDb, type Tx } from '@/db/client'
+import { asMailRole, withUserDb, type Tx } from '@/db/client'
 import {
   accounts,
   automationEmails,
@@ -16,6 +16,7 @@ import {
   type AutomationKind,
   type AutomationStatus,
   type Modules,
+  type Reentry,
 } from '@/db/schema'
 import { BUILT_MODULES } from '@/features/accounts/modules'
 import { listCustomFields } from '@/features/custom-fields/service'
@@ -24,8 +25,12 @@ import { requirePermission, type RoleGrant } from '@/features/members/permission
 import { segmentLookup } from '@/features/segments/service'
 import { fail, ok, type ActionResult } from '@/lib/action-result'
 import type { ServiceCtx } from '@/lib/service-ctx'
-import type { Schedule } from './cadence'
-import { flatten, type Step, type ValidationCtx } from './schema'
+import { emailSchema, type EmailContent } from '@/features/email/blocks'
+import { cleanBlocks } from '@/features/email/sanitize'
+import { scheduleSchema, type Schedule } from './cadence'
+import { removedSteps } from './edit'
+import { relocateEnrollments } from './engine'
+import { flatten, stepSchema, triggerSchema, validateAutomation, type Step, type ValidationCtx, type ValidationError } from './schema'
 import { templateBlocks, templatesForModules, templateTrigger, withEmailIds } from './templates'
 
 export type AutomationRow = typeof automations.$inferSelect
@@ -274,4 +279,136 @@ export async function peopleOnSteps(tx: Tx, automationId: string, steps: Step[])
     .groupBy(automationEnrollments.nextStepId)
   const known = new Set(flatten(steps).map(s => s.id))
   return Object.fromEntries(rows.filter(r => r.step && known.has(r.step)).map(r => [r.step!, r.n]))
+}
+
+export type SaveInput = {
+  trigger: unknown
+  steps: unknown
+  reentry: Reentry
+  reentryDays: number | null
+  schedule?: unknown
+}
+
+/**
+ * Saves the start and the steps. A draft is saved also with problems still to fix (they come back to show them on
+ * the steps); an active or paused automation only when everything holds, and who waits on a step that was taken
+ * away moves to the next one (the steps already done stay done).
+ */
+export async function saveAutomationFor(ctx: ServiceCtx, id: string, input: SaveInput): Promise<ActionResult<{ errors: ValidationError[]; moved: number }>> {
+  const denied = requirePermission(ctx, 'automations', 'edit')
+  if (denied) return denied
+  const trigger = triggerSchema.safeParse(input.trigger)
+  const steps = z.array(stepSchema).safeParse(input.steps)
+  if (!trigger.success) return fail('La partenza non è completa', 'invalid')
+  if (!steps.success) return fail('Uno dei passi non è completo', 'invalid')
+  if (!['never', 'yearly', 'every'].includes(input.reentry)) return fail('Scegli quando una persona può rientrare', 'invalid')
+  const reentryDays = input.reentry === 'every' ? Math.max(1, Math.min(730, Math.round(input.reentryDays ?? 30))) : null
+  let schedule: Schedule | null = null
+  return withUserDb(ctx.userId, async tx => {
+    const found = await getAutomation(tx, ctx.accountId, id)
+    if (!found) return fail('Automazione non trovata', 'not_found')
+    const a = found.automation
+    if (a.kind === 'newsletter') {
+      const s = scheduleSchema.safeParse(input.schedule)
+      if (!s.success) return fail('Scegli quando esce la newsletter', 'invalid')
+      schedule = s.data
+    }
+    const check = validateAutomation({ kind: a.kind, trigger: trigger.data, steps: steps.data }, await validationCtxFor(tx, ctx.accountId, id, ctx.role))
+    const errors = check.ok ? [] : check.errors
+    const live = a.status === 'active' || a.status === 'paused'
+    if (live && errors.length > 0) return fail(`Non salvata: ${errors[0].message}`, 'invalid')
+    await tx
+      .update(automations)
+      .set({
+        trigger: trigger.data,
+        steps: steps.data,
+        reentry: input.reentry,
+        reentryDays,
+        schedule,
+        version: live ? a.version + 1 : a.version,
+        updatedAt: new Date(),
+      })
+      .where(eq(automations.id, id))
+    const moved = live ? await asMailRole(tx, ctx.accountId, () => relocateEnrollments(tx, id, a.steps as Step[], steps.data)) : 0
+    return ok({ errors, moved })
+  })
+}
+
+/** How many people wait on the steps a change would take away (said before saving an active automation). */
+export async function waitingOnRemoved(tx: Tx, automationId: string, oldSteps: Step[], newSteps: Step[]): Promise<number> {
+  const gone = removedSteps(oldSteps, newSteps)
+  if (gone.length === 0) return 0
+  const [{ n }] = await tx
+    .select({ n: sql<number>`count(*)::int` })
+    .from(automationEnrollments)
+    .where(
+      and(eq(automationEnrollments.automationId, automationId), eq(automationEnrollments.status, 'active'), inArray(automationEnrollments.nextStepId, gone)),
+    )
+  return n
+}
+
+export async function waitingOnRemovedFor(ctx: ServiceCtx, id: string, newSteps: Step[]): Promise<ActionResult<{ people: number }>> {
+  const denied = requirePermission(ctx, 'automations', 'view')
+  if (denied) return denied
+  return withUserDb(ctx.userId, async tx => {
+    const found = await getAutomation(tx, ctx.accountId, id)
+    if (!found) return fail('Automazione non trovata', 'not_found')
+    return ok({ people: await waitingOnRemoved(tx, id, found.automation.steps as Step[], newSteps) })
+  })
+}
+
+/** A new email of the automation, from a simple starting point; it is then written in the block editor. */
+export async function createAutomationEmailFor(ctx: ServiceCtx, automationId: string): Promise<ActionResult<{ id: string }>> {
+  const denied = requirePermission(ctx, 'automations', 'edit')
+  if (denied) return denied
+  return withUserDb(ctx.userId, async tx => {
+    const found = await getAutomation(tx, ctx.accountId, automationId)
+    if (!found) return fail('Automazione non trovata', 'not_found')
+    const [e] = await tx
+      .insert(automationEmails)
+      .values({
+        accountId: ctx.accountId,
+        automationId,
+        name: `Email ${found.emails.length + 1}`,
+        subject: 'Un messaggio da {{attivita}}',
+        blocks: templateBlocks({ key: 'x', name: 'x', subject: 'x', heading: 'Ciao {{nome}}', paragraphs: ['Scrivi qui il tuo messaggio.'] }),
+      })
+      .returning({ id: automationEmails.id })
+    return ok({ id: e.id })
+  })
+}
+
+export async function saveAutomationEmailFor(ctx: ServiceCtx, emailId: string, input: { name: string; content: EmailContent }): Promise<ActionResult<null>> {
+  const denied = requirePermission(ctx, 'automations', 'edit')
+  if (denied) return denied
+  const n = nameSchema.safeParse(input.name)
+  if (!n.success) return fail(n.error.issues[0].message, 'invalid')
+  const c = emailSchema.safeParse(input.content)
+  if (!c.success) return fail(c.error.issues[0].message, 'invalid')
+  const rows = await withUserDb(ctx.userId, tx =>
+    tx
+      .update(automationEmails)
+      .set({ name: n.data, subject: c.data.subject, preheader: c.data.preheader || null, blocks: cleanBlocks(c.data.blocks), updatedAt: new Date() })
+      .where(and(eq(automationEmails.accountId, ctx.accountId), eq(automationEmails.id, emailId)))
+      .returning({ id: automationEmails.id }),
+  )
+  return rows.length ? ok(null) : fail('Email non trovata', 'not_found')
+}
+
+/** An email no step uses any more can be deleted. */
+export async function deleteAutomationEmailFor(ctx: ServiceCtx, emailId: string): Promise<ActionResult<null>> {
+  const denied = requirePermission(ctx, 'automations', 'edit')
+  if (denied) return denied
+  return withUserDb(ctx.userId, async tx => {
+    const [e] = await tx
+      .select({ automationId: automationEmails.automationId })
+      .from(automationEmails)
+      .where(and(eq(automationEmails.accountId, ctx.accountId), eq(automationEmails.id, emailId)))
+    if (!e) return fail('Email non trovata', 'not_found')
+    const [a] = await tx.select({ steps: automations.steps }).from(automations).where(eq(automations.id, e.automationId))
+    if (flatten((a?.steps ?? []) as Step[]).some(s => s.type === 'email' && s.emailId === emailId))
+      return fail('Un passo usa ancora questa email: toglilo prima', 'conflict')
+    await tx.delete(automationEmails).where(eq(automationEmails.id, emailId))
+    return ok(null)
+  })
 }

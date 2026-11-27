@@ -5,7 +5,20 @@ import type { ActionResult } from '@/lib/action-result'
 import { currentServiceCtx } from '@/lib/service-ctx'
 import type { AutomationKind } from '@/db/schema'
 import { approveIssueFor, unapproveIssueFor } from './newsletter'
-import { createAutomationFor, deleteAutomationFor, duplicateAutomationFor, renameAutomationFor } from './service'
+import type { EmailContent } from '@/features/email/blocks'
+import type { Step, ValidationError } from './schema'
+import {
+  createAutomationEmailFor,
+  createAutomationFor,
+  deleteAutomationEmailFor,
+  deleteAutomationFor,
+  duplicateAutomationFor,
+  renameAutomationFor,
+  saveAutomationEmailFor,
+  saveAutomationFor,
+  waitingOnRemovedFor,
+  type SaveInput,
+} from './service'
 
 export async function approveIssue(id: string, summaryToken: string): Promise<ActionResult<null>> {
   const r = await approveIssueFor(await currentServiceCtx(), id, summaryToken)
@@ -41,5 +54,29 @@ export async function renameAutomation(id: string, name: string): Promise<Action
 export async function deleteAutomation(id: string): Promise<ActionResult<null>> {
   const r = await deleteAutomationFor(await currentServiceCtx(), id)
   if (r.ok) revalidatePath('/automazioni')
+  return r
+}
+
+export async function saveAutomation(id: string, input: SaveInput): Promise<ActionResult<{ errors: ValidationError[]; moved: number }>> {
+  const r = await saveAutomationFor(await currentServiceCtx(), id, input)
+  if (r.ok) revalidatePath(`/automazioni/${id}`)
+  return r
+}
+
+export async function peopleOnRemovedSteps(id: string, steps: Step[]): Promise<ActionResult<{ people: number }>> {
+  return waitingOnRemovedFor(await currentServiceCtx(), id, steps)
+}
+
+export async function createAutomationEmail(automationId: string): Promise<ActionResult<{ id: string }>> {
+  return createAutomationEmailFor(await currentServiceCtx(), automationId)
+}
+
+export async function saveAutomationEmail(emailId: string, input: { name: string; content: EmailContent }): Promise<ActionResult<null>> {
+  return saveAutomationEmailFor(await currentServiceCtx(), emailId, input)
+}
+
+export async function deleteAutomationEmail(automationId: string, emailId: string): Promise<ActionResult<null>> {
+  const r = await deleteAutomationEmailFor(await currentServiceCtx(), emailId)
+  if (r.ok) revalidatePath(`/automazioni/${automationId}`)
   return r
 }
