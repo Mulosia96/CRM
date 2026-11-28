@@ -68,6 +68,7 @@ const COMPANY_COLUMNS: Column[] = [
   { key: 'phone', label: 'Telefono', value: r => formatPhone((r.phone as string) ?? null) },
   { key: 'website', label: 'Sito web', value: r => String(r.website ?? '') },
   { key: 'industry', label: 'Settore', value: r => String(r.industry ?? '') },
+  { key: 'annualRevenue', label: 'Fatturato annuo (€)', value: r => (r.annualRevenueCents == null ? '' : String(Number(r.annualRevenueCents) / 100)) },
   { key: 'street', label: 'Indirizzo', value: r => r.address.street ?? '' },
   { key: 'city', label: 'Città', value: r => r.address.city ?? '' },
   { key: 'zip', label: 'CAP', value: r => r.address.zip ?? '' },
@@ -135,7 +136,12 @@ export async function exportListFor(ctx: ServiceCtx, req: ExportRequest): Promis
     if (chosen.length === 0) return fail('Scegli almeno una colonna', 'invalid')
 
     const rows = await allRows(tx, ctx.accountId, req.object, where, req.q)
-    const tagMap = await tagsForEntities(tx, ctx.accountId, req.object, rows.map(r => r.id))
+    const tagMap = await tagsForEntities(
+      tx,
+      ctx.accountId,
+      req.object,
+      rows.map(r => r.id),
+    )
     const table = rows.map(r => {
       const tagNames = (tagMap[r.id] ?? []).map(t => t.name).join(', ')
       return chosen.map(c => c.value(r, tagNames))
@@ -208,7 +214,23 @@ export async function buildAccountExportFor(ctx: ServiceCtx): Promise<ActionResu
     zip.file(
       'persone.csv',
       toCsv(
-        ['ID', 'Nome', 'Cognome', 'Email', 'Telefono', 'Data di nascita', 'Indirizzo', 'Città', 'CAP', 'Provincia', 'Note', 'Origine', 'Campi personalizzati', 'Creato il', 'Nel cestino dal'],
+        [
+          'ID',
+          'Nome',
+          'Cognome',
+          'Email',
+          'Telefono',
+          'Data di nascita',
+          'Indirizzo',
+          'Città',
+          'CAP',
+          'Provincia',
+          'Note',
+          'Origine',
+          'Campi personalizzati',
+          'Creato il',
+          'Nel cestino dal',
+        ],
         people.map(p => [
           p.id,
           p.firstName ?? '',
@@ -232,7 +254,25 @@ export async function buildAccountExportFor(ctx: ServiceCtx): Promise<ActionResu
     zip.file(
       'aziende.csv',
       toCsv(
-        ['ID', 'Ragione sociale', 'Partita IVA', 'Codice fiscale', 'Email', 'Telefono', 'Sito web', 'Settore', 'Indirizzo', 'Città', 'CAP', 'Provincia', 'Note', 'Campi personalizzati', 'Creata il', 'Nel cestino dal'],
+        [
+          'ID',
+          'Ragione sociale',
+          'Partita IVA',
+          'Codice fiscale',
+          'Email',
+          'Telefono',
+          'Sito web',
+          'Settore',
+          'Fatturato annuo (€)',
+          'Indirizzo',
+          'Città',
+          'CAP',
+          'Provincia',
+          'Note',
+          'Campi personalizzati',
+          'Creata il',
+          'Nel cestino dal',
+        ],
         orgs.map(o => [
           o.id,
           o.name,
@@ -242,6 +282,7 @@ export async function buildAccountExportFor(ctx: ServiceCtx): Promise<ActionResu
           o.phone ?? '',
           o.website ?? '',
           o.industry ?? '',
+          o.annualRevenueCents === null ? '' : String(o.annualRevenueCents / 100),
           o.address.street ?? '',
           o.address.city ?? '',
           o.address.zip ?? '',
@@ -254,27 +295,80 @@ export async function buildAccountExportFor(ctx: ServiceCtx): Promise<ActionResu
       ),
     )
     const links = await tx.select().from(contactCompanies).where(eq(contactCompanies.accountId, a))
-    zip.file('collegamenti-persone-aziende.csv', toCsv(['ID persona', 'ID azienda', 'Ruolo', 'Principale'], links.map(l => [l.contactId, l.companyId, l.role ?? '', l.isPrimary ? 'sì' : 'no'])))
+    zip.file(
+      'collegamenti-persone-aziende.csv',
+      toCsv(
+        ['ID persona', 'ID azienda', 'Ruolo', 'Principale'],
+        links.map(l => [l.contactId, l.companyId, l.role ?? '', l.isPrimary ? 'sì' : 'no']),
+      ),
+    )
     const tagRows = await tx.select().from(tags).where(eq(tags.accountId, a))
-    zip.file('etichette.csv', toCsv(['ID', 'Nome', 'Colore'], tagRows.map(t => [t.id, t.name, t.color])))
+    zip.file(
+      'etichette.csv',
+      toCsv(
+        ['ID', 'Nome', 'Colore'],
+        tagRows.map(t => [t.id, t.name, t.color]),
+      ),
+    )
     const assigned = await tx.select().from(entityTags).where(eq(entityTags.accountId, a))
-    zip.file('etichette-assegnate.csv', toCsv(['ID etichetta', 'Tipo', 'ID scheda'], assigned.map(t => [t.tagId, t.entityType === 'contact' ? 'persona' : 'azienda', t.entityId])))
+    zip.file(
+      'etichette-assegnate.csv',
+      toCsv(
+        ['ID etichetta', 'Tipo', 'ID scheda'],
+        assigned.map(t => [t.tagId, t.entityType === 'contact' ? 'persona' : 'azienda', t.entityId]),
+      ),
+    )
     const fields = await tx.select().from(customFieldDefs).where(eq(customFieldDefs.accountId, a))
-    zip.file('campi-personalizzati.csv', toCsv(['Per', 'Chiave', 'Nome', 'Tipo', 'Opzioni'], fields.map(f => [f.objectType, f.key, f.label, f.type, f.options.join(', ')])))
+    zip.file(
+      'campi-personalizzati.csv',
+      toCsv(
+        ['Per', 'Chiave', 'Nome', 'Tipo', 'Opzioni'],
+        fields.map(f => [f.objectType, f.key, f.label, f.type, f.options.join(', ')]),
+      ),
+    )
     const events = await tx.select().from(timelineEvents).where(eq(timelineEvents.accountId, a)).orderBy(asc(timelineEvents.occurredAt))
-    zip.file('cronologia.csv', toCsv(['Tipo scheda', 'ID scheda', 'Evento', 'Quando', 'Dettagli'], events.map(e => [e.entityType, e.entityId, e.kind, iso(e.occurredAt), JSON.stringify(e.data)])))
+    zip.file(
+      'cronologia.csv',
+      toCsv(
+        ['Tipo scheda', 'ID scheda', 'Evento', 'Quando', 'Dettagli'],
+        events.map(e => [e.entityType, e.entityId, e.kind, iso(e.occurredAt), JSON.stringify(e.data)]),
+      ),
+    )
     const segs = await tx.select().from(segments).where(eq(segments.accountId, a))
-    zip.file('segmenti.csv', toCsv(['ID', 'Nome', 'Per', 'Tipo', 'Definizione'], segs.map(s => [s.id, s.name, s.objectType, s.kind, JSON.stringify(s.definition)])))
+    zip.file(
+      'segmenti.csv',
+      toCsv(
+        ['ID', 'Nome', 'Per', 'Tipo', 'Definizione'],
+        segs.map(s => [s.id, s.name, s.objectType, s.kind, JSON.stringify(s.definition)]),
+      ),
+    )
     const consentRows = await tx.select().from(consents).where(eq(consents.accountId, a)).orderBy(asc(consents.recordedAt))
     zip.file(
       'consensi.csv',
-      toCsv(['ID persona', 'Scopo', 'Stato', 'Come', 'Testo dell’informativa', 'Quando'], consentRows.map(c => [c.contactId, c.purpose, c.status, c.source, c.noticeText, iso(c.recordedAt)])),
+      toCsv(
+        ['ID persona', 'Scopo', 'Stato', 'Come', 'Testo dell’informativa', 'Quando'],
+        consentRows.map(c => [c.contactId, c.purpose, c.status, c.source, c.noticeText, iso(c.recordedAt)]),
+      ),
     )
     const orderRows = await tx.select().from(orders).where(eq(orders.accountId, a)).orderBy(asc(orders.orderedAt))
     zip.file(
       'ordini.csv',
       toCsv(
-        ['ID', 'ID persona', 'ID azienda', 'Numero nel sito', 'Canale', 'Stato', 'Totale', 'Pagato', 'Punti previsti', 'Ordinato il', 'Completato il', 'Annullato il', 'Note'],
+        [
+          'ID',
+          'ID persona',
+          'ID azienda',
+          'Numero nel sito',
+          'Canale',
+          'Stato',
+          'Totale',
+          'Pagato',
+          'Punti previsti',
+          'Ordinato il',
+          'Completato il',
+          'Annullato il',
+          'Note',
+        ],
         orderRows.map(o => [
           o.id,
           o.contactId ?? '',
@@ -295,7 +389,10 @@ export async function buildAccountExportFor(ctx: ServiceCtx): Promise<ActionResu
     const lineRows = await tx.select().from(orderLines).where(eq(orderLines.accountId, a)).orderBy(asc(orderLines.orderId), asc(orderLines.position))
     zip.file(
       'righe-ordini.csv',
-      toCsv(['ID ordine', 'Prodotto', 'Quantità', 'Prezzo unitario', 'Omaggio'], lineRows.map(l => [l.orderId, l.name, String(l.quantity), euros(l.unitPriceCents), l.isReward ? 'sì' : 'no'])),
+      toCsv(
+        ['ID ordine', 'Prodotto', 'Quantità', 'Prezzo unitario', 'Omaggio'],
+        lineRows.map(l => [l.orderId, l.name, String(l.quantity), euros(l.unitPriceCents), l.isReward ? 'sì' : 'no']),
+      ),
     )
     const ledgerRows = await tx.select().from(loyaltyLedger).where(eq(loyaltyLedger.accountId, a)).orderBy(asc(loyaltyLedger.createdAt))
     zip.file(
@@ -310,13 +407,32 @@ export async function buildAccountExportFor(ctx: ServiceCtx): Promise<ActionResu
       'tessere.csv',
       toCsv(
         ['ID persona', 'Iscritto il', 'Iscritto da', 'Giorno del compleanno', 'Mese del compleanno', 'Regalo usato nell’anno'],
-        cards.map(c => [c.contactId, iso(c.enrolledAt), c.enrolledVia, c.birthdayDay ? String(c.birthdayDay) : '', c.birthdayMonth ? String(c.birthdayMonth) : '', c.birthdayUsedYear ? String(c.birthdayUsedYear) : '']),
+        cards.map(c => [
+          c.contactId,
+          iso(c.enrolledAt),
+          c.enrolledVia,
+          c.birthdayDay ? String(c.birthdayDay) : '',
+          c.birthdayMonth ? String(c.birthdayMonth) : '',
+          c.birthdayUsedYear ? String(c.birthdayUsedYear) : '',
+        ]),
       ),
     )
     const rewards = await tx.select().from(loyaltyRewards).where(eq(loyaltyRewards.accountId, a)).orderBy(asc(loyaltyRewards.position))
-    zip.file('premi.csv', toCsv(['ID', 'Nome', 'Punti', 'Attivo'], rewards.map(r => [r.id, r.name, String(r.cost), r.active ? 'sì' : 'no'])))
+    zip.file(
+      'premi.csv',
+      toCsv(
+        ['ID', 'Nome', 'Punti', 'Attivo'],
+        rewards.map(r => [r.id, r.name, String(r.cost), r.active ? 'sì' : 'no']),
+      ),
+    )
     const lists = await tx.select().from(mailingLists).where(eq(mailingLists.accountId, a)).orderBy(asc(mailingLists.createdAt))
-    zip.file('mailing-list.csv', toCsv(['ID', 'Nome', 'Descrizione', 'ID segmento collegato'], lists.map(l => [l.id, l.name, l.description ?? '', l.segmentId ?? ''])))
+    zip.file(
+      'mailing-list.csv',
+      toCsv(
+        ['ID', 'Nome', 'Descrizione', 'ID segmento collegato'],
+        lists.map(l => [l.id, l.name, l.description ?? '', l.segmentId ?? '']),
+      ),
+    )
     const subs = await tx.select().from(listSubscriptions).where(eq(listSubscriptions.accountId, a)).orderBy(asc(listSubscriptions.createdAt))
     zip.file(
       'iscrizioni.csv',
@@ -338,18 +454,44 @@ export async function buildAccountExportFor(ctx: ServiceCtx): Promise<ActionResu
       'email-inviate.csv',
       toCsv(
         ['ID campagna', 'ID persona', 'Email', 'Tipo', 'Oggetto', 'Esito', 'Inviata il', 'Aperta il', 'Primo clic il', 'Clic'],
-        sent.map(m => [m.campaignId ?? '', m.contactId ?? '', m.toEmail, m.kind, m.subject, m.status, iso(m.sentAt), iso(m.openedAt), iso(m.firstClickAt), String(m.clicks)]),
+        sent.map(m => [
+          m.campaignId ?? '',
+          m.contactId ?? '',
+          m.toEmail,
+          m.kind,
+          m.subject,
+          m.status,
+          iso(m.sentAt),
+          iso(m.openedAt),
+          iso(m.firstClickAt),
+          String(m.clicks),
+        ]),
       ),
     )
     const evs = await tx.select().from(eventsTable).where(eq(eventsTable.accountId, a)).orderBy(asc(eventsTable.startsOn))
     zip.file(
       'eventi.csv',
-      toCsv(['ID', 'Nome', 'Tipo', 'Inizio', 'Fine', 'Luogo', 'Note'], evs.map(e => [e.id, e.name, e.type, e.startsOn, e.endsOn, e.place ?? '', e.notes ?? ''])),
+      toCsv(
+        ['ID', 'Nome', 'Tipo', 'Inizio', 'Fine', 'Luogo', 'Note'],
+        evs.map(e => [e.id, e.name, e.type, e.startsOn, e.endsOn, e.place ?? '', e.notes ?? '']),
+      ),
     )
     const participants = await tx.select().from(eventPeople).where(eq(eventPeople.accountId, a))
-    zip.file('partecipanti-eventi.csv', toCsv(['ID evento', 'ID persona', 'Stato'], participants.map(p => [p.eventId, p.contactId, p.status])))
+    zip.file(
+      'partecipanti-eventi.csv',
+      toCsv(
+        ['ID evento', 'ID persona', 'Stato'],
+        participants.map(p => [p.eventId, p.contactId, p.status]),
+      ),
+    )
     const occasions = await tx.select().from(accountOccasions).where(eq(accountOccasions.accountId, a))
-    zip.file('ricorrenze.csv', toCsv(['Nome', 'Giorno', 'Mese'], occasions.map(o => [o.name, String(o.day), String(o.month)])))
+    zip.file(
+      'ricorrenze.csv',
+      toCsv(
+        ['Nome', 'Giorno', 'Mese'],
+        occasions.map(o => [o.name, String(o.day), String(o.month)]),
+      ),
+    )
     zip.file('LEGGIMI.txt', README)
 
     await recordAudit(tx, { accountId: a, actorUserId: ctx.userId, action: 'account_export', details: { people: people.length, companies: orgs.length } })

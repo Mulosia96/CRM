@@ -1,4 +1,5 @@
 import { validateCustomValues, type CustomFieldDef, type CustomValue } from '@/features/custom-fields/validate'
+import { parseEuroToCents } from '@/lib/money'
 import { normalizeEmail, normalizePhone, parseItalianDate } from '@/lib/normalize'
 import type { ImportKind, Mapping } from './mapping'
 
@@ -23,6 +24,7 @@ export type CompanyData = {
   phone: string | null
   website: string | null
   industry: string | null
+  annualRevenueCents: number | null
   address: Address
   notes: string | null
   custom: Record<string, CustomValue>
@@ -52,7 +54,14 @@ const YES = new Set(['si', 'sì', 'x', '1', 'true', 'yes', 'ok'])
 const NO = new Set(['no', '0', 'false', 'n'])
 
 function splitTags(raw: string): string[] {
-  return [...new Set(raw.split(/[,;]/).map(t => t.trim()).filter(Boolean))]
+  return [
+    ...new Set(
+      raw
+        .split(/[,;]/)
+        .map(t => t.trim())
+        .filter(Boolean),
+    ),
+  ]
 }
 
 /** Checks every row against the mapping: normalizes values, collects errors and duplicates inside the file. */
@@ -119,6 +128,8 @@ export function analyzeRows(kind: ImportKind, headers: string[], rows: string[][
       })
     } else {
       const name = values.name ?? ''
+      const annualRevenueCents = values.annual_revenue ? parseEuroToCents(values.annual_revenue) : null
+      if (values.annual_revenue && annualRevenueCents === null) messages.push('Il fatturato annuo non è un importo (es. 120.000)')
       if (!name && messages.length === 0) messages.push('Manca la ragione sociale')
       if (messages.length > 0) return void errors.push({ row: rowNumber, messages })
       valid.push({
@@ -132,6 +143,7 @@ export function analyzeRows(kind: ImportKind, headers: string[], rows: string[][
           phone,
           website: values.website ?? null,
           industry: values.industry ?? null,
+          annualRevenueCents,
           address,
           notes: values.notes ?? null,
           custom: customValues,

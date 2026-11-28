@@ -98,6 +98,7 @@ function columnOf(table: Table, objectType: ObjectType, spec: FieldSpec, ctx: Co
           email: sql`${companies.email}`,
           phone: sql`${companies.phone}`,
           industry: sql`${companies.industry}`,
+          annual_revenue: sql`(${companies.annualRevenueCents} / 100.0)`,
         }
   const col = columns[f]
   if (!col) throw new FilterError(`Campo non filtrabile: ${f}`)

@@ -6,6 +6,7 @@ import type { CustomFieldDef } from '@/features/custom-fields/validate'
 import type { Tag } from '@/features/tags/service'
 import type { CompanyRow } from '@/features/companies/service'
 import { formatDate, formatPhone } from '@/lib/format'
+import { formatEuro } from '@/lib/money'
 
 export type CompanyListRow = Omit<CompanyRow, 'createdAt' | 'updatedAt'> & { createdAt: string }
 
@@ -16,6 +17,12 @@ const COLUMNS: DataColumn<CompanyListRow>[] = [
   { key: 'phone', label: 'Telefono', value: r => formatPhone(r.phone) },
   { key: 'city', label: 'Città', value: r => r.address.city },
   { key: 'industry', label: 'Settore', defaultVisible: false, value: r => r.industry },
+  {
+    key: 'annualRevenue',
+    label: 'Fatturato annuo',
+    defaultVisible: false,
+    value: r => (r.annualRevenueCents === null ? null : formatEuro(r.annualRevenueCents)),
+  },
   { key: 'createdAt', label: 'Creata il', value: r => formatDate(r.createdAt) },
 ]
 

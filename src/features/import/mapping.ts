@@ -28,6 +28,7 @@ export type CompanyTarget =
   | 'phone'
   | 'website'
   | 'industry'
+  | 'annual_revenue'
   | 'address.street'
   | 'address.city'
   | 'address.zip'
@@ -56,6 +57,7 @@ export const TARGET_LABEL: Record<string, string> = {
   name: 'Ragione sociale',
   website: 'Sito web',
   industry: 'Settore',
+  annual_revenue: 'Fatturato annuo (€)',
   tags: 'Etichette',
   consent_email: 'Consenso email promozionali (sì/no)',
   ignore: 'Non importare',
@@ -116,6 +118,9 @@ const CONTACT: Record<string, MappingTarget> = {
 const COMPANY: Record<string, MappingTarget> = {
   ...COMMON,
   'ragione sociale': 'name',
+  fatturato: 'annual_revenue',
+  'fatturato annuo': 'annual_revenue',
+  'fatturato annuale': 'annual_revenue',
   azienda: 'name',
   societa: 'name',
   ditta: 'name',
@@ -150,8 +155,39 @@ export function suggestColumnMapping(headers: string[], defs: CustomFieldDef[], 
 export function targetsFor(kind: ImportKind, defs: CustomFieldDef[]): { value: MappingTarget; label: string }[] {
   const base: MappingTarget[] =
     kind === 'contact'
-      ? ['first_name', 'last_name', 'full_name', 'email', 'phone', 'birth_date', 'address.street', 'address.city', 'address.zip', 'address.province', 'notes', 'company_name', 'vat_number', 'tags', 'consent_email']
-      : ['name', 'vat_number', 'tax_code', 'email', 'phone', 'website', 'industry', 'address.street', 'address.city', 'address.zip', 'address.province', 'notes', 'tags']
+      ? [
+          'first_name',
+          'last_name',
+          'full_name',
+          'email',
+          'phone',
+          'birth_date',
+          'address.street',
+          'address.city',
+          'address.zip',
+          'address.province',
+          'notes',
+          'company_name',
+          'vat_number',
+          'tags',
+          'consent_email',
+        ]
+      : [
+          'name',
+          'vat_number',
+          'tax_code',
+          'email',
+          'phone',
+          'website',
+          'industry',
+          'annual_revenue',
+          'address.street',
+          'address.city',
+          'address.zip',
+          'address.province',
+          'notes',
+          'tags',
+        ]
   return [
     { value: 'ignore', label: TARGET_LABEL.ignore },
     ...base.map(v => ({ value: v, label: TARGET_LABEL[v] })),

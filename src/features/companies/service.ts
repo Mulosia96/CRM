@@ -20,6 +20,7 @@ export type CompanyRow = {
   phone: string | null
   website: string | null
   industry: string | null
+  annualRevenueCents: number | null
   notes: string | null
   address: Address
   custom: CustomValues
@@ -36,6 +37,7 @@ const columns = {
   phone: companies.phone,
   website: companies.website,
   industry: companies.industry,
+  annualRevenueCents: companies.annualRevenueCents,
   notes: companies.notes,
   address: companies.address,
   custom: companies.custom,
@@ -80,7 +82,8 @@ export async function createCompanyFor(ctx: ServiceCtx, input: CompanyInput): Pr
   if (denied) return denied
   const parsed = companyInput.safeParse(input)
   if (!parsed.success) return fail(parsed.error.issues[0]?.message ?? 'Dati non validi', 'invalid')
-  const { custom, ...data } = parsed.data
+  const { custom, annualRevenue, ...rest } = parsed.data
+  const data = annualRevenue === undefined ? rest : { ...rest, annualRevenueCents: annualRevenue }
   return withUserDb(ctx.userId, async tx => {
     const checked = await checkCustomValues(tx, ctx.accountId, 'company', custom)
     if (!checked.ok) return fail(checked.error, 'invalid')
@@ -98,7 +101,8 @@ export async function updateCompanyFor(ctx: ServiceCtx, id: string, input: Compa
   if (denied) return denied
   const parsed = companyInput.safeParse(input)
   if (!parsed.success) return fail(parsed.error.issues[0]?.message ?? 'Dati non validi', 'invalid')
-  const { custom, ...data } = parsed.data
+  const { custom, annualRevenue, ...rest } = parsed.data
+  const data = annualRevenue === undefined ? rest : { ...rest, annualRevenueCents: annualRevenue }
   return withUserDb(ctx.userId, async tx => {
     const checked = await checkCustomValues(tx, ctx.accountId, 'company', custom)
     if (!checked.ok) return fail(checked.error, 'invalid')
@@ -166,13 +170,7 @@ export async function unlinkContactCompanyFor(ctx: ServiceCtx, contactId: string
   await withUserDb(ctx.userId, tx =>
     tx
       .delete(contactCompanies)
-      .where(
-        and(
-          eq(contactCompanies.accountId, ctx.accountId),
-          eq(contactCompanies.contactId, contactId),
-          eq(contactCompanies.companyId, companyId),
-        ),
-      ),
+      .where(and(eq(contactCompanies.accountId, ctx.accountId), eq(contactCompanies.contactId, contactId), eq(contactCompanies.companyId, companyId))),
   )
   return ok(null)
 }
