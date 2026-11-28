@@ -126,6 +126,14 @@ export const APP_ACTIONS: AppAction[] = [
     permission: ['campaigns', 'edit'],
   },
   {
+    id: 'new-automation',
+    label: 'Nuova automazione',
+    keywords: ['automatica', 'sequenza', 'benvenuto', 'compleanno', 'newsletter', 'email da sole'],
+    href: '/automazioni/nuova',
+    module: 'campaigns',
+    permission: ['automations', 'edit'],
+  },
+  {
     id: 'new-list',
     label: 'Nuova mailing list',
     keywords: ['lista', 'iscritti', 'newsletter', 'email'],

@@ -68,6 +68,23 @@ export default async function AutomationsPage() {
           </ul>
         )}
       </Panel>
+      <details className="rounded-xl border bg-card p-4 text-sm">
+        <summary className="cursor-pointer font-medium">Come funzionano le automazioni</summary>
+        <div className="mt-3 space-y-2 text-muted-foreground">
+          <p>
+            Ogni automazione ha una partenza (da dove entrano le persone) e dei passi, uno sotto l’altro: manda un’email, aspetta, “se… allora…”, un’etichetta,
+            una lista, avvisa un collega.
+          </p>
+          <p>
+            Prima di accenderla vedi un riepilogo: chi entrerebbe oggi, chi è escluso e perché. Accende chi ha il permesso “Inviare o accendere”. In pausa non
+            parte niente; spenta, chi è dentro esce.
+          </p>
+          <p>
+            Le email partono solo a chi ha dato il consenso, tra le 8 e le 21. Il CRM consiglia di non superare 3 email promozionali a settimana per persona, ma
+            non lo impone. Chi si disiscrive o va nel cestino esce da tutte le automazioni.
+          </p>
+        </div>
+      </details>
     </div>
   )
 }

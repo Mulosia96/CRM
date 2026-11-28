@@ -10,7 +10,19 @@ export type OnboardingAnswers = {
   wantsLoyalty: boolean
 }
 
-export type NavKey = 'home' | 'contacts' | 'companies' | 'orders' | 'deals' | 'campaigns' | 'lists' | 'events' | 'loyalty' | 'reports' | 'segments'
+export type NavKey =
+  | 'home'
+  | 'contacts'
+  | 'companies'
+  | 'orders'
+  | 'deals'
+  | 'campaigns'
+  | 'automations'
+  | 'lists'
+  | 'events'
+  | 'loyalty'
+  | 'reports'
+  | 'segments'
 
 /** Menu group: the everyday work, or the tools to reach many people (design 2026-11-02 §3.1). */
 export type NavGroup = 'main' | 'marketing'
@@ -47,6 +59,7 @@ const MODULE_NAV: { module: keyof Modules; item: NavItem }[] = [
   { module: 'loyalty', item: { key: 'loyalty', label: 'Fedeltà', href: '/fedelta', group: 'main' } },
   { module: 'sales', item: { key: 'deals', label: 'Trattative', href: '/trattative', group: 'main' } },
   { module: 'campaigns', item: { key: 'campaigns', label: 'Email e campagne', href: '/campagne', group: 'marketing' } },
+  { module: 'campaigns', item: { key: 'automations', label: 'Automazioni', href: '/automazioni', group: 'marketing' } },
   { module: 'campaigns', item: { key: 'lists', label: 'Mailing list', href: '/liste', group: 'marketing' } },
   { module: 'events', item: { key: 'events', label: 'Eventi', href: '/eventi', group: 'marketing' } },
 ]
@@ -62,6 +75,7 @@ const NAV_ACCESS: Partial<Record<NavKey, [Area, Action][]>> = {
   ],
   segments: [['segments', 'view']],
   campaigns: [['campaigns', 'view']],
+  automations: [['automations', 'view']],
   lists: [['lists', 'view']],
   events: [['campaigns', 'view']],
 }

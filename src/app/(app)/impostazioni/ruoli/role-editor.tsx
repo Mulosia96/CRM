@@ -114,6 +114,10 @@ export function RoleEditor({ role, roles, onDone }: { role: EditableRole | null;
         </table>
       </div>
 
+      <p className="text-sm text-muted-foreground">
+        “Inviare o accendere” vuol dire: inviare una campagna, approvare un’uscita della newsletter, accendere, mettere in pausa o spegnere un’automazione. Chi
+        ha solo “Creare e modificare” prepara, e chi ha questo permesso fa partire.
+      </p>
       <p className="text-sm text-muted-foreground">{roleSummary(permissions)}</p>
       {error && (
         <p role="alert" className="text-sm text-destructive">

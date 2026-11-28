@@ -1,7 +1,7 @@
 import { grantFor, type PresetKey } from '@/features/members/permissions'
 import { beforeEach, describe, expect, test } from 'vitest'
 import { adminDb } from '@/db/admin'
-import { campaigns, events, mailingLists } from '@/db/schema'
+import { automations, campaigns, events, mailingLists } from '@/db/schema'
 import { withUserDb } from '@/db/client'
 import { createCompanyFor } from '@/features/companies/service'
 import { createContactFor } from '@/features/contacts/service'
@@ -81,7 +81,12 @@ describe('campaigns, lists and events', () => {
   test('found by name, only by the roles that see them', async () => {
     await adminDb.insert(mailingLists).values({ accountId: ctx.accountId, name: 'Newsletter' })
     await adminDb.insert(campaigns).values({ accountId: ctx.accountId, name: 'Newsletter di novembre', subject: 'x', blocks: [] })
-    await adminDb.insert(events).values({ accountId: ctx.accountId, name: 'Fiera della newsletter', type: 'live', startsOn: '2026-11-20', endsOn: '2026-11-20' })
+    await adminDb
+      .insert(automations)
+      .values({ accountId: ctx.accountId, name: 'Newsletter del martedì', kind: 'newsletter', trigger: { type: 'audience', lists: [], segments: [] } })
+    await adminDb
+      .insert(events)
+      .values({ accountId: ctx.accountId, name: 'Fiera della newsletter', type: 'live', startsOn: '2026-11-20', endsOn: '2026-11-20' })
     const as = async (preset: PresetKey) => {
       const u = await createTestUser()
       await memberWithRole(ctx.accountId, u.userId, preset)
@@ -90,6 +95,7 @@ describe('campaigns, lists and events', () => {
     const marketing = await as('marketing')
     expect((await search('newsl', marketing)).map(r => [r.type, r.href.split('/')[1]])).toEqual([
       ['campaign', 'campagne'],
+      ['automation', 'automazioni'],
       ['list', 'liste'],
       ['event', 'eventi'],
     ])
