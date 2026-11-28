@@ -9,7 +9,7 @@ import { filterWhere, segmentWhere } from '@/features/segments/service'
 import { FilterError, HiddenFieldError } from '@/features/segments/compile'
 import { provinceName } from '@/lib/italy'
 import { sourceCatalog, type SourceSpec, type Unit } from './catalog'
-import { compileReport } from './compile'
+import { compilePeople, compileReport } from './compile'
 import { bandLabel, GRAIN_LABEL, unitOf, validateSpec, type ReportSpec, type Split, type TimeGrain } from './spec'
 
 export type ReportRow = { keys: (string | null)[]; labels: string[]; value: number }
@@ -114,17 +114,12 @@ function measureLabel(spec: ReportSpec, source: SourceSpec): string {
   return { sum: `${f}: somma`, avg: `${f}: media`, min: `${f}: minimo`, max: `${f}: massimo` }[m.op]
 }
 
-/**
- * Runs a report with the rights of the user (withUserDb + the role): refused when the role does not see its data.
- * A query over 10 seconds stops with a sentence the user can act on.
- */
-export async function runReport(tx: Tx, accountId: string, input: unknown, o: RunOpts): Promise<ReportResult> {
+/** Checks the report against the catalogue and the role, and builds what every query of it needs. */
+async function prepare(tx: Tx, accountId: string, input: unknown, o: RunOpts) {
   const catalog = await accountCatalog(tx, accountId)
   const checked = validateSpec(input, { role: o.role, catalog, modules: o.modules })
   if (!checked.ok) throw new ReportError(checked.error)
   const { spec, source } = checked
-  const now = o.now ?? new Date()
-  const limit = Math.min(o.limit ?? 1000, 100_000)
 
   let entityFilter: SQL | undefined
   let listId: string | undefined
@@ -144,26 +139,54 @@ export async function runReport(tx: Tx, accountId: string, input: unknown, o: Ru
   const customTypes = Object.fromEntries(source.fields.filter(f => f.key.startsWith('custom.')).map(f => [f.key.slice('custom.'.length), f.type]))
   const base = {
     accountId,
-    now,
+    now: o.now ?? new Date(),
     loyalty: source.key === 'contacts' ? await getProgram(tx, accountId) : undefined,
     entityFilter,
     listId,
     period: o.period ?? spec.period,
   }
-  const run = async (q: SQL) => {
-    await tx.execute(sql`set local statement_timeout = '10s'`)
-    try {
-      const rows = (await tx.execute(q)) as unknown as { k0?: string | null; k1?: string | null; v: number | null }[]
-      await tx.execute(sql`set local statement_timeout = 0`)
-      return rows
-    } catch (e) {
-      // After an error the transaction is over: nothing else runs in it.
-      const code = (e as { cause?: { code?: string }; code?: string }).cause?.code ?? (e as { code?: string }).code
-      if (code === '57014') throw new ReportError('Questo report è troppo pesante: restringi il periodo o i filtri')
-      throw e
-    }
-  }
+  return { spec, source, base, customTypes }
+}
 
+/** A query with a 10 seconds limit: over it, a sentence the user can act on. */
+async function timed<T>(tx: Tx, q: SQL): Promise<T[]> {
+  await tx.execute(sql`set local statement_timeout = '10s'`)
+  try {
+    const rows = (await tx.execute(q)) as unknown as T[]
+    await tx.execute(sql`set local statement_timeout = 0`)
+    return rows
+  } catch (e) {
+    // After an error the transaction is over: nothing else runs in it.
+    const code = (e as { cause?: { code?: string }; code?: string }).cause?.code ?? (e as { code?: string }).code
+    if (code === '57014') throw new ReportError('Questo report è troppo pesante: restringi il periodo o i filtri')
+    throw e
+  }
+}
+
+/**
+ * The people (or companies) behind a bar, a slice or a cell of the report: their ids, at most `limit`.
+ * The same rights as the report: what the role cannot see stays out.
+ */
+export async function reportEntities(
+  tx: Tx,
+  accountId: string,
+  input: unknown,
+  keys: (string | null)[],
+  o: RunOpts,
+): Promise<{ entity: 'contact' | 'company'; ids: string[] }> {
+  const { spec, source, base, customTypes } = await prepare(tx, accountId, input, o)
+  const rows = await timed<{ id: string }>(tx, compilePeople(spec, { ...base, limit: Math.min(o.limit ?? 200, 100_000) }, keys, customTypes))
+  return { entity: source.entity, ids: rows.map(r => r.id) }
+}
+
+/**
+ * Runs a report with the rights of the user (withUserDb + the role): refused when the role does not see its data.
+ * A query over 10 seconds stops with a sentence the user can act on.
+ */
+export async function runReport(tx: Tx, accountId: string, input: unknown, o: RunOpts): Promise<ReportResult> {
+  const { spec, source, base, customTypes } = await prepare(tx, accountId, input, o)
+  const limit = Math.min(o.limit ?? 1000, 100_000)
+  const run = (q: SQL) => timed<{ k0?: string | null; k1?: string | null; v: number | null }>(tx, q)
   const raw = await run(compileReport(spec, { ...base, limit: limit + 1 }, customTypes))
   const truncated = raw.length > limit
   let rows = raw.slice(0, limit).map(r => ({

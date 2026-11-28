@@ -294,8 +294,7 @@ function measureSql(spec: ReportSpec, src: Source): SQL {
   return sql`${sql.raw(m.op)}(${col})`
 }
 
-/** The query of a report: one row per group, `k0`, `k1` (text keys) and `v` (the number). */
-export function compileReport(spec: ReportSpec, o: CompileOpts, customTypes: Record<string, string> = {}): SQL {
+function base(spec: ReportSpec, o: CompileOpts, customTypes: Record<string, string>) {
   const src = sourceSql(spec.source, o, customTypes)
   const used = new Set([...spec.split.map(s => s.field), 'field' in spec.measure ? spec.measure.field : ''])
   const joins = Object.entries(src.joins ?? {})
@@ -317,9 +316,29 @@ export function compileReport(spec: ReportSpec, o: CompileOpts, customTypes: Rec
       sql`exists (select 1 from list_subscriptions ls where ls.account_id = ${o.accountId} and ls.list_id = ${o.listId} and ls.contact_id = ${src.entity} and ls.status = 'subscribed')`,
     )
   }
+  return { src, from: sql`${src.from} ${sql.join(joins, sql` `)}`, where }
+}
+
+/** The query of a report: one row per group, `k0`, `k1` (text keys) and `v` (the number). */
+export function compileReport(spec: ReportSpec, o: CompileOpts, customTypes: Record<string, string> = {}): SQL {
+  const { src, from, where } = base(spec, o, customTypes)
   const keys = spec.split.map((s, i) => sql`${splitSql(s, src)} as ${sql.raw(`k${i}`)}`)
   const select = [...keys, sql`(${measureSql(spec, src)})::float8 as v`]
   const groupBy = spec.split.length ? sql` group by ${sql.raw(spec.split.map((_, i) => String(i + 1)).join(', '))}` : sql``
   const orderBy = spec.split.length ? sql` order by ${sql.raw(spec.split.map((_, i) => `${i + 1} nulls last`).join(', '))}` : sql``
-  return sql`select ${sql.join(select, sql`, `)} from ${src.from} ${sql.join(joins, sql` `)} where ${sql.join(where, sql` and `)}${groupBy}${orderBy} limit ${o.limit}`
+  return sql`select ${sql.join(select, sql`, `)} from ${from} where ${sql.join(where, sql` and `)}${groupBy}${orderBy} limit ${o.limit}`
+}
+
+/**
+ * The people (or companies) behind one bar, slice or cell: the rows of the report whose divisions have these keys.
+ * Gives `id` only; the caller reads names with its own rights.
+ */
+export function compilePeople(spec: ReportSpec, o: CompileOpts, keys: (string | null)[], customTypes: Record<string, string> = {}): SQL {
+  const { src, from, where } = base(spec, o, customTypes)
+  spec.split.forEach((s, i) => {
+    if (i >= keys.length) return
+    const k = keys[i]
+    where.push(k === null ? sql`${splitSql(s, src)} is null` : sql`${splitSql(s, src)} = ${k}`)
+  })
+  return sql`select distinct ${src.entity} as id from ${from} where ${sql.join(where, sql` and `)} and ${src.entity} is not null limit ${o.limit}`
 }
