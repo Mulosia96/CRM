@@ -82,6 +82,11 @@ export type AuditAction =
   | 'automation_resumed'
   | 'automation_off'
   | 'automation_changed'
+  | 'report_created'
+  | 'report_deleted'
+  | 'dashboard_created'
+  | 'dashboard_shared'
+  | 'dashboard_deleted'
 
 /** Sensitive operations. Owners read it; members can only append; nobody edits or deletes. */
 export const auditLog = pgTable(
