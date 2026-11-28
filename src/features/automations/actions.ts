@@ -4,8 +4,9 @@ import { revalidatePath } from 'next/cache'
 import type { ActionResult } from '@/lib/action-result'
 import { currentServiceCtx } from '@/lib/service-ctx'
 import type { AutomationKind } from '@/db/schema'
-import { activateFor, pauseFor, resumeFor, turnOffFor } from './activate'
+import { activateFor, exitEnrollmentFor, pauseFor, resumeFor, turnOffFor } from './activate'
 import { approveIssueFor, unapproveIssueFor } from './newsletter'
+import { segmentFromReportFor, type Period } from './report'
 import type { EmailContent } from '@/features/email/blocks'
 import type { Step, ValidationError } from './schema'
 import {
@@ -92,5 +93,17 @@ export async function setAutomationState(id: string, to: 'pause' | 'resume' | 'o
   const ctx = await currentServiceCtx()
   const r = to === 'pause' ? await pauseFor(ctx, id) : to === 'resume' ? await resumeFor(ctx, id) : await turnOffFor(ctx, id)
   if (r.ok) revalidatePath(`/automazioni/${id}`)
+  return r
+}
+
+export async function segmentFromReport(id: string, key: string, period: Period, name: string): Promise<ActionResult<{ id: string }>> {
+  const r = await segmentFromReportFor(await currentServiceCtx(), id, key, period, name)
+  if (r.ok) revalidatePath('/segmenti')
+  return r
+}
+
+export async function exitFromAutomation(enrollmentId: string, contactId: string): Promise<ActionResult<null>> {
+  const r = await exitEnrollmentFor(await currentServiceCtx(), enrollmentId)
+  if (r.ok) revalidatePath(`/contatti/${contactId}`)
   return r
 }

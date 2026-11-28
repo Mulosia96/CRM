@@ -63,4 +63,8 @@ test('switch on from the summary, then pause and switch off', async ({ page, log
   await expect(page.getByText('Ora non c’è nessuno dentro.', { exact: false })).toBeVisible()
   await page.getByRole('button', { name: 'Sì, spegni' }).click()
   await expect(page.getByRole('button', { name: 'Riaccendi' })).toBeVisible()
+  await page.getByRole('link', { name: 'Risultati' }).click()
+  await expect(page.getByRole('heading', { name: 'Le persone' })).toBeVisible({ timeout: 30_000 })
+  await page.getByRole('link', { name: /Entrate/ }).click()
+  await expect(page.getByText('Nessuno qui.')).toBeVisible()
 })

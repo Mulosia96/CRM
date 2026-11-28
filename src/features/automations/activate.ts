@@ -334,3 +334,35 @@ export async function insideNow(tx: Tx, automationId: string): Promise<number> {
     .where(and(eq(automationEnrollments.automationId, automationId), eq(automationEnrollments.status, 'active')))
   return n
 }
+
+export type ContactEnrollment = { id: string; automationId: string; name: string; enteredAt: Date }
+
+/** The automations a person is inside now (the Email section of the card). */
+export async function enrollmentsOfContact(tx: Tx, accountId: string, contactId: string): Promise<ContactEnrollment[]> {
+  return tx
+    .select({ id: automationEnrollments.id, automationId: automations.id, name: automations.name, enteredAt: automationEnrollments.enteredAt })
+    .from(automationEnrollments)
+    .innerJoin(automations, eq(automations.id, automationEnrollments.automationId))
+    .where(and(eq(automationEnrollments.accountId, accountId), eq(automationEnrollments.contactId, contactId), eq(automationEnrollments.status, 'active')))
+    .orderBy(automationEnrollments.enteredAt)
+}
+
+/** "Togli da questa automazione": the person goes out and receives nothing more from it. */
+export async function exitEnrollmentFor(ctx: ServiceCtx, enrollmentId: string, now = new Date()): Promise<ActionResult<null>> {
+  const denied = requirePermission(ctx, 'automations', 'send')
+  if (denied) return denied
+  return withUserDb(ctx.userId, async tx => {
+    const [e] = await tx
+      .select({ id: automationEnrollments.id })
+      .from(automationEnrollments)
+      .where(and(eq(automationEnrollments.accountId, ctx.accountId), eq(automationEnrollments.id, enrollmentId), eq(automationEnrollments.status, 'active')))
+    if (!e) return fail('Questa persona non è più dentro l’automazione', 'not_found')
+    await asMailRole(tx, ctx.accountId, () =>
+      tx
+        .update(automationEnrollments)
+        .set({ status: 'exited', exitReason: 'Tolta a mano', finishedAt: now, claimedAt: null, nextStepId: null })
+        .where(and(eq(automationEnrollments.id, enrollmentId), eq(automationEnrollments.status, 'active'))),
+    )
+    return ok(null)
+  })
+}

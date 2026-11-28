@@ -22,6 +22,7 @@ import { guard } from '@/lib/guard'
 import { namesOf } from '@/components/automations/types'
 import { AutomationEditor } from './automation-editor'
 import { StateControls } from './state-controls'
+import { AutomationTabs } from './tabs'
 
 export const metadata = { title: 'Automazione' }
 
@@ -81,6 +82,7 @@ export default async function AutomationPage({ params }: PageProps<'/automazioni
           </>
         }
       />
+      <AutomationTabs id={a.id} current="schema" />
       <AutomationEditor
         id={a.id}
         kind={a.kind}
