@@ -1,5 +1,6 @@
 import { PageHeader } from '@/components/layout/page-header'
-import { defaultSpec, ReportBuilder } from '@/components/reports/report-builder'
+import { ReportBuilder } from '@/components/reports/report-builder'
+import { defaultSpec } from '@/features/reports/spec'
 import { withUserDb } from '@/db/client'
 import { getAppContext } from '@/lib/context'
 import { guard } from '@/lib/guard'
@@ -22,7 +23,11 @@ export default async function NewReportPage({ searchParams }: PageProps<'/report
         description="Scegli cosa analizzare e come: l’anteprima si aggiorna subito."
       />
       {source ? (
-        <ReportBuilder {...data} initial={{ id: null, name: '', description: null, spec: defaultSpec(source), visibleTo: [] }} />
+        <ReportBuilder
+          {...data}
+          addTo={typeof sp.dashboard === 'string' && /^[0-9a-f-]{36}$/i.test(sp.dashboard) ? sp.dashboard : undefined}
+          initial={{ id: null, name: '', description: null, spec: defaultSpec(source), visibleTo: [] }}
+        />
       ) : (
         <p className="text-sm text-muted-foreground">Il tuo ruolo non vede dati da analizzare.</p>
       )}

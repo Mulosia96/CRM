@@ -18,12 +18,15 @@ export function ReportChart({
   title,
   onSelect,
   truncated,
+  height,
 }: {
   data: ChartData
   chart: ChartOptions
   title: string
   onSelect?: Select
   truncated?: boolean
+  /** Height of bar and line charts (a dashboard tile sets it from its size). */
+  height?: number
 }) {
   const [asTable, setAsTable] = useState(false)
   const sentence = describe(data, title)
@@ -48,7 +51,7 @@ export function ReportChart({
         body = <Pie data={data} donut={chart.donut} onSelect={onSelect} />
         break
       case 'line':
-        body = <Lines data={data} onSelect={onSelect} />
+        body = <Lines data={data} onSelect={onSelect} height={height} />
         break
       case 'map':
         body = <ItalyMap data={data} onSelect={onSelect} />
@@ -59,7 +62,7 @@ export function ReportChart({
           (chart.horizontal || many) && data.splits.length === 1 ? (
             <HBars data={data} onSelect={onSelect} />
           ) : (
-            <Bars data={data} stacked={chart.stacked} onSelect={onSelect} />
+            <Bars data={data} stacked={chart.stacked} onSelect={onSelect} height={height} />
           )
         break
       }

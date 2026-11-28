@@ -181,3 +181,10 @@ export function bandLabel(bands: number[], i: number, money: boolean): string {
   if (i >= bands.length) return `${f(bands[bands.length - 1])} e oltre`
   return `${f(bands[i - 1]).replace(/ €$/, '')}–${f(bands[i])}`
 }
+
+/** A new report: counted month by month over the last 12 months, when the data has a date. */
+export function defaultSpec(source: SourceSpec): ReportSpec {
+  const date = source.fields.find(f => f.key === source.dateField)
+  const split: Split[] = date ? [{ field: date.key, grain: 'month' }] : []
+  return { source: source.key, measure: { op: 'count' }, split, period: { preset: '12m' }, chart: { type: suggestChart({ split }, source) } }
+}

@@ -114,14 +114,13 @@ function XLabels({ labels, x, height, width }: { labels: string[]; x: (i: number
 }
 
 /** Vertical bars (one division) or grouped / stacked bars (two). */
-export function Bars({ data, stacked, onSelect }: { data: ChartData; stacked?: boolean; onSelect?: Select }) {
+export function Bars({ data, stacked, onSelect, height = 260 }: { data: ChartData; stacked?: boolean; onSelect?: Select; height?: number }) {
   const { ref, width } = useWidth<HTMLDivElement>()
   const [hover, setHover] = useState<Hover>(null)
   const two = data.splits.length === 2
   const s = two ? toSeries(data.rows, data.additive) : null
   const categories = s ? s.categories : data.rows.map(r => r.labels[0])
   const series: Series[] = s ? s.series : [{ name: data.measureLabel, values: data.rows.map(r => r.value), other: false }]
-  const height = 260
   const tops = categories.map((_, c) => (stacked ? series.reduce((a, x) => a + Math.max(0, x.values[c]), 0) : Math.max(0, ...series.map(x => x.values[c]))))
   const lows = categories.map((_, c) => Math.min(0, ...series.map(x => x.values[c])))
   const scale = niceScale(Math.max(0, ...tops), Math.min(0, ...lows))
@@ -218,7 +217,7 @@ export function HBars({ data, onSelect }: { data: ChartData; onSelect?: Select }
 }
 
 /** Lines: one line, or one per series of the second division. */
-export function Lines({ data, onSelect }: { data: ChartData; onSelect?: Select }) {
+export function Lines({ data, onSelect, height = 260 }: { data: ChartData; onSelect?: Select; height?: number }) {
   const { ref, width } = useWidth<HTMLDivElement>()
   const [hover, setHover] = useState<Hover>(null)
   const [at, setAt] = useState<number | null>(null)
@@ -226,7 +225,6 @@ export function Lines({ data, onSelect }: { data: ChartData; onSelect?: Select }
   const s = two ? toSeries(data.rows, data.additive) : null
   const categories = s ? s.categories : data.rows.map(r => r.labels[0])
   const series: Series[] = s ? s.series : [{ name: data.measureLabel, values: data.rows.map(r => r.value), other: false }]
-  const height = 260
   const all = series.flatMap(x => x.values)
   const scale = niceScale(Math.max(0, ...all), Math.min(0, ...all))
   const plotH = height - PAD.top - PAD.bottom
@@ -263,7 +261,7 @@ export function Lines({ data, onSelect }: { data: ChartData; onSelect?: Select }
               {(categories.length <= 24 || at !== null) &&
                 sr.values.map((v, c) =>
                   categories.length <= 24 || c === at ? (
-                    <circle key={c} cx={x(c)} cy={y(v)} r={c === at ? 5 : 3.5} strokeWidth={2} className={`${fillOf(sr, i)} stroke-card`} />
+                    <circle key={c} cx={x(c)} cy={y(v)} r={c === at || categories.length <= 2 ? 5 : 3.5} strokeWidth={2} className={`${fillOf(sr, i)} stroke-card`} />
                   ) : null,
                 )}
             </g>

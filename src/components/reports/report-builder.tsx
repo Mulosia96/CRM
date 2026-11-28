@@ -9,10 +9,12 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { deleteReport, runReportAction, saveReport } from '@/features/reports/actions'
+import { addTile } from '@/features/reports/dashboard-actions'
 import type { SourceSpec } from '@/features/reports/catalog'
 import type { ReportResult } from '@/features/reports/run'
 import {
   CHART_LABEL,
+  defaultSpec,
   CHART_TYPES,
   GRAIN_LABEL,
   PERIOD_LABEL,
@@ -41,12 +43,8 @@ export type BuilderProps = {
   canEdit: boolean
   canDelete: boolean
   canMakeSegment: boolean
-}
-
-export function defaultSpec(source: SourceSpec): ReportSpec {
-  const date = source.fields.find(f => f.key === source.dateField)
-  const split: Split[] = date ? [{ field: date.key, grain: 'month' }] : []
-  return { source: source.key, measure: { op: 'count' }, split, period: { preset: '12m' }, chart: { type: suggestChart({ split }, source) } }
+  /** A new report made from "Aggiungi un riquadro": once saved it lands on this dashboard. */
+  addTo?: string
 }
 
 const measureValue = (m: ReportSpec['measure']) => ('ready' in m ? `ready:${m.ready}` : m.op === 'count' ? 'count' : `${m.op}:${m.field}`)
@@ -65,7 +63,7 @@ const parseBands = (s: string) =>
 
 /** The report builder (design §7.1): a column of choices and a preview that updates while choosing. */
 export function ReportBuilder(props: BuilderProps) {
-  const { catalog, filterCatalog, choices, roles, initial, canEdit, canDelete, canMakeSegment } = props
+  const { catalog, filterCatalog, choices, roles, initial, canEdit, canDelete, canMakeSegment, addTo } = props
   const router = useRouter()
   const [spec, setSpec] = useState<ReportSpec>(initial.spec)
   const [name, setName] = useState(initial.name)
@@ -129,6 +127,11 @@ export function ReportBuilder(props: BuilderProps) {
     startTransition(async () => {
       const r = await saveReport(asNew ? null : initial.id, { name: asNew && initial.id ? `${name} (copia)` : name, description, spec, visibleTo })
       if (!r.ok) return setMessage({ ok: false, text: r.error })
+      if (addTo && !initial.id) {
+        const t = await addTile(addTo, r.data.id)
+        if (!t.ok) return setMessage({ ok: false, text: `Report salvato, ma non aggiunto alla dashboard: ${t.error}` })
+        return router.push(`/report/dashboard/${addTo}`)
+      }
       setMessage({ ok: true, text: 'Report salvato.' })
       if (asNew || !initial.id) router.push(`/report/${r.data.id}`)
       else router.refresh()
