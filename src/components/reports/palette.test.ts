@@ -18,7 +18,7 @@ const contrast = (a: string, b: string) => {
   return (x + 0.05) / (y + 0.05)
 }
 
-for (const selector of [':root', '.dark']) {
+for (const selector of ['.force-light', '.dark']) {
   test(`series of ${selector}: 7 different colours, readable on the card`, () => {
     const b = block(selector)
     const card = token(b, 'card')!
@@ -27,7 +27,7 @@ for (const selector of [':root', '.dark']) {
     for (const s of series) expect(contrast(s, card)).toBeGreaterThanOrEqual(3)
     const seq = [1, 2, 3, 4, 5].map(i => luminance(token(b, `seq-${i}`)!))
     // One hue that goes from little to a lot: lighter to darker in the light theme, the other way in the dark one.
-    const sorted = [...seq].sort((p, q) => (selector === ':root' ? q - p : p - q))
+    const sorted = [...seq].sort((p, q) => (selector === '.force-light' ? q - p : p - q))
     expect(seq).toEqual(sorted)
   })
 }

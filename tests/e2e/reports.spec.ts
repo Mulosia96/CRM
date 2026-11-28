@@ -53,9 +53,11 @@ test('the start page made personal: the same tiles, "Da fare oggi" fixed first, 
   await expect(page.getByRole('region', { name: 'Numeri principali' })).toBeVisible()
   if (info.project.name !== 'mobile') {
     await todo.getByRole('button', { name: 'Cambia il riquadro Da fare oggi' }).click()
+    await expect(page.getByRole('menuitem', { name: 'Più largo' })).toBeVisible()
     await expect(page.getByRole('menuitem', { name: 'Sposta prima' })).toHaveCount(0)
     await expect(page.getByRole('menuitem', { name: 'Togli dalla dashboard' })).toHaveCount(0)
     await page.keyboard.press('Escape')
+    await expect(page.getByRole('menu')).toBeHidden()
   }
 
   page.once('dialog', d => d.accept())
