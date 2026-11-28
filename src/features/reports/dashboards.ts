@@ -179,6 +179,44 @@ export async function createFromTemplateFor(ctx: ReportCtx, key: string): Promis
   })
 }
 
+/** The tiles a personal start page begins with: the same things as the usual start page (Task 11). */
+export const HOME_START: { builtin: Builtin; width: number; height: number }[] = [
+  { builtin: 'todo', width: 6, height: 2 },
+  { builtin: 'weekly', width: 6, height: 2 },
+  { builtin: 'kpis', width: 12, height: 1 },
+]
+
+/** "Personalizza": the personal start page of the user, made from the usual one the first time. */
+export async function personalizeHomeFor(ctx: ServiceCtx): Promise<ActionResult<{ id: string }>> {
+  const denied = requirePermission(ctx, 'reports', 'view')
+  if (denied) return denied
+  return withUserDb(ctx.userId, async tx => {
+    const existing = await getHome(tx, ctx.accountId, ctx.userId)
+    if (existing) return ok({ id: existing.id })
+    const [d] = await tx
+      .insert(dashboards)
+      .values({ accountId: ctx.accountId, name: 'Pagina iniziale', kind: 'home', ownerUserId: ctx.userId, createdBy: ctx.userId })
+      .onConflictDoNothing()
+      .returning({ id: dashboards.id })
+    if (!d) {
+      const again = await getHome(tx, ctx.accountId, ctx.userId)
+      return again ? ok({ id: again.id }) : fail('Non riesco a preparare la pagina iniziale', 'conflict')
+    }
+    await tx.insert(dashboardTiles).values(HOME_START.map((t, position) => ({ accountId: ctx.accountId, dashboardId: d.id, position, ...t })))
+    return ok({ id: d.id })
+  })
+}
+
+/** "Torna com'era": the personal start page goes away and the usual one comes back. */
+export async function resetHomeFor(ctx: ServiceCtx): Promise<ActionResult<null>> {
+  return withUserDb(ctx.userId, async tx => {
+    await tx
+      .delete(dashboards)
+      .where(and(eq(dashboards.accountId, ctx.accountId), eq(dashboards.kind, 'home'), eq(dashboards.ownerUserId, ctx.userId)))
+    return ok(null)
+  })
+}
+
 export async function renameDashboardFor(ctx: ServiceCtx, id: string, rawName: string): Promise<ActionResult<null>> {
   const denied = requirePermission(ctx, 'reports', 'edit')
   if (denied) return denied
@@ -310,6 +348,12 @@ export async function saveLayoutFor(
   const parsed = layoutInput.safeParse(layout)
   if (!parsed.success) return fail(parsed.error.issues[0].message, 'invalid')
   return withUserDb(ctx.userId, async tx => {
+    // "Da fare oggi" stays the first tile of the start page (design §7.3).
+    const [todo] = await tx
+      .select({ id: dashboardTiles.id })
+      .from(dashboardTiles)
+      .where(and(eq(dashboardTiles.dashboardId, dashboardId), eq(dashboardTiles.builtin, 'todo')))
+    if (todo && parsed.data[0]?.id !== todo.id) return fail('“Da fare oggi” resta il primo riquadro', 'invalid')
     let changed = 0
     for (const [position, t] of parsed.data.entries()) {
       const r = await tx

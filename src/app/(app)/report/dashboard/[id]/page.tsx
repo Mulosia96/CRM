@@ -1,4 +1,4 @@
-import { notFound } from 'next/navigation'
+import { notFound, redirect } from 'next/navigation'
 import { Suspense } from 'react'
 import { EmptyState } from '@/components/layout/empty-state'
 import { PageHeader } from '@/components/layout/page-header'
@@ -26,7 +26,8 @@ export default async function DashboardPage({ params, searchParams }: PageProps<
   const canEdit = can(ctx.role, 'reports', 'edit')
   const found = await withUserDb(ctx.userId, async tx => {
     const dashboard = await getDashboard(tx, ctx.account.id, id)
-    if (!dashboard || dashboard.kind !== 'custom') return null
+    if (!dashboard) return null
+    if (dashboard.kind === 'home') return 'home' as const
     return {
       dashboard,
       reports: canEdit ? (await listReports(tx, ctx.account.id)).map(r => ({ id: r.id, name: r.name })) : [],
@@ -34,6 +35,8 @@ export default async function DashboardPage({ params, searchParams }: PageProps<
     }
   })
   if (!found) notFound()
+  // A report made from "Aggiungi un riquadro" of the start page comes back to the start page.
+  if (found === 'home') redirect('/inizio')
   const { dashboard, reports, roles } = found
   const asked = (await searchParams).periodo
   const period: PeriodPreset = PERIOD_PRESETS.includes(asked as PeriodPreset) ? (asked as PeriodPreset) : dashboard.period

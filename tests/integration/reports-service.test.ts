@@ -9,6 +9,9 @@ import {
   createDashboardFor,
   createFromTemplateFor,
   fitGrain,
+  getHome,
+  personalizeHomeFor,
+  resetHomeFor,
   deleteDashboardFor,
   getDashboard,
   listDashboards,
@@ -175,5 +178,28 @@ describe('dashboards', () => {
     ])
     expect((await createFromTemplateFor({ ...owner(), modules: { ...modules, orders: false } }, 'vendite')).ok).toBe(false)
     expect((await createFromTemplateFor({ ...staff(), modules }, 'clienti')).ok).toBe(false)
+  })
+
+  test('the personal start page: the usual tiles, "Da fare oggi" first and fixed, only mine', async () => {
+    const made = await personalizeHomeFor(staff())
+    expect(made.ok).toBe(true)
+    const again = await personalizeHomeFor(staff())
+    expect(again.ok && made.ok && again.data.id === made.data.id).toBe(true)
+    const home = await withUserDb(staffId, tx => getHome(tx, accountId, staffId))
+    expect(home?.tiles.map(t => t.builtin)).toEqual(['todo', 'weekly', 'kpis'])
+    expect(await withUserDb(ownerId, tx => getHome(tx, accountId, staffId))).toBeNull()
+
+    const [todo, weekly, kpis] = home!.tiles
+    const id = home!.id
+    expect((await removeTileFor(staff(), id, todo.id)).ok).toBe(false)
+    expect((await saveLayoutFor(staff(), id, [weekly, todo, kpis].map(t => ({ id: t.id, width: t.width, height: t.height })))).ok).toBe(false)
+    expect((await saveLayoutFor(staff(), id, [todo, kpis, weekly].map(t => ({ id: t.id, width: 12, height: 1 })))).ok).toBe(true)
+    // A collaborator cannot save reports, but can put one shared with the role on the own start page.
+    const shared = await saveReportFor(owner(), null, { name: 'Per città', spec: byCity, visibleTo: [staffRoleId] })
+    expect((await addTileFor(staff(), id, shared.ok ? shared.data.id : '')).ok).toBe(true)
+    expect((await removeTileFor(staff(), id, kpis.id)).ok).toBe(true)
+
+    expect((await resetHomeFor(staff())).ok).toBe(true)
+    expect(await withUserDb(staffId, tx => getHome(tx, accountId, staffId))).toBeNull()
   })
 })

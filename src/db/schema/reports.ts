@@ -1,5 +1,5 @@
 import { sql, type SQL } from 'drizzle-orm'
-import { check, index, integer, jsonb, pgPolicy, pgTable, text, timestamp, uuid, type AnyPgColumn } from 'drizzle-orm/pg-core'
+import { check, index, integer, jsonb, pgPolicy, pgTable, text, timestamp, uniqueIndex, uuid, type AnyPgColumn } from 'drizzle-orm/pg-core'
 import { authenticatedRole, authUsers } from 'drizzle-orm/supabase'
 import { isOwnerOf, permittedTo } from './_policies'
 import { accounts } from './accounts'
@@ -81,6 +81,8 @@ export const dashboards = pgTable(
   },
   t => [
     index('dashboards_account_idx').on(t.accountId, t.kind),
+    // One personal start page per person and account.
+    uniqueIndex('dashboards_home_owner_uq').on(t.accountId, t.ownerUserId).where(sql`${t.kind} = 'home'`),
     check('dashboards_kind_check', sql`${t.kind} in ('custom','home')`),
     check('dashboards_home_owner_check', sql`${t.kind} <> 'home' or ${t.ownerUserId} is not null`),
     check('dashboards_name_check', sql`length(trim(${t.name})) between 1 and 120`),

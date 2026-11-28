@@ -66,8 +66,10 @@ export function DashboardGrid({
       }
     })
   }
+  // Fixed tiles ("Da fare oggi") stay first: nothing moves before them.
+  const pinned = tiles.findIndex(t => !t.fixed) === -1 ? tiles.length : tiles.findIndex(t => !t.fixed)
   const move = (from: number, to: number) => {
-    if (to < 0 || to >= tiles.length) return
+    if (to < pinned || to >= tiles.length || from < pinned) return
     commit(arrayMove(tiles, from, to), `${tiles[from].title}: spostato in posizione ${to + 1} di ${tiles.length}.`)
   }
   const resize = (i: number, width: number, height: number) => {
@@ -107,7 +109,7 @@ export function DashboardGrid({
         <SortableContext items={tiles.map(t => t.id)} strategy={rectSortingStrategy}>
           <ul className="grid grid-cols-1 gap-4 md:auto-rows-[10rem] md:grid-cols-12">
             {tiles.map((t, i) => (
-              <TileFrame key={t.id} tile={t} index={i} count={tiles.length} canEdit={canEdit} onMove={move} onResize={resize} onRemove={remove}>
+              <TileFrame key={t.id} tile={t} index={i} first={pinned} count={tiles.length} canEdit={canEdit} onMove={move} onResize={resize} onRemove={remove}>
                 {bodies[t.id]}
               </TileFrame>
             ))}
@@ -121,6 +123,7 @@ export function DashboardGrid({
 function TileFrame({
   tile,
   index,
+  first,
   count,
   canEdit,
   onMove,
@@ -130,6 +133,8 @@ function TileFrame({
 }: {
   tile: GridTile
   index: number
+  /** The first position a tile can move to (fixed tiles come before it). */
+  first: number
   count: number
   canEdit: boolean
   onMove: (from: number, to: number) => void
@@ -137,7 +142,7 @@ function TileFrame({
   onRemove: (i: number) => void
   children: React.ReactNode
 }) {
-  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: tile.id, disabled: !canEdit })
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: tile.id, disabled: !canEdit || tile.fixed })
   const w = WIDTHS.indexOf(tile.width)
   const headingId = `tile-${tile.id}`
   return (
@@ -153,7 +158,7 @@ function TileFrame({
       )}
     >
       <div className="mb-2 flex items-start gap-1">
-        {canEdit && (
+        {canEdit && !tile.fixed && (
           <button
             type="button"
             className="-ml-1 cursor-grab rounded-md p-1 text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
@@ -182,13 +187,17 @@ function TileFrame({
               <MoreHorizontal aria-hidden />
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
-              <DropdownMenuItem disabled={index === 0} onClick={() => onMove(index, index - 1)}>
-                Sposta prima
-              </DropdownMenuItem>
-              <DropdownMenuItem disabled={index === count - 1} onClick={() => onMove(index, index + 1)}>
-                Sposta dopo
-              </DropdownMenuItem>
-              <DropdownMenuSeparator />
+              {!tile.fixed && (
+                <>
+                  <DropdownMenuItem disabled={index <= first} onClick={() => onMove(index, index - 1)}>
+                    Sposta prima
+                  </DropdownMenuItem>
+                  <DropdownMenuItem disabled={index === count - 1} onClick={() => onMove(index, index + 1)}>
+                    Sposta dopo
+                  </DropdownMenuItem>
+                  <DropdownMenuSeparator />
+                </>
+              )}
               <DropdownMenuItem disabled={w === WIDTHS.length - 1} onClick={() => onResize(index, WIDTHS[w + 1], tile.height)}>
                 Più largo
               </DropdownMenuItem>

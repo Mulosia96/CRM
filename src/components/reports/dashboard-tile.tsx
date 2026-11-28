@@ -12,13 +12,14 @@ import { TileChart } from './tile-chart'
 export const chartHeight = (rows: number) => Math.max(120, rows * 176 - 164)
 
 /** The content of one tile, loaded on its own inside a Suspense so a slow report does not hold the page. */
-export async function DashboardTileBody({ tile, period, ctx }: { tile: Tile; period: PeriodPreset; ctx: AppContext }) {
+/** `period` null: the report keeps its own period (the start page has its own periods for its fixed tiles). */
+export async function DashboardTileBody({ tile, period, ctx }: { tile: Tile; period: PeriodPreset | null; ctx: AppContext }) {
   if (!tile.report) return <p className="text-sm text-muted-foreground">Non hai accesso a questi dati.</p>
   const { name } = tile.report
   const source = sourceOf(tile.report.spec.source)
   if (!source || !sourceVisible(source, { role: ctx.role, modules: ctx.account.modules }))
     return <p className="text-sm text-muted-foreground">Non hai accesso a questi dati.</p>
-  const timed = usesTime(tile.report.spec)
+  const timed = period !== null && usesTime(tile.report.spec)
   const spec = timed ? fitGrain(tile.report.spec, period) : tile.report.spec
   let result
   try {

@@ -7,6 +7,8 @@ import { currentServiceCtx } from '@/lib/service-ctx'
 import {
   addTileFor,
   createFromTemplateFor,
+  personalizeHomeFor,
+  resetHomeFor,
   createDashboardFor,
   deleteDashboardFor,
   removeTileFor,
@@ -18,6 +20,7 @@ import {
 
 const refresh = (id?: string) => {
   revalidatePath('/report')
+  revalidatePath('/inizio')
   if (id) revalidatePath(`/report/dashboard/${id}`)
 }
 
@@ -73,5 +76,17 @@ export async function saveLayout(dashboardId: string, layout: { id: string; widt
 export async function removeTile(dashboardId: string, tileId: string): Promise<ActionResult<null>> {
   const r = await removeTileFor(await currentServiceCtx(), dashboardId, tileId)
   refresh(dashboardId)
+  return r
+}
+
+export async function personalizeHome(): Promise<ActionResult<{ id: string }>> {
+  const r = await personalizeHomeFor(await currentServiceCtx())
+  revalidatePath('/inizio')
+  return r
+}
+
+export async function resetHome(): Promise<ActionResult<null>> {
+  const r = await resetHomeFor(await currentServiceCtx())
+  revalidatePath('/inizio')
   return r
 }
