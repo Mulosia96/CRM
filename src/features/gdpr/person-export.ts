@@ -10,6 +10,8 @@ import {
   loyaltyCards,
   loyaltyLedger,
   mailingLists,
+  automationEnrollments,
+  automations,
   orderLines,
   orders,
   timelineEvents,
@@ -111,7 +113,23 @@ export async function exportPersonFor(ctx: ServiceCtx, contactId: string): Promi
             .innerJoin(eventsTable, eq(eventsTable.id, eventPeople.eventId))
             .where(and(eq(eventPeople.accountId, ctx.accountId), eq(eventPeople.contactId, contactId))),
     }
+    const seesAutomations = can(ctx.role, 'automations', 'view')
+    const automationRows = !seesAutomations
+      ? []
+      : await tx
+          .select({
+            name: automations.name,
+            status: automationEnrollments.status,
+            exitReason: automationEnrollments.exitReason,
+            enteredAt: automationEnrollments.enteredAt,
+            finishedAt: automationEnrollments.finishedAt,
+          })
+          .from(automationEnrollments)
+          .innerJoin(automations, eq(automations.id, automationEnrollments.automationId))
+          .where(and(eq(automationEnrollments.accountId, ctx.accountId), eq(automationEnrollments.contactId, contactId)))
+          .orderBy(asc(automationEnrollments.enteredAt))
     const iso = (d: Date | null) => d?.toISOString() ?? null
+    const ENROLLMENT_STATE = { active: 'Dentro', done: 'Arrivata alla fine', exited: 'Uscita' } as const
     const data = {
       esportatoIl: new Date().toISOString(),
       persona: {
@@ -167,6 +185,15 @@ export async function exportPersonFor(ctx: ServiceCtx, contactId: string): Promi
           cliccataIl: iso(m.firstClickAt),
         })),
         eventi: mail.events.map(e => ({ evento: e.name, data: e.startsOn, stato: e.status })),
+      }),
+      ...(seesAutomations && {
+        automazioni: automationRows.map(a => ({
+          automazione: a.name,
+          entrataIl: a.enteredAt.toISOString(),
+          stato: ENROLLMENT_STATE[a.status],
+          motivoUscita: a.exitReason,
+          finitaIl: iso(a.finishedAt),
+        })),
       }),
     }
     await recordAudit(tx, { accountId: ctx.accountId, actorUserId: ctx.userId, action: 'export_person', entityType: 'contact', entityId: contactId })
