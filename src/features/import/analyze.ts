@@ -54,14 +54,7 @@ const YES = new Set(['si', 'sì', 'x', '1', 'true', 'yes', 'ok'])
 const NO = new Set(['no', '0', 'false', 'n'])
 
 function splitTags(raw: string): string[] {
-  return [
-    ...new Set(
-      raw
-        .split(/[,;]/)
-        .map(t => t.trim())
-        .filter(Boolean),
-    ),
-  ]
+  return [...new Set(raw.split(/[,;]/).map(t => t.trim()).filter(Boolean))]
 }
 
 /** Checks every row against the mapping: normalizes values, collects errors and duplicates inside the file. */

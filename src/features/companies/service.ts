@@ -170,7 +170,13 @@ export async function unlinkContactCompanyFor(ctx: ServiceCtx, contactId: string
   await withUserDb(ctx.userId, tx =>
     tx
       .delete(contactCompanies)
-      .where(and(eq(contactCompanies.accountId, ctx.accountId), eq(contactCompanies.contactId, contactId), eq(contactCompanies.companyId, companyId))),
+      .where(
+        and(
+          eq(contactCompanies.accountId, ctx.accountId),
+          eq(contactCompanies.contactId, contactId),
+          eq(contactCompanies.companyId, companyId),
+        ),
+      ),
   )
   return ok(null)
 }

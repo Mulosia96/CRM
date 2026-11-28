@@ -155,39 +155,8 @@ export function suggestColumnMapping(headers: string[], defs: CustomFieldDef[], 
 export function targetsFor(kind: ImportKind, defs: CustomFieldDef[]): { value: MappingTarget; label: string }[] {
   const base: MappingTarget[] =
     kind === 'contact'
-      ? [
-          'first_name',
-          'last_name',
-          'full_name',
-          'email',
-          'phone',
-          'birth_date',
-          'address.street',
-          'address.city',
-          'address.zip',
-          'address.province',
-          'notes',
-          'company_name',
-          'vat_number',
-          'tags',
-          'consent_email',
-        ]
-      : [
-          'name',
-          'vat_number',
-          'tax_code',
-          'email',
-          'phone',
-          'website',
-          'industry',
-          'annual_revenue',
-          'address.street',
-          'address.city',
-          'address.zip',
-          'address.province',
-          'notes',
-          'tags',
-        ]
+      ? ['first_name', 'last_name', 'full_name', 'email', 'phone', 'birth_date', 'address.street', 'address.city', 'address.zip', 'address.province', 'notes', 'company_name', 'vat_number', 'tags', 'consent_email']
+      : ['name', 'vat_number', 'tax_code', 'email', 'phone', 'website', 'industry', 'annual_revenue', 'address.street', 'address.city', 'address.zip', 'address.province', 'notes', 'tags']
   return [
     { value: 'ignore', label: TARGET_LABEL.ignore },
     ...base.map(v => ({ value: v, label: TARGET_LABEL[v] })),
