@@ -188,3 +188,11 @@ export function defaultSpec(source: SourceSpec): ReportSpec {
   const split: Split[] = date ? [{ field: date.key, grain: 'month' }] : []
   return { source: source.key, measure: { op: 'count' }, split, period: { preset: '12m' }, chart: { type: suggestChart({ split }, source) } }
 }
+
+/** The period in words, for the image of a chart: "Ultimi 30 giorni", "Dal 2026-01-01 al 2026-03-31", "Sempre". */
+export function periodText(period: ReportSpec['period']): string {
+  if (!period) return PERIOD_LABEL.tutto
+  if ('preset' in period) return PERIOD_LABEL[period.preset]
+  const it = (d: string) => d.split('-').reverse().join('/')
+  return `Dal ${it(period.from)} al ${it(period.to)}`
+}

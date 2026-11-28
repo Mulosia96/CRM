@@ -532,7 +532,7 @@ export function ItalyMap({ data, onSelect, height }: { data: ChartData; onSelect
         </svg>
         <div className="space-y-2 text-xs text-muted-foreground">
           <ul className="space-y-1" aria-label="Legenda">
-            {limits.map((l, i) => (
+            {limits[4] > 0 && limits.map((l, i) => (
               <li key={i} className="flex items-center gap-2">
                 <span aria-hidden className={`inline-block size-3 rounded-sm ${SEQ_BG[i + 1]}`} />
                 fino a {formatValue(l, data.unit)}

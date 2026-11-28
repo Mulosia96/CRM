@@ -1,9 +1,10 @@
 'use client'
 
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import type { ChartType } from '@/features/reports/spec'
 import { BigNumber, Bars, HBars, ItalyMap, Lines, Pie, PivotView, TableView, type Select } from './charts'
+import { downloadChartImage, imageName } from './download-image'
 import { describe, type ChartData } from './shape'
 
 export type ChartOptions = { type: ChartType; stacked?: boolean; horizontal?: boolean; donut?: boolean }
@@ -19,6 +20,7 @@ export function ReportChart({
   onSelect,
   truncated,
   height,
+  image,
 }: {
   data: ChartData
   chart: ChartOptions
@@ -27,7 +29,10 @@ export function ReportChart({
   truncated?: boolean
   /** Height of bar and line charts (a dashboard tile sets it from its size). */
   height?: number
+  /** With the export permission: "Scarica come immagine", with this line under the title (the period). */
+  image?: { subtitle: string }
 }) {
+  const figure = useRef<HTMLElement>(null)
   const [asTable, setAsTable] = useState(false)
   const sentence = describe(data, title)
   const empty = data.rows.length === 0 || (data.splits.length > 0 && data.rows.every(r => r.value === 0))
@@ -69,16 +74,28 @@ export function ReportChart({
     }
 
   return (
-    <figure className="m-0 space-y-2">
+    <figure ref={figure} className="m-0 space-y-2">
       <figcaption className="sr-only">{sentence}</figcaption>
       {body}
       {(truncated || (!tableLike && chart.type !== 'number' && !empty)) && (
         <div className="flex flex-wrap items-center justify-between gap-2">
           {truncated ? <p className="text-xs text-muted-foreground">Mostrati i primi 1.000 gruppi: l’export in Excel li ha tutti.</p> : <span />}
           {!tableLike && chart.type !== 'number' && !empty && (
-            <Button type="button" variant="ghost" size="sm" aria-pressed={asTable} onClick={() => setAsTable(v => !v)}>
-              {asTable ? 'Mostra il grafico' : 'Mostra come tabella'}
-            </Button>
+            <div className="flex flex-wrap gap-1">
+              {image && !asTable && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => figure.current && downloadChartImage(figure.current, title, image.subtitle, imageName(title))}
+                >
+                  Scarica come immagine
+                </Button>
+              )}
+              <Button type="button" variant="ghost" size="sm" aria-pressed={asTable} onClick={() => setAsTable(v => !v)}>
+                {asTable ? 'Mostra il grafico' : 'Mostra come tabella'}
+              </Button>
+            </div>
           )}
         </div>
       )}

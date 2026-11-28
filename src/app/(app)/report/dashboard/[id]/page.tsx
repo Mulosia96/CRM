@@ -5,6 +5,7 @@ import { PageHeader } from '@/components/layout/page-header'
 import { AddTileButton, DashboardPeriod, DeleteDashboardButton, ShareButton } from '@/components/reports/dashboard-controls'
 import { DashboardGrid, type GridTile } from '@/components/reports/dashboard-grid'
 import { DashboardTileBody } from '@/components/reports/dashboard-tile'
+import { Button } from '@/components/ui/button'
 import { withUserDb } from '@/db/client'
 import { can } from '@/features/members/permissions'
 import { getDashboard, MAX_TILES, usesTime } from '@/features/reports/dashboards'
@@ -69,6 +70,11 @@ export default async function DashboardPage({ params, searchParams }: PageProps<
           <>
             <DashboardPeriod dashboardId={dashboard.id} period={period} canEdit={canEdit} />
             {canEdit && <AddTileButton dashboardId={dashboard.id} reports={reports} full={dashboard.tiles.length >= MAX_TILES} />}
+            {can(ctx.role, 'reports', 'export') && dashboard.tiles.some(t => t.report) && (
+              <Button variant="outline" nativeButton={false} render={<a href={`/report/dashboard/${dashboard.id}/excel?periodo=${period}`} download />}>
+                Scarica in Excel
+              </Button>
+            )}
             {canEdit && <ShareButton dashboardId={dashboard.id} roles={roles} visibleTo={dashboard.visibleTo} />}
             {can(ctx.role, 'reports', 'delete') && <DeleteDashboardButton dashboardId={dashboard.id} />}
           </>

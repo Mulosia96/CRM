@@ -65,7 +65,9 @@
   --radius-4xl: calc(var(--radius) * 2.6);
 }
 
-:root {
+:root,
+/* Charts downloaded as images are always in the light theme (plan tappa 6, Task 12). */
+.force-light {
   /* Studio, tema chiaro (design 2026-11-02 §3.2). Colori solo qui. */
   --background: #f5f4fa;
   --foreground: #1d1a33;

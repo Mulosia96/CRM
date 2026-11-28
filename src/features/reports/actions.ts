@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache'
 import type { ActionResult } from '@/lib/action-result'
 import { getAppContext } from '@/lib/context'
+import { exportReportFor } from './export'
 import type { ReportResult } from './run'
 import { deleteReportFor, reportPeopleFor, runReportFor, saveReportFor, segmentFromReportFor, type EntityPerson, type ReportCtx } from './service'
 import type { ReportSpec } from './spec'
@@ -48,4 +49,10 @@ export async function segmentFromReport(
   const r = await segmentFromReportFor(await rctx(), spec, keys, name, period)
   revalidatePath('/segmenti')
   return r
+}
+
+/** The report on screen as an Excel file, sent back as base64 for the browser to save. */
+export async function exportReportAction(spec: unknown, name: string): Promise<ActionResult<{ filename: string; base64: string }>> {
+  const r = await exportReportFor(await rctx(), spec, name)
+  return r.ok ? { ok: true, data: { filename: r.data.filename, base64: Buffer.from(r.data.bytes).toString('base64') } } : r
 }

@@ -32,6 +32,13 @@ test('a report by city, saved, on a new dashboard, then made wider from the tile
     await expect(page.getByRole('status').filter({ hasText: 'grande' })).toBeAttached()
     await page.reload()
     await expect(page.getByRole('listitem', { name: 'Persone per città' })).toHaveClass(/md:col-span-9/)
+
+    const image = page.waitForEvent('download')
+    await page.getByRole('listitem', { name: 'Persone per città' }).getByRole('button', { name: 'Scarica come immagine' }).click()
+    expect((await image).suggestedFilename()).toBe('persone-per-citta.png')
+    const excel = page.waitForEvent('download')
+    await page.getByRole('button', { name: 'Scarica in Excel' }).click()
+    expect((await excel).suggestedFilename()).toMatch(/^clienti-.*\.xlsx$/)
   }
 })
 

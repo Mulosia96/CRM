@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
-import { deleteReport, runReportAction, saveReport } from '@/features/reports/actions'
+import { deleteReport, exportReportAction, runReportAction, saveReport } from '@/features/reports/actions'
 import { addTile } from '@/features/reports/dashboard-actions'
 import type { SourceSpec } from '@/features/reports/catalog'
 import type { ReportResult } from '@/features/reports/run'
@@ -18,6 +18,7 @@ import {
   CHART_TYPES,
   GRAIN_LABEL,
   PERIOD_LABEL,
+  periodText,
   PERIOD_PRESETS,
   suggestChart,
   TIME_GRAINS,
@@ -43,6 +44,7 @@ export type BuilderProps = {
   canEdit: boolean
   canDelete: boolean
   canMakeSegment: boolean
+  canExport: boolean
   /** A new report made from "Aggiungi un riquadro": once saved it lands on this dashboard. */
   addTo?: string
 }
@@ -63,7 +65,7 @@ const parseBands = (s: string) =>
 
 /** The report builder (design §7.1): a column of choices and a preview that updates while choosing. */
 export function ReportBuilder(props: BuilderProps) {
-  const { catalog, filterCatalog, choices, roles, initial, canEdit, canDelete, canMakeSegment, addTo } = props
+  const { catalog, filterCatalog, choices, roles, initial, canEdit, canDelete, canMakeSegment, canExport, addTo } = props
   const router = useRouter()
   const [spec, setSpec] = useState<ReportSpec>(initial.spec)
   const [name, setName] = useState(initial.name)
@@ -417,6 +419,7 @@ export function ReportBuilder(props: BuilderProps) {
                 chart={spec.chart}
                 title={name || result.measureLabel}
                 truncated={result.truncated}
+                image={canExport ? { subtitle: periodText(spec.period) } : undefined}
                 onSelect={keys => {
                   const row = result.rows.find(r => JSON.stringify(r.keys.slice(0, keys.length)) === JSON.stringify(keys))
                   setPicked({ keys, label: row ? row.labels.slice(0, keys.length).join(' · ') : 'Le persone' })
@@ -424,6 +427,28 @@ export function ReportBuilder(props: BuilderProps) {
               />
             ) : (
               <p className="py-8 text-center text-sm text-muted-foreground">Preparo l’anteprima…</p>
+            )}
+            {result && canExport && check.ok && (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={pending}
+                onClick={() =>
+                  startTransition(async () => {
+                    const r = await exportReportAction(spec, name || result.measureLabel)
+                    if (!r.ok) return setMessage({ ok: false, text: r.error })
+                    const bytes = Uint8Array.from(atob(r.data.base64), c => c.charCodeAt(0))
+                    const a = document.createElement('a')
+                    a.href = URL.createObjectURL(new Blob([bytes], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }))
+                    a.download = r.data.filename
+                    a.click()
+                    setTimeout(() => URL.revokeObjectURL(a.href), 1000)
+                  })
+                }
+              >
+                Scarica in Excel
+              </Button>
             )}
             {result && spec.split.length > 0 && (
               <p className="text-xs text-muted-foreground">Clicca una barra, una fetta o una riga per vedere chi c’è dietro.</p>

@@ -38,6 +38,7 @@ export async function DashboardTileBody({ tile, period, ctx }: { tile: Tile; per
       height={chartHeight(tile.height)}
       period={timed ? period : undefined}
       canMakeSegment={can(ctx.role, 'segments', 'edit')}
+      canExport={can(ctx.role, 'reports', 'export')}
     />
   )
 }

@@ -39,5 +39,6 @@ export async function builderData(tx: Tx, ctx: AppContext): Promise<Omit<Builder
     canEdit: can(ctx.role, 'reports', 'edit'),
     canDelete: can(ctx.role, 'reports', 'delete'),
     canMakeSegment: can(ctx.role, 'segments', 'edit'),
+    canExport: can(ctx.role, 'reports', 'export'),
   }
 }
