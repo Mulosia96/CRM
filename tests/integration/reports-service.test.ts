@@ -7,6 +7,8 @@ import { grantFor } from '@/features/members/permissions'
 import {
   addTileFor,
   createDashboardFor,
+  createFromTemplateFor,
+  fitGrain,
   deleteDashboardFor,
   getDashboard,
   listDashboards,
@@ -150,5 +152,28 @@ describe('dashboards', () => {
     expect(usesTime(byCity)).toBe(false)
     expect(usesTime({ ...byCity, split: [{ field: 'created', grain: 'month' }] })).toBe(true)
     expect(usesTime({ ...byCity, period: { preset: '30g' } })).toBe(true)
+    const monthly: ReportSpec = { ...byCity, split: [{ field: 'created_at', grain: 'month' }] }
+    expect(fitGrain(monthly, '30g').split[0].grain).toBe('week')
+    expect(fitGrain(monthly, '7g').split[0].grain).toBe('day')
+    expect(fitGrain(monthly, '12m').split[0].grain).toBe('month')
+    expect(fitGrain({ ...byCity, split: [{ field: 'created_at', grain: 'day' }] }, '30g').split[0].grain).toBe('day')
+  })
+
+  test('a ready-made dashboard comes with its reports, only for the parts that are on', async () => {
+    const modules = { loyalty: false, orders: true, sales: false, campaigns: false, events: false }
+    const made = await createFromTemplateFor({ ...owner(), modules }, 'vendite')
+    expect(made.ok).toBe(true)
+    const d = await withUserDb(ownerId, tx => getDashboard(tx, accountId, made.ok ? made.data.id : ''))
+    expect(d?.templateKey).toBe('vendite')
+    expect(d?.tiles.map(t => t.report?.name)).toEqual([
+      'Venduto',
+      'Spesa media per cliente',
+      'Vendite nel tempo',
+      'Vendite per canale',
+      'Prodotti più venduti',
+      'Vendite per regione',
+    ])
+    expect((await createFromTemplateFor({ ...owner(), modules: { ...modules, orders: false } }, 'vendite')).ok).toBe(false)
+    expect((await createFromTemplateFor({ ...staff(), modules }, 'clienti')).ok).toBe(false)
   })
 })

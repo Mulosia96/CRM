@@ -16,7 +16,7 @@ test('a report by city, saved, on a new dashboard, then made wider from the tile
   await expect(page.getByText('Questa dashboard è vuota')).toBeVisible()
 
   await page.getByRole('button', { name: 'Aggiungi un riquadro' }).click()
-  await page.getByRole('link', { name: 'Crea un report nuovo' }).click()
+  await page.getByRole('button', { name: 'Crea un report nuovo' }).click()
   await page.waitForURL('**/report/nuovo?dashboard=**')
   await page.getByLabel('Prima divisione').selectOption({ label: 'Città' })
   await page.getByLabel('Nome', { exact: true }).fill('Persone per città')

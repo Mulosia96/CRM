@@ -1,7 +1,7 @@
 import 'server-only'
 import { withUserDb } from '@/db/client'
 import { can } from '@/features/members/permissions'
-import { usesTime, type Tile } from '@/features/reports/dashboards'
+import { fitGrain, usesTime, type Tile } from '@/features/reports/dashboards'
 import { ReportError, runReport } from '@/features/reports/run'
 import { sourceOf } from '@/features/reports/catalog'
 import { sourceVisible, type PeriodPreset } from '@/features/reports/spec'
@@ -14,11 +14,12 @@ export const chartHeight = (rows: number) => Math.max(120, rows * 176 - 164)
 /** The content of one tile, loaded on its own inside a Suspense so a slow report does not hold the page. */
 export async function DashboardTileBody({ tile, period, ctx }: { tile: Tile; period: PeriodPreset; ctx: AppContext }) {
   if (!tile.report) return <p className="text-sm text-muted-foreground">Non hai accesso a questi dati.</p>
-  const { spec, name } = tile.report
-  const source = sourceOf(spec.source)
+  const { name } = tile.report
+  const source = sourceOf(tile.report.spec.source)
   if (!source || !sourceVisible(source, { role: ctx.role, modules: ctx.account.modules }))
     return <p className="text-sm text-muted-foreground">Non hai accesso a questi dati.</p>
-  const timed = usesTime(spec)
+  const timed = usesTime(tile.report.spec)
+  const spec = timed ? fitGrain(tile.report.spec, period) : tile.report.spec
   let result
   try {
     result = await withUserDb(ctx.userId, tx =>

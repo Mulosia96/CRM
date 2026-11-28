@@ -2,9 +2,11 @@
 
 import { revalidatePath } from 'next/cache'
 import type { ActionResult } from '@/lib/action-result'
+import { getAppContext } from '@/lib/context'
 import { currentServiceCtx } from '@/lib/service-ctx'
 import {
   addTileFor,
+  createFromTemplateFor,
   createDashboardFor,
   deleteDashboardFor,
   removeTileFor,
@@ -21,6 +23,13 @@ const refresh = (id?: string) => {
 
 export async function createDashboard(name: string): Promise<ActionResult<{ id: string }>> {
   const r = await createDashboardFor(await currentServiceCtx(), { name })
+  refresh()
+  return r
+}
+
+export async function createFromTemplate(key: string): Promise<ActionResult<{ id: string }>> {
+  const c = await getAppContext()
+  const r = await createFromTemplateFor({ userId: c.userId, accountId: c.account.id, role: c.role, modules: c.account.modules }, key)
   refresh()
   return r
 }

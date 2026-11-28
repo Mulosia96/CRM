@@ -48,13 +48,13 @@ export function ReportChart({
         body = <PivotView data={data} />
         break
       case 'pie':
-        body = <Pie data={data} donut={chart.donut} onSelect={onSelect} />
+        body = <Pie data={data} donut={chart.donut} onSelect={onSelect} height={height} />
         break
       case 'line':
         body = <Lines data={data} onSelect={onSelect} height={height} />
         break
       case 'map':
-        body = <ItalyMap data={data} onSelect={onSelect} />
+        body = <ItalyMap data={data} onSelect={onSelect} height={height} />
         break
       case 'bar': {
         const many = data.splits.length === 1 && !data.splits[0].time && data.rows.length > 12

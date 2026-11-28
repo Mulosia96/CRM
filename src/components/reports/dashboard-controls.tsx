@@ -111,7 +111,7 @@ export function AddTileButton({ dashboardId, reports, full }: { dashboardId: str
             <p className="text-sm text-muted-foreground">Non ci sono ancora report salvati che puoi vedere.</p>
           )}
           <DialogFooter>
-            <Button variant="outline" render={<Link href={`/report/nuovo?dashboard=${dashboardId}`} />}>
+            <Button variant="outline" nativeButton={false} render={<Link href={`/report/nuovo?dashboard=${dashboardId}`} />}>
               Crea un report nuovo
             </Button>
             {reports.length > 0 && (

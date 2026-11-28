@@ -289,7 +289,7 @@ export function Lines({ data, onSelect, height = 260 }: { data: ChartData; onSel
 }
 
 /** Pie or doughnut: at most 7 slices and "Altro", with a gap between slices. */
-export function Pie({ data, donut, onSelect }: { data: ChartData; donut?: boolean; onSelect?: Select }) {
+export function Pie({ data, donut, onSelect, height }: { data: ChartData; donut?: boolean; onSelect?: Select; height?: number }) {
   const [hover, setHover] = useState<Hover>(null)
   const parts = slices(data.rows)
   const total = parts.reduce((a, p) => a + p.value, 0)
@@ -302,9 +302,17 @@ export function Pie({ data, donut, onSelect }: { data: ChartData; donut?: boolea
     <div className="space-y-2">
       <Readout hover={hover} hint={HINT} />
       <div className="flex flex-wrap items-center gap-6">
-        <svg viewBox="-104 -104 208 208" className="size-52 shrink-0" aria-hidden>
+        <svg
+          viewBox="-104 -104 208 208"
+          className="size-52 shrink-0"
+          style={height ? { width: Math.min(208, height), height: Math.min(208, height) } : undefined}
+          aria-hidden
+        >
           {parts.length === 1 ? (
-            <circle r={R} className={fillOf(series[0], 0)} />
+            <>
+              <circle r={R} className={fillOf(series[0], 0)} />
+              {r > 0 && <circle r={r} className="fill-card" />}
+            </>
           ) : (
             parts.map((p, i) => {
               const a0 = angle
@@ -496,7 +504,7 @@ export function PivotView({ data }: { data: ChartData }) {
 }
 
 /** Italy by region, one hue from light (little) to dark (a lot); grey where there is nothing. */
-export function ItalyMap({ data, onSelect }: { data: ChartData; onSelect?: Select }) {
+export function ItalyMap({ data, onSelect, height }: { data: ChartData; onSelect?: Select; height?: number }) {
   const [hover, setHover] = useState<Hover>(null)
   const byRegion = new Map(data.rows.filter(r => r.keys[0] !== null).map(r => [r.keys[0] as string, r]))
   const { limits, classOf } = mapClasses(data.rows.filter(r => r.keys[0] !== null).map(r => r.value))
@@ -506,7 +514,7 @@ export function ItalyMap({ data, onSelect }: { data: ChartData; onSelect?: Selec
     <div className="space-y-2">
       <Readout hover={hover} hint={HINT} />
       <div className="flex flex-wrap items-end gap-6">
-        <svg viewBox={italy.viewBox} className="h-80 w-auto max-w-full" aria-hidden>
+        <svg viewBox={italy.viewBox} className="h-80 w-auto max-w-full" style={height ? { height: Math.min(320, height) } : undefined} aria-hidden>
           {Object.entries(regions).map(([name, d]) => {
             const r = byRegion.get(name)
             return (

@@ -3,6 +3,7 @@ import { EmptyState } from '@/components/layout/empty-state'
 import { PageHeader } from '@/components/layout/page-header'
 import { Panel } from '@/components/layout/panel'
 import { NewDashboardButton } from '@/components/reports/new-dashboard'
+import { TemplateButton } from '@/components/reports/template-button'
 import { Button } from '@/components/ui/button'
 import { withUserDb } from '@/db/client'
 import { can } from '@/features/members/permissions'
@@ -10,6 +11,7 @@ import { sourceOf } from '@/features/reports/catalog'
 import { listDashboards } from '@/features/reports/dashboards'
 import { listReports } from '@/features/reports/service'
 import { sourceVisible } from '@/features/reports/spec'
+import { DASHBOARD_TEMPLATES, templateTiles } from '@/features/reports/templates'
 import { getAppContext } from '@/lib/context'
 import { guard } from '@/lib/guard'
 
@@ -25,6 +27,7 @@ export default async function ReportsPage() {
     reports: await listReports(tx, ctx.account.id),
   }))
   const vctx = { role: ctx.role, modules: ctx.account.modules }
+  const templates = canEdit ? DASHBOARD_TEMPLATES.map(t => ({ ...t, count: templateTiles(t, vctx).length })).filter(t => t.count > 0) : []
   return (
     <div className="mx-auto max-w-5xl space-y-4 p-4 md:p-6">
       <PageHeader
@@ -34,7 +37,9 @@ export default async function ReportsPage() {
           canEdit && (
             <>
               <NewDashboardButton />
-              <Button render={<Link href="/report/nuovo" />}>Nuovo report</Button>
+              <Button nativeButton={false} render={<Link href="/report/nuovo" />}>
+                Nuovo report
+              </Button>
             </>
           )
         }
@@ -62,12 +67,35 @@ export default async function ReportsPage() {
           </ul>
         )}
       </Panel>
+      {templates.length > 0 && (
+        <Panel title="Dashboard pronte">
+          <p className="-mt-2 mb-3 text-sm text-muted-foreground">Un clic e hai la dashboard con i suoi report: poi la cambi come vuoi.</p>
+          <ul className="grid gap-3 sm:grid-cols-2">
+            {templates.map(t => (
+              <li key={t.key} className="flex flex-col gap-2 rounded-lg border p-3">
+                <div className="flex-1">
+                  <p className="font-medium">{t.name}</p>
+                  <p className="text-sm text-muted-foreground">{t.description}</p>
+                  <p className="mt-1 text-xs text-muted-foreground">{t.count === 1 ? '1 riquadro' : `${t.count} riquadri`}</p>
+                </div>
+                <TemplateButton templateKey={t.key} name={t.name} />
+              </li>
+            ))}
+          </ul>
+        </Panel>
+      )}
       <Panel title="Report salvati">
         {reports.length === 0 ? (
           <EmptyState
             title="Ancora nessun report salvato."
             text={canEdit ? 'Scegli cosa contare (persone, vendite, email…) e come dividerlo: l’anteprima si aggiorna subito.' : undefined}
-            action={canEdit && <Button render={<Link href="/report/nuovo" />}>Nuovo report</Button>}
+            action={
+              canEdit && (
+                <Button nativeButton={false} render={<Link href="/report/nuovo" />}>
+                  Nuovo report
+                </Button>
+              )
+            }
           />
         ) : (
           <ul className="-mx-4 -mb-4 divide-y border-t">

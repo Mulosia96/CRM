@@ -7,8 +7,10 @@ import { recordAudit } from '@/features/audit/record'
 import { requirePermission } from '@/features/members/permissions'
 import { fail, ok, type ActionResult } from '@/lib/action-result'
 import type { ServiceCtx } from '@/lib/service-ctx'
-import { cleanVisibleTo } from './service'
-import { PERIOD_PRESETS, type PeriodPreset, type ReportSpec } from './spec'
+import { accountCatalog } from './run'
+import { cleanVisibleTo, type ReportCtx } from './service'
+import { PERIOD_PRESETS, TIME_GRAINS, type PeriodPreset, type ReportSpec, type TimeGrain } from './spec'
+import { DASHBOARD_TEMPLATES, templateTiles } from './templates'
 
 // Dashboards (plan tappa 6, Task 9): tiles of saved reports on a 12-column grid, a period for the whole page,
 // the roles that see it. The personal start page is a dashboard too (kind 'home', Task 11).
@@ -127,6 +129,51 @@ export async function createDashboardFor(ctx: ServiceCtx, input: { name: string;
       entityType: 'dashboard',
       entityId: d.id,
       details: { name: name.data },
+    })
+    return ok({ id: d.id })
+  })
+}
+
+/** A ready-made dashboard (Task 10): its reports are saved one by one, then placed on a new dashboard. */
+export async function createFromTemplateFor(ctx: ReportCtx, key: string): Promise<ActionResult<{ id: string }>> {
+  const denied = requirePermission(ctx, 'reports', 'edit')
+  if (denied) return denied
+  const template = DASHBOARD_TEMPLATES.find(t => t.key === key)
+  if (!template) return fail('Modello non trovato', 'not_found')
+  return withUserDb(ctx.userId, async tx => {
+    const tiles = templateTiles(template, { role: ctx.role, modules: ctx.modules ?? {}, catalog: await accountCatalog(tx, ctx.accountId) })
+    if (!tiles.length) return fail('Questo modello usa parti del CRM spente o che il tuo ruolo non vede', 'forbidden')
+    const [{ n }] = await tx
+      .select({ n: count() })
+      .from(dashboards)
+      .where(and(eq(dashboards.accountId, ctx.accountId), eq(dashboards.kind, 'custom')))
+    if (n >= MAX_DASHBOARDS) return fail(`Al massimo ${MAX_DASHBOARDS} dashboard per attività`, 'conflict')
+    const made = await tx
+      .insert(reports)
+      .values(
+        tiles.map(t => ({
+          accountId: ctx.accountId,
+          name: t.name,
+          spec: t.spec as unknown as Record<string, unknown>,
+          templateKey: template.key,
+          createdBy: ctx.userId,
+        })),
+      )
+      .returning({ id: reports.id })
+    const [d] = await tx
+      .insert(dashboards)
+      .values({ accountId: ctx.accountId, name: template.name, templateKey: template.key, createdBy: ctx.userId })
+      .returning({ id: dashboards.id })
+    await tx.insert(dashboardTiles).values(
+      tiles.map((t, position) => ({ accountId: ctx.accountId, dashboardId: d.id, reportId: made[position].id, position, width: t.width, height: t.height })),
+    )
+    await recordAudit(tx, {
+      accountId: ctx.accountId,
+      actorUserId: ctx.userId,
+      action: 'dashboard_created',
+      entityType: 'dashboard',
+      entityId: d.id,
+      details: { name: template.name, template: template.key },
     })
     return ok({ id: d.id })
   })
@@ -299,4 +346,14 @@ export async function removeTileFor(ctx: ServiceCtx, dashboardId: string, tileId
 /** True when the dashboard period applies to the report: it is about a time, or divides by time. */
 export function usesTime(spec: ReportSpec): boolean {
   return spec.split.some(s => s.grain) || (!!spec.period && !('preset' in spec.period && spec.period.preset === 'tutto'))
+}
+
+const FINEST: Partial<Record<PeriodPreset, TimeGrain>> = { '7g': 'day', '30g': 'week' }
+
+/** On a short dashboard period a division by month becomes by week (30 days) or by day (7 days), so a line is not a single dot. */
+export function fitGrain(spec: ReportSpec, period: PeriodPreset): ReportSpec {
+  const finest = FINEST[period]
+  if (!finest) return spec
+  const at = TIME_GRAINS.indexOf(finest)
+  return { ...spec, split: spec.split.map(s => (s.grain && TIME_GRAINS.indexOf(s.grain) > at ? { ...s, grain: finest } : s)) }
 }
