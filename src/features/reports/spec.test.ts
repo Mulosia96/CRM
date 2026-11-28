@@ -44,7 +44,7 @@ describe('validateSpec', () => {
   test('the chart must fit the data', () => {
     expect(err({ ...sales, chart: { type: 'number' } })).toContain('non si divide')
     expect(err({ ...sales, chart: { type: 'pivot' } })).toContain('due divisioni')
-    expect(err({ ...sales, chart: { type: 'map' } })).toContain('regione o provincia')
+    expect(err({ ...sales, chart: { type: 'map' } })).toContain('per regione')
     expect(err({ ...sales, split: [{ field: 'person.region' }], chart: { type: 'map' } })).toBeNull()
     expect(err({ ...sales, split: [], chart: { type: 'bar' } })).toContain('almeno una divisione')
   })

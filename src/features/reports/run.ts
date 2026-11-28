@@ -22,6 +22,8 @@ export type ReportResult = {
   rows: ReportRow[]
   /** More groups than shown (the export has them all). */
   truncated: boolean
+  /** Totals make sense (counts and sums; not averages, rates, minimums). */
+  additive: boolean
   /** The single number: the same figure in the period before (null without a period). */
   previous?: number | null
 }
@@ -182,6 +184,7 @@ export async function runReport(tx: Tx, accountId: string, input: unknown, o: Ru
 
   return {
     unit: unitOf(spec, source),
+    additive: 'ready' in spec.measure ? unitOf(spec, source) === 'count' : spec.measure.op === 'count' || spec.measure.op === 'sum',
     measureLabel: measureLabel(spec, source),
     splits: spec.split.map(s => ({ label: source.fields.find(f => f.key === s.field)!.label, ...(s.grain ? { time: s.grain } : {}) })),
     rows: rows.map(r => ({ ...r, labels: r.keys.map((k, i) => labelOf(k, spec.split[i], source)) })),

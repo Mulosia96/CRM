@@ -67,7 +67,6 @@ export const reportSpecSchema = z.object({
     stacked: z.boolean().optional(),
     horizontal: z.boolean().optional(),
     donut: z.boolean().optional(),
-    mapLevel: z.enum(['region', 'province']).optional(),
   }),
 })
 
@@ -140,7 +139,7 @@ export function validateSpec(input: unknown, ctx: ValidCtx = {}): Validated {
   }
   if (new Set(spec.split.map(s => s.field)).size !== spec.split.length) return { ok: false, error: 'Due divisioni uguali' }
 
-  const geo = spec.split.find(s => s.field.endsWith('region') || s.field.endsWith('province'))
+  const region = spec.split.find(s => s.field.endsWith('region'))
   switch (spec.chart.type) {
     case 'number':
       if (spec.split.length > 0) return { ok: false, error: 'Il numero singolo non si divide: scegli un altro grafico' }
@@ -149,7 +148,7 @@ export function validateSpec(input: unknown, ctx: ValidCtx = {}): Validated {
       if (spec.split.length !== 2) return { ok: false, error: 'La tabella pivot ha bisogno di due divisioni' }
       break
     case 'map':
-      if (!geo || spec.split.length !== 1) return { ok: false, error: 'La mappa ha bisogno di una sola divisione per regione o provincia' }
+      if (!region || spec.split.length !== 1) return { ok: false, error: 'La mappa ha bisogno di una sola divisione per regione' }
       break
     case 'pie':
     case 'line':
@@ -170,7 +169,7 @@ export function suggestChart(spec: Pick<ReportSpec, 'split'>, source: SourceSpec
   const types = spec.split.map(s => fields.get(s.field)?.type)
   if (spec.split.length === 0) return 'number'
   if (types[0] === 'date') return 'line'
-  if (spec.split.length === 1 && (spec.split[0].field.endsWith('region') || spec.split[0].field.endsWith('province'))) return 'map'
+  if (spec.split.length === 1 && spec.split[0].field.endsWith('region')) return 'map'
   if (spec.split.length === 2) return 'pivot'
   return 'bar'
 }
