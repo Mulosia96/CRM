@@ -54,10 +54,11 @@ function customField(table: string, key: string, type: string): SQL {
   }
 }
 
-/** Where the person of the row lives: joined once as `pc`, province and region from public.italy_provinces. */
+/** Where the person of the row lives: joined once as `pc`, province and region from public.italy_provinces (by the normalized key, a hash join). */
 const PERSON_JOIN = (accountId: string, contactId: SQL) => sql`
   left join contacts pc on pc.id = ${contactId} and pc.account_id = ${accountId}
-  left join italy_provinces pp on pp.code = italy_province(pc.address ->> 'province')`
+  left join italy_province_keys ppk on ppk.key = italy_key(pc.address ->> 'province')
+  left join italy_provinces pp on pp.code = ppk.code`
 
 const personFields = (prefix: string, alias = 'pc', prov = 'pp'): Record<string, SQL> => ({
   [`${prefix}city`]: tidy(sql.raw(`${alias}.address ->> 'city'`)),
@@ -85,7 +86,7 @@ function sourceSql(key: SourceKey, o: CompileOpts, defs: Record<string, string>)
   switch (key) {
     case 'contacts':
       return {
-        from: sql`contacts left join italy_provinces cp on cp.code = italy_province(contacts.address ->> 'province')`,
+        from: sql`contacts left join italy_province_keys cpk on cpk.key = italy_key(contacts.address ->> 'province') left join italy_provinces cp on cp.code = cpk.code`,
         where: sql`contacts.account_id = ${acc} and contacts.deleted_at is null`,
         entity: sql`contacts.id`,
         date: local(sql`contacts.created_at`),
@@ -106,7 +107,7 @@ function sourceSql(key: SourceKey, o: CompileOpts, defs: Record<string, string>)
       }
     case 'companies':
       return {
-        from: sql`companies left join italy_provinces cp on cp.code = italy_province(companies.address ->> 'province')`,
+        from: sql`companies left join italy_province_keys cpk on cpk.key = italy_key(companies.address ->> 'province') left join italy_provinces cp on cp.code = cpk.code`,
         where: sql`companies.account_id = ${acc} and companies.deleted_at is null`,
         entity: sql`companies.id`,
         date: local(sql`companies.created_at`),
