@@ -4,10 +4,10 @@
 > Regola: quello che decide Simone va in "Decisioni"; quello che propone Claude e Simone non ha ancora confermato è marcato **[ipotesi]**.
 
 - **Creato:** 2026-10-17
-- **Ultimo aggiornamento:** 2026-11-28 (tappa 5, automazioni: codice completato nella PR #2, da rivedere e unire)
+- **Ultimo aggiornamento:** 2026-11-28 (tappa 5 nella PR #2 da rivedere e unire; piano della tappa 6, report e dashboard, scritto e da approvare)
 - **Fase attuale:** 5 — **Tappa 5 (automazioni): codice completato** il 2026-11-28 nella PR #2 (ramo `claude/project-thread-5697u5`), da rivedere e unire in `main`. Tappa 4: Tappe 1, 2 e 3 su GitHub (`main`). **Tappa 4 (email, liste, campagne ed eventi): codice completato**, unito in `main` e su GitHub il 2026-11-04: editor delle email a blocchi con stile dell’attività e 24 modelli pronti, mailing list (anche da segmenti), iscrizione dal modulo del sito con doppia conferma, campagne con riepilogo obbligatorio, invio subito o programmato, risultati (clic, aperture indicative, vendite generate), disiscrizione con un clic, Amazon SES con rimbalzi e segnalazioni di spam, email singola dalla scheda, eventi con persone e campagne, calendario delle occasioni e promemoria nella pagina iniziale. Revisione finale fatta e correzioni applicate. Manca la **prova di invio vero** (Task 17), che si fa dopo il Task 0 di Simone (dominio, Amazon SES, DNS, CRM online in prova: [`docs/email-invio.md`](docs/email-invio.md)).
 - **Codice:** repository privato https://github.com/Mulosia96/crm (ramo `main`). Pull Request della tappa 1: https://github.com/Mulosia96/crm/pull/1
-- **Piani di sviluppo:** [`docs/superpowers/plans/2026-10-17-roadmap.md`](docs/superpowers/plans/2026-10-17-roadmap.md) (un piano per tappa). Piano attivo: [`tappa 5`](docs/superpowers/plans/2026-11-27-tappa-5-automazioni.md) (codice completato). Tappa 4: Task 17 (invio vero) in attesa.
+- **Piani di sviluppo:** [`docs/superpowers/plans/2026-10-17-roadmap.md`](docs/superpowers/plans/2026-10-17-roadmap.md) (un piano per tappa). Piano attivo: [`tappa 5`](docs/superpowers/plans/2026-11-27-tappa-5-automazioni.md) (codice completato). Prossimo: [`tappa 6`](docs/superpowers/plans/2026-11-28-tappa-6-report-dashboard.md) (piano da approvare). Tappa 4: Task 17 (invio vero) in attesa.
 - **Contesto chiaro:** ~95% (raggiunto)
 - **Documento di design:** [`docs/superpowers/specs/2026-10-17-crm-design.md`](docs/superpowers/specs/2026-10-17-crm-design.md), aggiornato da [`2026-11-02-aspetto-ruoli-email-automazioni-report-design.md`](docs/superpowers/specs/2026-11-02-aspetto-ruoli-email-automazioni-report-design.md) (vale il più recente). Dove design e questo file non coincidono, vale il design.
 
@@ -391,4 +391,10 @@ Fonti: [Supabase – guida prezzi 2026](https://www.jetadmin.io/blog/supabase-pr
 - **Scostamenti dal piano:** le regole d'invio si cambiano con `campaigns.edit` (non `settings.edit`), come la policy del database; "Mandami una prova" dalle email di automazione usa la prova delle campagne (serve `campaigns.edit`); i componenti stanno in `src/components/automations/`. I percorsi e2e "con il tempo spostato" (compleanno che arriva in Mailpit, benvenuto in tre giorni, newsletter all'ora stabilita, disiscrizione a metà) sono coperti dalle prove di integrazione del motore con l'ora finta; in e2e ci sono lo schema, l'accensione dal riepilogo, il ruolo senza "Inviare o accendere", pausa/spegnimento, risultati e accessibilità.
 - Da sapere per gli e2e: di notte le email promozionali aspettano le 8; gli e2e che inviano devono girare di giorno o con la fascia 0–24 nelle impostazioni dell'account di prova.
 - Prossimo passo: Simone rivede la PR #2 e decide se unirla in `main`.
+
+### 2026-11-28 — Sessione 10 (piano della tappa 6)
+- Simone ha chiesto di riprendere: la PR #2 non era ancora unita, quindi resta aperta e il piano della tappa 6 è stato aggiunto allo stesso ramo.
+- Scritto il piano [`2026-11-28-tappa-6-report-dashboard.md`](docs/superpowers/plans/2026-11-28-tappa-6-report-dashboard.md): 15 compiti (tabelle e permessi, descrizione strutturata del report, query, fonti email/automazioni/liste, provincia e regione, fatturato annuo delle aziende, grafici con pivot e mappa, creatore, dashboard componibili, dashboard pronte, pagina iniziale personalizzabile, export, velocità, menu e guida, chiusura). Non richiede dominio, SES né CRM online.
+- Da controllare con Simone: le 8 scelte di Claude in fondo al piano (grafici fatti in casa, mappa con confini ISTAT, pagina iniziale personale, visibilità dei report per ruoli, niente dati precalcolati, immagine sempre nel tema chiaro, limiti tecnici, chi ha solo "vedere" cambia grafico per sé).
+- Prossimo passo: Simone approva il piano (e la PR #2), poi si costruisce la tappa 6.
 
