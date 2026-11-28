@@ -1,0 +1,2 @@
+ALTER TABLE "companies" ADD COLUMN "annual_revenue_cents" bigint;--> statement-breakpoint
+ALTER TABLE "companies" ADD CONSTRAINT "companies_annual_revenue_check" CHECK ("companies"."annual_revenue_cents" is null or "companies"."annual_revenue_cents" >= 0);

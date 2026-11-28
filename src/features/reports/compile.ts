@@ -1,0 +1,325 @@
+import { sql, type SQL } from 'drizzle-orm'
+import { OUTCOME_FILTER } from '@/features/campaigns/outcomes'
+import { DEFAULT_PROGRAM, LEVEL_ORDER, type LoyaltyProgram } from '@/features/loyalty/rules'
+import type { SourceKey } from './catalog'
+import type { PeriodPreset, ReportSpec, Split } from './spec'
+
+// From a checked ReportSpec to one aggregated query (plan tappa 6, Task 3). Field keys map to SQL here and are never
+// spliced into it; values (accounts, thresholds, dates) are parameters. Dates are compared in Rome time.
+
+export type CompileOpts = {
+  accountId: string
+  now: Date
+  loyalty?: LoyaltyProgram
+  /** WHERE on the people (FROM contacts) or companies (FROM companies) of the report, from a filter or a segment. */
+  entityFilter?: SQL
+  /** Only the people subscribed to this list. */
+  listId?: string
+  /** Period of the dashboard, instead of the one of the report. */
+  period?: ReportSpec['period']
+  /** Shift the period back by its own length (the comparison of the single number). */
+  previous?: boolean
+  limit: number
+}
+
+type Source = {
+  from: SQL
+  where: SQL
+  /** The person (or company) of the row. */
+  entity: SQL
+  /** Rome-local timestamp the period applies to. */
+  date: SQL
+  fields: Record<string, SQL>
+  /** Extra joins a field needs (only when that field is used). */
+  joins?: Record<string, SQL>
+  ready: Record<string, SQL>
+}
+
+const ROME = sql.raw(`'Europe/Rome'`)
+const local = (col: SQL) => sql`(${col} at time zone ${ROME})`
+const tidy = (col: SQL) => sql`nullif(initcap(lower(btrim(${col}))), '')`
+const euro = (cents: SQL) => sql`(${cents}) / 100.0`
+
+function customField(table: string, key: string, type: string): SQL {
+  const raw = sql`(${sql.raw(table)}.custom ->> ${key})`
+  switch (type) {
+    case 'number':
+      return sql`case when ${raw} ~ '^-?[0-9]+(\\.[0-9]+)?$' then ${raw}::numeric end`
+    case 'date':
+      return sql`case when ${raw} ~ '^\\d{4}-\\d{2}-\\d{2}$' then ${raw}::date::timestamp end`
+    case 'bool':
+      return sql`case when ${raw} in ('true','false') then ${raw} end`
+    default:
+      return sql`nullif(btrim(${raw}), '')`
+  }
+}
+
+/** Where the person of the row lives: joined once as `pc`, province and region from public.italy_provinces. */
+const PERSON_JOIN = (accountId: string, contactId: SQL) => sql`
+  left join contacts pc on pc.id = ${contactId} and pc.account_id = ${accountId}
+  left join italy_provinces pp on pp.code = italy_province(pc.address ->> 'province')`
+
+const personFields = (prefix: string, alias = 'pc', prov = 'pp'): Record<string, SQL> => ({
+  [`${prefix}city`]: tidy(sql.raw(`${alias}.address ->> 'city'`)),
+  [`${prefix}province`]: sql.raw(`${prov}.code`),
+  [`${prefix}region`]: sql.raw(`${prov}.region`),
+  [`${prefix}source`]: sql.raw(`${alias}.source`),
+})
+
+const tagJoin = (accountId: string, type: 'contact' | 'company', id: SQL) => sql`
+  left join entity_tags et on et.account_id = ${accountId} and et.entity_type = ${type} and et.entity_id = ${id}
+  left join tags tg on tg.id = et.tag_id`
+
+function levelOf(accountId: string, p: LoyaltyProgram): SQL {
+  const levels = (LEVEL_ORDER.slice(1) as (keyof LoyaltyProgram['levels'])[]).reverse()
+  const whens = levels.map(k => sql`when count(*) >= ${p.levels[k].minOrders} or coalesce(sum(o.paid_cents), 0) >= ${p.levels[k].minSpentCents} then ${k}`)
+  return sql`case when exists (select 1 from loyalty_cards lc where lc.account_id = ${accountId} and lc.contact_id = contacts.id)
+    then (select case ${sql.join(whens, sql` `)} else 'nuovo' end from orders o
+          where o.account_id = ${accountId} and o.contact_id = contacts.id and o.status = 'completed' and o.ordered_at >= now() - interval '12 months')
+    else 'none' end`
+}
+
+function sourceSql(key: SourceKey, o: CompileOpts, defs: Record<string, string>): Source {
+  const acc = o.accountId
+  const custom = (table: string) => Object.fromEntries(Object.entries(defs).map(([k, t]) => [`custom.${k}`, customField(table, k, t)]))
+  switch (key) {
+    case 'contacts':
+      return {
+        from: sql`contacts left join italy_provinces cp on cp.code = italy_province(contacts.address ->> 'province')`,
+        where: sql`contacts.account_id = ${acc} and contacts.deleted_at is null`,
+        entity: sql`contacts.id`,
+        date: local(sql`contacts.created_at`),
+        fields: {
+          created_at: local(sql`contacts.created_at`),
+          ...personFields('', 'contacts', 'cp'),
+          tag: sql`tg.name`,
+          consent_email: sql`coalesce((select c.status from consents c where c.account_id = ${acc} and c.contact_id = contacts.id and c.purpose = 'email_marketing' order by c.recorded_at desc limit 1), 'unknown')`,
+          loyalty_level: levelOf(acc, o.loyalty ?? DEFAULT_PROGRAM),
+          spent: euro(
+            sql`(select coalesce(sum(o.total_cents), 0) from orders o where o.account_id = ${acc} and o.contact_id = contacts.id and o.status = 'completed')`,
+          ),
+          order_count: sql`(select count(*) from orders o where o.account_id = ${acc} and o.contact_id = contacts.id and o.status = 'completed')`,
+          ...custom('contacts'),
+        },
+        joins: { tag: tagJoin(acc, 'contact', sql`contacts.id`) },
+        ready: {},
+      }
+    case 'companies':
+      return {
+        from: sql`companies left join italy_provinces cp on cp.code = italy_province(companies.address ->> 'province')`,
+        where: sql`companies.account_id = ${acc} and companies.deleted_at is null`,
+        entity: sql`companies.id`,
+        date: local(sql`companies.created_at`),
+        fields: {
+          created_at: local(sql`companies.created_at`),
+          industry: tidy(sql`companies.industry`),
+          city: tidy(sql`companies.address ->> 'city'`),
+          province: sql`cp.code`,
+          region: sql`cp.region`,
+          tag: sql`tg.name`,
+          annual_revenue: euro(sql`companies.annual_revenue_cents`),
+          people: sql`(select count(*) from contact_companies cc where cc.account_id = ${acc} and cc.company_id = companies.id)`,
+          spent: euro(
+            sql`(select coalesce(sum(o.total_cents), 0) from orders o where o.account_id = ${acc} and o.company_id = companies.id and o.status = 'completed')`,
+          ),
+          ...custom('companies'),
+        },
+        joins: { tag: tagJoin(acc, 'company', sql`companies.id`) },
+        ready: {},
+      }
+    case 'orders':
+      return {
+        from: sql`orders ${PERSON_JOIN(acc, sql`orders.contact_id`)}`,
+        where: sql`orders.account_id = ${acc} and orders.status = 'completed'`,
+        entity: sql`orders.contact_id`,
+        date: local(sql`orders.ordered_at`),
+        fields: {
+          ordered_at: local(sql`orders.ordered_at`),
+          channel: sql`orders.channel`,
+          total: euro(sql`orders.total_cents`),
+          paid: euro(sql`orders.paid_cents`),
+          points: sql`orders.points_expected`,
+          ...personFields('person.'),
+        },
+        ready: {
+          customers: sql`count(distinct orders.contact_id)`,
+          avg_per_customer: sql`sum(orders.total_cents) / 100.0 / nullif(count(distinct orders.contact_id), 0)`,
+          orders_per_customer: sql`count(*)::numeric / nullif(count(distinct orders.contact_id), 0)`,
+        },
+      }
+    case 'order_lines':
+      return {
+        from: sql`order_lines join orders on orders.id = order_lines.order_id`,
+        where: sql`order_lines.account_id = ${acc} and orders.account_id = ${acc} and orders.status = 'completed'`,
+        entity: sql`orders.contact_id`,
+        date: local(sql`orders.ordered_at`),
+        fields: {
+          product: tidy(sql`order_lines.name`),
+          ordered_at: local(sql`orders.ordered_at`),
+          channel: sql`orders.channel`,
+          is_reward: sql`order_lines.is_reward::text`,
+          quantity: sql`order_lines.quantity`,
+          line_total: euro(sql`order_lines.quantity * order_lines.unit_price_cents`),
+          unit_price: euro(sql`order_lines.unit_price_cents`),
+        },
+        ready: {},
+      }
+    case 'loyalty':
+      return {
+        from: sql`loyalty_ledger ${PERSON_JOIN(acc, sql`loyalty_ledger.contact_id`)} left join loyalty_rewards lr on lr.id = loyalty_ledger.reward_id`,
+        where: sql`loyalty_ledger.account_id = ${acc}`,
+        entity: sql`loyalty_ledger.contact_id`,
+        date: local(sql`loyalty_ledger.created_at`),
+        fields: {
+          created_at: local(sql`loyalty_ledger.created_at`),
+          kind: sql`loyalty_ledger.kind`,
+          reward: sql`lr.name`,
+          delta: sql`loyalty_ledger.delta`,
+          ...personFields('person.'),
+        },
+        ready: {
+          points_given: sql`coalesce(sum(loyalty_ledger.delta) filter (where loyalty_ledger.delta > 0), 0)`,
+          points_used: sql`coalesce(-sum(loyalty_ledger.delta) filter (where loyalty_ledger.kind = 'redeem'), 0)`,
+          members: sql`count(distinct loyalty_ledger.contact_id)`,
+        },
+      }
+    case 'emails': {
+      const n = (f: SQL) => sql`count(*) filter (where ${f})`
+      const base = sql`case when ${n(OUTCOME_FILTER.delivered)} > 0 then ${n(OUTCOME_FILTER.delivered)} else ${n(OUTCOME_FILTER.sent)} end`
+      return {
+        from: sql`email_messages ${PERSON_JOIN(acc, sql`email_messages.contact_id`)}
+          left join campaigns cm on cm.id = email_messages.campaign_id
+          left join automations au on au.id = email_messages.automation_id`,
+        where: sql`email_messages.account_id = ${acc} and email_messages.kind in ('campaign','automation')`,
+        entity: sql`email_messages.contact_id`,
+        date: local(sql`coalesce(email_messages.sent_at, email_messages.queued_at)`),
+        fields: {
+          sent_at: local(sql`coalesce(email_messages.sent_at, email_messages.queued_at)`),
+          from: sql`case when email_messages.kind = 'automation' then au.name else cm.name end`,
+          kind: sql`email_messages.kind`,
+          status: sql`email_messages.status`,
+          clicks: sql`email_messages.clicks`,
+          ...personFields('person.'),
+        },
+        ready: {
+          sent: n(OUTCOME_FILTER.sent),
+          delivered: n(OUTCOME_FILTER.delivered),
+          opened: n(OUTCOME_FILTER.opened),
+          clicked: n(OUTCOME_FILTER.clicked),
+          unsubscribed: n(OUTCOME_FILTER.unsubscribed),
+          open_rate: sql`100.0 * ${n(OUTCOME_FILTER.opened)} / nullif(${base}, 0)`,
+          click_rate: sql`100.0 * ${n(OUTCOME_FILTER.clicked)} / nullif(${base}, 0)`,
+        },
+      }
+    }
+    case 'automations':
+      return {
+        from: sql`automation_enrollments join automations au on au.id = automation_enrollments.automation_id`,
+        where: sql`automation_enrollments.account_id = ${acc}`,
+        entity: sql`automation_enrollments.contact_id`,
+        date: local(sql`automation_enrollments.entered_at`),
+        fields: {
+          entered_at: local(sql`automation_enrollments.entered_at`),
+          automation: sql`au.name`,
+          status: sql`automation_enrollments.status`,
+          exit_reason: sql`automation_enrollments.exit_reason`,
+        },
+        ready: {
+          inside: sql`count(*) filter (where automation_enrollments.status = 'active')`,
+          done: sql`count(*) filter (where automation_enrollments.status = 'done')`,
+          exited: sql`count(*) filter (where automation_enrollments.status = 'exited')`,
+        },
+      }
+    case 'lists':
+      return {
+        from: sql`list_subscriptions join mailing_lists ml on ml.id = list_subscriptions.list_id`,
+        where: sql`list_subscriptions.account_id = ${acc}`,
+        entity: sql`list_subscriptions.contact_id`,
+        date: local(sql`coalesce(list_subscriptions.subscribed_at, list_subscriptions.created_at)`),
+        fields: {
+          subscribed_at: local(sql`coalesce(list_subscriptions.subscribed_at, list_subscriptions.created_at)`),
+          list: sql`ml.name`,
+          status: sql`list_subscriptions.status`,
+          origin: sql`list_subscriptions.source`,
+        },
+        ready: {
+          subscribed: sql`count(*) filter (where list_subscriptions.status = 'subscribed')`,
+          unsubscribed: sql`count(*) filter (where list_subscriptions.status = 'unsubscribed')`,
+        },
+      }
+  }
+}
+
+/** Start and end (Rome-local timestamps) of a period; null for "sempre". */
+export function periodBounds(period: NonNullable<ReportSpec['period']>, now: Date, previous = false): { from: SQL; to: SQL } | null {
+  const n = sql`(${now.toISOString()}::timestamptz at time zone ${ROME})`
+  if ('from' in period) {
+    const from = sql`${period.from}::date::timestamp`
+    const to = sql`(${period.to}::date + 1)::timestamp`
+    if (!previous) return { from, to }
+    const len = sql`(${to} - ${from})`
+    return { from: sql`(${from} - ${len})`, to: from }
+  }
+  const back: Record<Exclude<PeriodPreset, 'tutto' | 'anno'>, string> = { '7g': '7 days', '30g': '30 days', '90g': '90 days', '12m': '12 months' }
+  if (period.preset === 'tutto') return null
+  if (period.preset === 'anno') {
+    const start = sql`date_trunc('year', ${n})`
+    return previous ? { from: sql`(${start} - interval '1 year')`, to: sql`(${n} - interval '1 year')` } : { from: start, to: n }
+  }
+  const len = sql.raw(`interval '${back[period.preset]}'`)
+  return previous ? { from: sql`(${n} - ${len} - ${len})`, to: sql`(${n} - ${len})` } : { from: sql`(${n} - ${len})`, to: n }
+}
+
+function splitSql(s: Split, src: Source): SQL {
+  const col = src.fields[s.field]
+  if (!col) throw new Error(`campo sconosciuto: ${s.field}`)
+  if (s.grain) return sql`date_trunc(${s.grain}, ${col})::date::text`
+  if (s.bands) {
+    const whens = s.bands.map((b, i) => sql`when ${col} < ${b} then ${i}`)
+    return sql`(case when ${col} is null then null ${sql.join(whens, sql` `)} else ${s.bands.length} end)::text`
+  }
+  return sql`(${col})::text`
+}
+
+function measureSql(spec: ReportSpec, src: Source): SQL {
+  const m = spec.measure
+  if ('ready' in m) {
+    const r = src.ready[m.ready]
+    if (!r) throw new Error(`misura sconosciuta: ${m.ready}`)
+    return r
+  }
+  if (m.op === 'count') return sql`count(*)`
+  const col = src.fields[m.field]
+  if (!col) throw new Error(`campo sconosciuto: ${m.field}`)
+  return sql`${sql.raw(m.op)}(${col})`
+}
+
+/** The query of a report: one row per group, `k0`, `k1` (text keys) and `v` (the number). */
+export function compileReport(spec: ReportSpec, o: CompileOpts, customTypes: Record<string, string> = {}): SQL {
+  const src = sourceSql(spec.source, o, customTypes)
+  const used = new Set([...spec.split.map(s => s.field), 'field' in spec.measure ? spec.measure.field : ''])
+  const joins = Object.entries(src.joins ?? {})
+    .filter(([k]) => used.has(k))
+    .map(([, j]) => j)
+  const where: SQL[] = [src.where]
+  const period = o.period ?? spec.period
+  const bounds = period ? periodBounds(period, o.now, o.previous) : null
+  if (bounds) where.push(sql`${src.date} >= ${bounds.from} and ${src.date} < ${bounds.to}`)
+  if (o.entityFilter) {
+    where.push(
+      spec.source === 'contacts' || spec.source === 'companies'
+        ? o.entityFilter
+        : sql`exists (select 1 from contacts where contacts.id = ${src.entity} and contacts.account_id = ${o.accountId} and ${o.entityFilter})`,
+    )
+  }
+  if (o.listId) {
+    where.push(
+      sql`exists (select 1 from list_subscriptions ls where ls.account_id = ${o.accountId} and ls.list_id = ${o.listId} and ls.contact_id = ${src.entity} and ls.status = 'subscribed')`,
+    )
+  }
+  const keys = spec.split.map((s, i) => sql`${splitSql(s, src)} as ${sql.raw(`k${i}`)}`)
+  const select = [...keys, sql`(${measureSql(spec, src)})::float8 as v`]
+  const groupBy = spec.split.length ? sql` group by ${sql.raw(spec.split.map((_, i) => String(i + 1)).join(', '))}` : sql``
+  const orderBy = spec.split.length ? sql` order by ${sql.raw(spec.split.map((_, i) => `${i + 1} nulls last`).join(', '))}` : sql``
+  return sql`select ${sql.join(select, sql`, `)} from ${src.from} ${sql.join(joins, sql` `)} where ${sql.join(where, sql` and `)}${groupBy}${orderBy} limit ${o.limit}`
+}

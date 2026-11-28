@@ -3,6 +3,7 @@ import { and, eq, isNotNull, sql, type SQL } from 'drizzle-orm'
 import { withUserDb, type Tx } from '@/db/client'
 import { contacts, emailMessages } from '@/db/schema'
 import { toCsv } from '@/features/export/csv'
+import { OUTCOME_FILTER, type Outcome } from './outcomes'
 import { can, requirePermission, type RoleGrant } from '@/features/members/permissions'
 import { saveSegmentFor } from '@/features/segments/service'
 import { fail, ok, type ActionResult } from '@/lib/action-result'
@@ -26,22 +27,7 @@ export type CampaignReport = {
   sales?: { orders: number; totalCents: number }
 }
 
-export type Outcome = 'sent' | 'delivered' | 'opened' | 'clicked' | 'bounced' | 'unsubscribed' | 'complained' | 'skipped' | 'failed' | 'interrupted'
-
-const LEFT = sql`${emailMessages.status} in ('sent','delivered','bounced','complained')`
-
-export const OUTCOME_FILTER: Record<Outcome, SQL> = {
-  sent: LEFT,
-  delivered: sql`${emailMessages.status} in ('delivered','complained')`,
-  opened: sql`${emailMessages.openedAt} is not null`,
-  clicked: sql`${emailMessages.firstClickAt} is not null`,
-  bounced: sql`${emailMessages.status} = 'bounced'`,
-  unsubscribed: sql`${emailMessages.unsubscribedAt} is not null`,
-  complained: sql`${emailMessages.status} = 'complained'`,
-  skipped: sql`${emailMessages.status} = 'skipped'`,
-  failed: sql`${emailMessages.status} = 'failed'`,
-  interrupted: sql`${emailMessages.status} = 'interrupted'`,
-}
+export { OUTCOME_FILTER, type Outcome } from './outcomes'
 
 /**
  * Sales generated (design §5.9): a completed order of a person goes to the email that person clicked last in the
