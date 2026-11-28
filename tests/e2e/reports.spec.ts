@@ -1,5 +1,5 @@
-import { expect, test } from './fixtures'
-import { addContact } from './seed'
+import { expect, login, test } from './fixtures'
+import { addContact, addMembership, addOrder, createUser, setModules } from './seed'
 
 test('a report by city, saved, on a new dashboard, then made wider from the tile menu', async ({ page, loggedInOwner }, info) => {
   const { accountId } = loggedInOwner
@@ -63,4 +63,59 @@ test('the start page made personal: the same tiles, "Da fare oggi" fixed first, 
   page.once('dialog', d => d.accept())
   await page.getByRole('button', { name: 'Torna com’era' }).click()
   await expect(page.getByRole('button', { name: 'Personalizza' })).toBeVisible()
+})
+
+test('a ready-made dashboard: moved, wider, another period, the same after reload; shown to Marketing, not to the cash desk', async ({
+  page,
+  browser,
+  loggedInOwner,
+}, info) => {
+  test.setTimeout(90_000)
+  const { accountId } = loggedInOwner
+  await setModules(accountId, { orders: true })
+  const anna = await addContact(accountId, { firstName: 'Anna', city: 'Cagliari' })
+  await addOrder(accountId, { contactId: anna, totalCents: 2500 })
+
+  await page.goto('/report')
+  await page.getByRole('button', { name: 'Usa la dashboard pronta Vendite' }).click()
+  await page.waitForURL('**/report/dashboard/**')
+  const url = page.url().split('?')[0]
+  if (info.project.name !== 'mobile') {
+    const tile = page.getByRole('listitem', { name: 'Vendite per canale' })
+    await tile.getByRole('button', { name: 'Cambia il riquadro Vendite per canale' }).click()
+    await page.getByRole('menuitem', { name: 'Sposta prima' }).click()
+    await expect(page.getByRole('status').filter({ hasText: 'posizione 3' })).toBeAttached()
+    await tile.getByRole('button', { name: 'Cambia il riquadro Vendite per canale' }).click()
+    await page.getByRole('menuitem', { name: 'Più largo' }).click()
+    await expect(page.getByRole('status').filter({ hasText: 'grande' })).toBeAttached()
+  }
+  await page.getByLabel('Periodo').selectOption('anno')
+  await page.waitForURL('**periodo=anno')
+  await page.goto(url)
+  await expect(page.getByLabel('Periodo')).toHaveValue('anno')
+  if (info.project.name !== 'mobile') {
+    const names = await page.getByRole('heading', { level: 2 }).allInnerTexts()
+    expect(names.indexOf('Vendite per canale')).toBe(2)
+    await expect(page.getByRole('listitem', { name: 'Vendite per canale' })).toHaveClass(/md:col-span-9/)
+  }
+
+  await page.getByRole('button', { name: 'Chi la vede' }).click()
+  await page.getByRole('checkbox', { name: 'Marketing' }).check()
+  await page.getByRole('button', { name: 'Salva' }).click()
+  await expect(page.getByRole('dialog')).toBeHidden()
+
+  for (const [preset, sees] of [
+    ['marketing', true],
+    ['cassa', false],
+  ] as const) {
+    const user = await createUser()
+    await addMembership(accountId, user.userId, preset)
+    const ctx = await browser.newContext({ viewport: page.viewportSize() ?? undefined })
+    const other = await ctx.newPage()
+    await login(other, user.email)
+    await other.goto(url)
+    if (sees) await expect(other.getByRole('heading', { level: 1, name: 'Vendite' })).toBeVisible()
+    else await expect(other.getByRole('heading', { name: 'Non hai accesso' })).toBeVisible()
+    await ctx.close()
+  }
 })

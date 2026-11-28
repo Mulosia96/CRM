@@ -25,6 +25,31 @@ async function violations(page: Page) {
 }
 
 for (const theme of ['dark', 'light'] as const) {
+  test(`the report pages have no accessibility violations, theme ${theme}`, async ({ page, loggedInOwner }) => {
+    test.setTimeout(120_000)
+    const { accountId, userId } = loggedInOwner
+    await setModules(accountId, { orders: true })
+    await setTheme(userId, theme)
+    const anna = await addContact(accountId, { firstName: 'Anna', city: 'Cagliari' })
+    await addOrder(accountId, { contactId: anna, totalCents: 2500 })
+
+    await page.goto('/report')
+    await page.getByRole('button', { name: 'Usa la dashboard pronta Vendite' }).click()
+    await page.waitForURL('**/report/dashboard/**')
+    const dashboard = page.url()
+    await expect(page.getByText('Carico…')).toHaveCount(0)
+    expect(await violations(page), 'dashboard').toEqual([])
+    const report = await page.getByRole('listitem', { name: 'Vendite nel tempo' }).getByRole('link', { name: 'Vendite nel tempo' }).getAttribute('href')
+
+    for (const path of ['/report', '/report/nuovo', report!, dashboard]) {
+      await page.goto(path)
+      await expect(page.locator('html')).toHaveClass(new RegExp(`\\b${theme}\\b`))
+      await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+      await expect(page.getByText('Preparo l’anteprima…')).toHaveCount(0)
+      expect(await violations(page), path).toEqual([])
+    }
+  })
+
   test(`the main pages have no accessibility violations, theme ${theme}`, async ({ page, loggedInOwner }) => {
     test.setTimeout(120_000)
     const { accountId, userId } = loggedInOwner
