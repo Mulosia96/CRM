@@ -1,7 +1,7 @@
 import 'server-only'
 import { and, asc, desc, eq, ilike, isNull, or, sql } from 'drizzle-orm'
 import type { Tx } from '@/db/client'
-import { automations, campaigns, companies, contacts, events, mailingLists, orders, segments, type Modules } from '@/db/schema'
+import { automations, campaigns, companies, contacts, dashboards, events, mailingLists, orders, reports, segments, type Modules } from '@/db/schema'
 import { companyTextMatch } from '@/features/companies/service'
 import { contactTextMatch } from '@/features/contacts/service'
 import { can, type RoleGrant } from '@/features/members/permissions'
@@ -10,7 +10,7 @@ import { formatEuro } from '@/lib/money'
 import { escapeLike } from '@/lib/sql-helpers'
 
 export type SearchResult = {
-  type: 'contact' | 'company' | 'segment' | 'order' | 'campaign' | 'automation' | 'list' | 'event'
+  type: 'contact' | 'company' | 'segment' | 'order' | 'campaign' | 'automation' | 'list' | 'event' | 'dashboard' | 'report'
   id: string
   title: string
   subtitle: string
@@ -42,7 +42,9 @@ export async function searchAll(
   const seesLists = (modules?.campaigns ?? true) && can(role, 'lists', 'view')
   const seesEvents = (modules?.events ?? true) && can(role, 'campaigns', 'view')
 
-  const [people, orgs, segs, ords, camps, autos, lists, evts] = await Promise.all([
+  const seesReports = can(role, 'reports', 'view')
+
+  const [people, orgs, segs, ords, camps, autos, lists, evts, dash, reps] = await Promise.all([
     seesContacts
       ? tx
           .select({ id: contacts.id, firstName: contacts.firstName, lastName: contacts.lastName, email: contacts.email, phone: contacts.phone })
@@ -129,6 +131,23 @@ export async function searchAll(
           .orderBy(desc(events.startsOn))
           .limit(PER_TYPE)
       : [],
+    // Reports and dashboards: the database shows only those shared with the role.
+    seesReports
+      ? tx
+          .select({ id: dashboards.id, name: dashboards.name })
+          .from(dashboards)
+          .where(and(eq(dashboards.accountId, accountId), eq(dashboards.kind, 'custom'), ilike(dashboards.name, pattern)))
+          .orderBy(asc(dashboards.name))
+          .limit(PER_TYPE)
+      : [],
+    seesReports
+      ? tx
+          .select({ id: reports.id, name: reports.name, description: reports.description })
+          .from(reports)
+          .where(and(eq(reports.accountId, accountId), or(ilike(reports.name, pattern), ilike(reports.description, pattern))))
+          .orderBy(asc(reports.name))
+          .limit(PER_TYPE)
+      : [],
   ])
 
   return [
@@ -184,5 +203,7 @@ export async function searchAll(
       subtitle: [formatDate(e.startsOn), e.place].filter(Boolean).join(' · '),
       href: `/eventi/${e.id}`,
     })),
+    ...dash.map(d => ({ type: 'dashboard' as const, id: d.id, title: d.name, subtitle: 'Dashboard', href: `/report/dashboard/${d.id}` })),
+    ...reps.map(r => ({ type: 'report' as const, id: r.id, title: r.name, subtitle: r.description ?? 'Report', href: `/report/${r.id}` })),
   ]
 }

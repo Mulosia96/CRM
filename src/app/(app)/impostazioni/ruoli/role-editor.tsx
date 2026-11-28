@@ -118,6 +118,11 @@ export function RoleEditor({ role, roles, onDone }: { role: EditableRole | null;
         “Inviare o accendere” vuol dire: inviare una campagna, approvare un’uscita della newsletter, accendere, mettere in pausa o spegnere un’automazione. Chi
         ha solo “Creare e modificare” prepara, e chi ha questo permesso fa partire.
       </p>
+      <p className="text-sm text-muted-foreground">
+        Report e dashboard: chi può “Vedere” apre quelli condivisi con il suo ruolo e può cambiare grafico e periodo per sé, senza salvare; “Creare e
+        modificare” salva report e dashboard e decide chi li vede; “Esportare” scarica in Excel e come immagine. Ognuno vede solo i dati delle parti del CRM
+        che il suo ruolo può vedere.
+      </p>
       <p className="text-sm text-muted-foreground">{roleSummary(permissions)}</p>
       {error && (
         <p role="alert" className="text-sm text-destructive">

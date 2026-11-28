@@ -9,9 +9,9 @@ import { Label } from '@/components/ui/label'
 import { createDashboard } from '@/features/reports/dashboard-actions'
 
 /** "Nuova dashboard": a name, then the empty page where the tiles are added. */
-export function NewDashboardButton({ variant = 'outline' }: { variant?: 'outline' | 'default' }) {
+export function NewDashboardButton({ variant = 'outline', defaultOpen = false }: { variant?: 'outline' | 'default'; defaultOpen?: boolean }) {
   const router = useRouter()
-  const [open, setOpen] = useState(false)
+  const [open, setOpen] = useState(defaultOpen)
   const [name, setName] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [pending, startTransition] = useTransition()

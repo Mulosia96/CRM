@@ -32,8 +32,8 @@ describe('navItems', () => {
   const allOff = { loyalty: false, orders: false, sales: false, campaigns: false, events: false }
   const allOn = { loyalty: true, orders: true, sales: true, campaigns: true, events: true }
 
-  test('navItems always has home, contacts, companies, segments', () =>
-    expect(navItems(allOff).map(i => i.key)).toEqual(['home', 'contacts', 'companies', 'segments']))
+  test('navItems always has home, contacts, companies, reports, segments', () =>
+    expect(navItems(allOff).map(i => i.key)).toEqual(['home', 'contacts', 'companies', 'reports', 'segments']))
 
   test('navItems shows built modules when enabled, hides the ones not yet built', () =>
     expect(navItems(allOn).map(i => i.key)).toEqual([
@@ -42,6 +42,7 @@ describe('navItems', () => {
       'companies',
       'orders',
       'loyalty',
+      'reports',
       'campaigns',
       'automations',
       'lists',
@@ -53,6 +54,7 @@ describe('navItems', () => {
     const marketing = navItems(allOn, grantFor('marketing')).filter(i => i.group === 'marketing')
     expect(marketing.map(i => i.label)).toEqual(['Email e campagne', 'Automazioni', 'Mailing list', 'Eventi', 'Segmenti'])
     expect(navItems(allOn, grantFor('cassa')).map(i => i.key)).not.toEqual(expect.arrayContaining(['campaigns']))
+    expect(navItems(allOn, grantFor('cassa')).map(i => i.key)).not.toContain('reports')
     expect(
       navItems(allOn, grantFor('cassa'))
         .map(i => i.key)

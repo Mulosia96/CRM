@@ -1,4 +1,4 @@
-import { Workflow, Briefcase, Building2, CalendarDays, Gift, Home, Layers, Mail, Megaphone, ShoppingBag, Users, type LucideIcon } from 'lucide-react'
+import { ChartColumn, Workflow, Briefcase, Building2, CalendarDays, Gift, Home, Layers, Mail, Megaphone, ShoppingBag, Users, type LucideIcon } from 'lucide-react'
 import type { NavKey } from '@/features/accounts/modules'
 
 export const NAV_ICONS: Record<NavKey, LucideIcon> = {
@@ -12,6 +12,6 @@ export const NAV_ICONS: Record<NavKey, LucideIcon> = {
   lists: Mail,
   events: CalendarDays,
   loyalty: Gift,
-  reports: Layers,
+  reports: ChartColumn,
   segments: Layers,
 }

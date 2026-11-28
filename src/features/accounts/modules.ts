@@ -74,6 +74,7 @@ const NAV_ACCESS: Partial<Record<NavKey, [Area, Action][]>> = {
     ['loyalty_rules', 'view'],
   ],
   segments: [['segments', 'view']],
+  reports: [['reports', 'view']],
   campaigns: [['campaigns', 'view']],
   automations: [['automations', 'view']],
   lists: [['lists', 'view']],
@@ -89,7 +90,12 @@ export function navItems(modules: Modules, role?: RoleGrant): NavItem[] {
   ]
   const optional = MODULE_NAV.filter(m => modules[m.module] && BUILT_MODULES.has(m.module)).map(m => m.item)
   const visible = (i: NavItem) => !role || !NAV_ACCESS[i.key] || NAV_ACCESS[i.key]!.some(([a, x]) => can(role, a, x))
-  const all: NavItem[] = [...core, ...optional, { key: 'segments', label: 'Segmenti', href: '/segmenti', group: 'marketing' }]
+  const all: NavItem[] = [
+    ...core,
+    ...optional,
+    { key: 'reports', label: 'Report', href: '/report', group: 'main' },
+    { key: 'segments', label: 'Segmenti', href: '/segmenti', group: 'marketing' },
+  ]
   // Everyday work first, then marketing; inside each group the order above.
   return [...all.filter(i => i.group === 'main'), ...all.filter(i => i.group === 'marketing')].filter(visible)
 }

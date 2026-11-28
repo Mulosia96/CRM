@@ -18,7 +18,7 @@ import { guard } from '@/lib/guard'
 export const metadata = { title: 'Report' }
 
 /** Report e dashboard: the dashboards first, then the saved reports, each one shown only to whom it is shared with. */
-export default async function ReportsPage() {
+export default async function ReportsPage({ searchParams }: PageProps<'/report'>) {
   const ctx = await getAppContext()
   guard(ctx, 'reports')
   const canEdit = can(ctx.role, 'reports', 'edit')
@@ -36,7 +36,7 @@ export default async function ReportsPage() {
         actions={
           canEdit && (
             <>
-              <NewDashboardButton />
+              <NewDashboardButton defaultOpen={(await searchParams).nuova === 'dashboard'} />
               <Button nativeButton={false} render={<Link href="/report/nuovo" />}>
                 Nuovo report
               </Button>

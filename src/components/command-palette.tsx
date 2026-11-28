@@ -22,6 +22,8 @@ const GROUP_LABEL: Record<string, string> = {
   automation: 'Automazioni',
   list: 'Mailing list',
   event: 'Eventi',
+  dashboard: 'Dashboard',
+  report: 'Report',
 }
 
 function toItems(r: GlobalSearchResult): Item[] {

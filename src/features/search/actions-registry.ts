@@ -57,6 +57,15 @@ export const APP_ACTIONS: AppAction[] = [
     href: '/impostazioni/esporta',
     permission: ['settings', 'export'],
   },
+  { id: 'new-report', label: 'Nuovo report', keywords: ['grafico', 'analisi', 'numeri', 'statistiche', 'crea'], href: '/report/nuovo', permission: ['reports', 'edit'] },
+  {
+    id: 'new-dashboard',
+    label: 'Nuova dashboard',
+    keywords: ['cruscotto', 'grafici', 'report', 'crea'],
+    href: '/report?nuova=dashboard',
+    permission: ['reports', 'edit'],
+  },
+  { id: 'reports', label: 'Report e dashboard', keywords: ['grafici', 'analisi', 'numeri', 'statistiche', 'vendite'], href: '/report', permission: ['reports', 'view'] },
   { id: 'new-segment', label: 'Nuovo segmento', keywords: ['gruppo', 'lista', 'filtro'], href: '/segmenti', permission: ['segments', 'edit'] },
   { id: 'trash', label: 'Cestino', keywords: ['eliminati', 'recupera', 'ripristina', 'annulla'], href: '/cestino', permission: ['contacts', 'view'] },
   {
