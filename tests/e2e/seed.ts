@@ -225,6 +225,22 @@ export async function setEmailWebsite(accountId: string, website: string) {
 }
 
 export async function addEvent(accountId: string, name: string): Promise<string> {
-  const [e] = await db()`insert into public.events (account_id, name, type, starts_on, ends_on) values (${accountId}, ${name}, 'live', current_date, current_date + 2) returning id`
+  const [e] =
+    await db()`insert into public.events (account_id, name, type, starts_on, ends_on) values (${accountId}, ${name}, 'live', current_date, current_date + 2) returning id`
   return e.id
+}
+
+/** A draft automation "birthday" with one email (to look at its pages). */
+export async function addBirthdayAutomation(accountId: string, name = 'Auguri'): Promise<{ id: string; emailId: string }> {
+  const [a] = await db()`insert into public.automations (account_id, name, kind, trigger, steps)
+    values (${accountId}, ${name}, 'trigger', ${db().json({ type: 'birthday', daysBefore: 0 })}, '[]'::jsonb) returning id`
+  const [e] = await db()`insert into public.automation_emails (account_id, automation_id, name, subject, blocks)
+    values (${accountId}, ${a.id}, 'Auguri', 'Tanti auguri da {{attivita}}', ${db().json([{ id: 'h', type: 'heading', text: 'Auguri!', align: 'left' }])}) returning id`
+  await db()`update public.automations set steps = ${db().json([{ id: 'm1', type: 'email', emailId: e.id }])} where id = ${a.id}`
+  return { id: a.id, emailId: e.id }
+}
+
+/** The birthday of a person (contact field). */
+export async function setBirthDate(contactId: string, date: string) {
+  await db()`update public.contacts set birth_date = ${date} where id = ${contactId}`
 }

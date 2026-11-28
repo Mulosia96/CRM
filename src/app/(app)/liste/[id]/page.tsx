@@ -16,7 +16,7 @@ export const metadata = { title: 'Mailing list' }
 
 const UUID = /^[0-9a-f-]{36}$/i
 const STATUS = { subscribed: 'Iscritto', pending: 'Da confermare', unsubscribed: 'Disiscritto' } as const
-const SOURCE = { manual: 'A mano', import: 'Import', form: 'Modulo del sito', segment: 'Segmento' } as const
+const SOURCE = { manual: 'A mano', import: 'Import', form: 'Modulo del sito', segment: 'Segmento', automation: 'Automazione' } as const
 
 export default async function MailingListPage({ params, searchParams }: PageProps<'/liste/[id]'>) {
   const { id } = await params

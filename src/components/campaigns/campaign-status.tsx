@@ -15,6 +15,8 @@ export function campaignStatusLabel(c: { status: CampaignStatus; scheduledAt: Da
       return 'Inviata'
     case 'cancelled':
       return 'Annullata'
+    case 'skipped':
+      return 'Saltata'
   }
 }
 

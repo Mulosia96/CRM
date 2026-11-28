@@ -13,9 +13,13 @@ describe('modulesFromOnboarding', () => {
     }))
 
   test('plumber: companies, no loyalty', () =>
-    expect(
-      modulesFromOnboarding({ businessName: 'Idraulica Rossi', businessType: 'idraulico', sellsTo: 'companies', wantsLoyalty: false }),
-    ).toEqual({ loyalty: false, orders: false, sales: true, campaigns: true, events: true }))
+    expect(modulesFromOnboarding({ businessName: 'Idraulica Rossi', businessType: 'idraulico', sellsTo: 'companies', wantsLoyalty: false })).toEqual({
+      loyalty: false,
+      orders: false,
+      sales: true,
+      campaigns: true,
+      events: true,
+    }))
 
   test('both: sales and orders on', () =>
     expect(modulesFromOnboarding({ businessName: 'X', businessType: 'tipografia', sellsTo: 'both', wantsLoyalty: false })).toMatchObject({
@@ -32,15 +36,36 @@ describe('navItems', () => {
     expect(navItems(allOff).map(i => i.key)).toEqual(['home', 'contacts', 'companies', 'segments']))
 
   test('navItems shows built modules when enabled, hides the ones not yet built', () =>
-    expect(navItems(allOn).map(i => i.key)).toEqual(['home', 'contacts', 'companies', 'orders', 'loyalty', 'campaigns', 'lists', 'events', 'segments']))
+    expect(navItems(allOn).map(i => i.key)).toEqual([
+      'home',
+      'contacts',
+      'companies',
+      'orders',
+      'loyalty',
+      'campaigns',
+      'automations',
+      'lists',
+      'events',
+      'segments',
+    ]))
 
   test('email, lists and events in the marketing group, for marketing and not for the till', () => {
     const marketing = navItems(allOn, grantFor('marketing')).filter(i => i.group === 'marketing')
-    expect(marketing.map(i => i.label)).toEqual(['Email e campagne', 'Mailing list', 'Eventi', 'Segmenti'])
+    expect(marketing.map(i => i.label)).toEqual(['Email e campagne', 'Automazioni', 'Mailing list', 'Eventi', 'Segmenti'])
     expect(navItems(allOn, grantFor('cassa')).map(i => i.key)).not.toEqual(expect.arrayContaining(['campaigns']))
-    expect(navItems(allOn, grantFor('cassa')).map(i => i.key).filter(k => ['campaigns', 'lists', 'events'].includes(k))).toEqual([])
+    expect(
+      navItems(allOn, grantFor('cassa'))
+        .map(i => i.key)
+        .filter(k => ['campaigns', 'automations', 'lists', 'events'].includes(k)),
+    ).toEqual([])
   })
 
-  test('events need their own part switched on', () =>
-    expect(navItems({ ...allOn, events: false }).map(i => i.key)).not.toContain('events'))
+  test('automations only with the email part and automations.view', () => {
+    expect(navItems({ ...allOn, campaigns: false }).map(i => i.key)).not.toContain('automations')
+    expect(navItems(allOn, grantFor('collaboratore')).map(i => i.key)).toContain('automations')
+    expect(navItems(allOn, grantFor('sola_lettura')).map(i => i.key)).toContain('automations')
+    expect(navItems(allOn, grantFor('cassa')).map(i => i.key)).not.toContain('automations')
+  })
+
+  test('events need their own part switched on', () => expect(navItems({ ...allOn, events: false }).map(i => i.key)).not.toContain('events'))
 })

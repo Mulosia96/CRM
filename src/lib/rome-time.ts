@@ -33,3 +33,23 @@ export function utcToRomeLocal(d: Date): string {
   const two = (n: number) => String(n).padStart(2, '0')
   return `${p.y}-${two(p.mo)}-${two(p.d)}T${two(p.h)}:${two(p.mi)}`
 }
+
+/**
+ * The window of the promotional emails, in Rome hours [from, to): null when `now` is inside it, otherwise the next
+ * moment it opens (summer and winter time included).
+ */
+export function nextWindowStart(now: Date, from: number, to: number): Date | null {
+  if (from <= 0 && to >= 24) return null
+  const local = utcToRomeLocal(now)
+  const hour = Number(local.slice(11, 13))
+  if (hour >= from && hour < to) return null
+  const day = local.slice(0, 10)
+  const two = (n: number) => String(n).padStart(2, '0')
+  if (hour < from) return romeLocalToUtc(`${day}T${two(from)}:00`)
+  const [y, m, d] = day.split('-').map(Number)
+  const next = new Date(Date.UTC(y, m - 1, d + 1)).toISOString().slice(0, 10)
+  return romeLocalToUtc(`${next}T${two(from)}:00`)
+}
+
+/** "YYYY-MM-DD" of the Rome day of an instant. */
+export const romeDay = (d: Date): string => utcToRomeLocal(d).slice(0, 10)

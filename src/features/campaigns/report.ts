@@ -44,30 +44,39 @@ export const OUTCOME_FILTER: Record<Outcome, SQL> = {
 }
 
 /**
- * Sales generated (design §5.9): a completed order of a person goes to the campaign that person clicked last
- * in the 7 days before it — one campaign per order. Undefined for roles that do not see orders.
+ * Sales generated (design §5.9): a completed order of a person goes to the email that person clicked last in the
+ * 7 days before it — a campaign or an automation, one per order. Undefined for roles that do not see orders.
  */
-export async function attributedSales(tx: Tx, accountId: string, campaignIds: string[], role: RoleGrant): Promise<{ orders: number; totalCents: number } | undefined> {
+export async function attributedSales(
+  tx: Tx,
+  accountId: string,
+  campaignIds: string[],
+  role: RoleGrant,
+  automationIds: string[] = [],
+): Promise<{ orders: number; totalCents: number } | undefined> {
   if (!can(role, 'orders', 'view')) return undefined
-  if (campaignIds.length === 0) return { orders: 0, totalCents: 0 }
+  const all = [...campaignIds, ...automationIds]
+  if (all.length === 0) return { orders: 0, totalCents: 0 }
   const ids = sql.join(
-    campaignIds.map(id => sql`${id}::uuid`),
+    all.map(id => sql`${id}::uuid`),
     sql`, `,
   )
+  // Where an email comes from: its automation for the emails of automations, its campaign for the others.
+  const source = sql`case when m.kind = 'automation' then m.automation_id else m.campaign_id end`
   const [row] = (await tx.execute<{ orders: number; total: string | null }>(sql`
     select count(*)::int as orders, coalesce(sum(o.total_cents), 0)::bigint as total
     from orders o
     where o.account_id = ${accountId} and o.status = 'completed'
-      and o.contact_id in (select m.contact_id from email_messages m where m.campaign_id in (${ids}) and m.last_click_at is not null)
+      and o.contact_id in (select m.contact_id from email_messages m where ${source} in (${ids}) and m.last_click_at is not null)
       and (
         -- The click of each email that came before the order: the last one, or the first when the person clicked again
         -- after ordering (otherwise a second visit would take the sale away).
-        select x.campaign_id from (
-          select m.campaign_id,
+        select x.source from (
+          select ${source} as source,
                  case when m.last_click_at <= o.ordered_at then m.last_click_at
                       when m.first_click_at <= o.ordered_at then m.first_click_at end as clicked_at
           from email_messages m
-          where m.account_id = ${accountId} and m.contact_id = o.contact_id and m.campaign_id is not null and m.first_click_at is not null
+          where m.account_id = ${accountId} and m.contact_id = o.contact_id and ${source} is not null and m.first_click_at is not null
         ) x
         where x.clicked_at >= o.ordered_at - interval '7 days'
         order by x.clicked_at desc limit 1
@@ -161,5 +170,10 @@ export async function recipientsCsvFor(ctx: ServiceCtx, campaignId: string): Pro
       .orderBy(emailMessages.toEmail),
   )
   if (rows.length === 0) return fail('Nessun destinatario per questa campagna', 'not_found')
-  return ok({ csv: toCsv(['Nome', 'Email', 'Esito'], rows.map(r => [r.name, r.email, outcomeLabel(r)])) })
+  return ok({
+    csv: toCsv(
+      ['Nome', 'Email', 'Esito'],
+      rows.map(r => [r.name, r.email, outcomeLabel(r)]),
+    ),
+  })
 }

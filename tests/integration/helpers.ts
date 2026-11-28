@@ -1,3 +1,4 @@
+import { nextWindowStart } from '@/lib/rome-time'
 import { randomUUID } from 'node:crypto'
 import { createClient } from '@supabase/supabase-js'
 import { sql } from 'drizzle-orm'
@@ -49,12 +50,18 @@ export async function memberWithRole(accountId: string, userId: string, preset: 
 
 /** Empties every application table and removes test users. */
 export async function resetDb(): Promise<void> {
-  const tables = await adminDb.execute<{ tablename: string }>(
-    sql`select tablename from pg_tables where schemaname = 'public'`,
-  )
+  const tables = await adminDb.execute<{ tablename: string }>(sql`select tablename from pg_tables where schemaname = 'public'`)
   if (tables.length > 0) {
     const list = tables.map(t => `public."${t.tablename}"`).join(', ')
     await adminDb.execute(sql.raw(`truncate ${list} cascade`))
   }
   await adminDb.execute(sql`delete from auth.users where email like ${'%@' + TEST_EMAIL_DOMAIN}`)
+}
+
+/**
+ * A moment inside the default window of the promotional emails (8–21 Rome), not before `d`: the queue tests that
+ * are not about the window run at any hour of the day.
+ */
+export function inSendWindow(d = new Date()): Date {
+  return nextWindowStart(d, 8, 21) ?? d
 }

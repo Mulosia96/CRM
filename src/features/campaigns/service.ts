@@ -118,11 +118,23 @@ export async function updateCampaignFor(
   return withUserDb(ctx.userId, async tx => {
     const current = await getCampaign(tx, ctx.accountId, id)
     if (!current) return fail('Campagna non trovata', 'not_found')
-    if (current.status !== 'draft') return fail('Si può cambiare solo una bozza', 'conflict')
+    // Changing an approved issue of a newsletter takes the approval away: it must be approved again.
+    const approvedIssue = !!current.automationId && current.status === 'scheduled'
+    if (current.status !== 'draft' && !approvedIssue) return fail('Si può cambiare solo una bozza', 'conflict')
+    if (approvedIssue) Object.assign(set, { status: 'draft', approvedBy: null, approvedAt: null })
     if (input.eventId && !(await eventExists(tx, ctx.accountId, input.eventId))) return fail('Evento non trovato', 'not_found')
     await tx.update(campaigns).set(set).where(eq(campaigns.id, id))
     return ok(null)
   })
+}
+
+/** Leaves out of a draft (or puts back) who is over the weekly advice of promotional emails. */
+export async function setSkipOverAdviceFor(ctx: ServiceCtx, id: string, skip: boolean): Promise<ActionResult<null>> {
+  const denied = requirePermission(ctx, 'campaigns', 'edit')
+  if (denied) return denied
+  const current = await withUserDb(ctx.userId, tx => getCampaign(tx, ctx.accountId, id))
+  if (!current) return fail('Campagna non trovata', 'not_found')
+  return updateCampaignFor(ctx, id, { audience: { ...current.audience, skipOverAdvice: skip } })
 }
 
 export async function deleteCampaignFor(ctx: ServiceCtx, id: string): Promise<ActionResult<null>> {

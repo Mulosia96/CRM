@@ -46,7 +46,7 @@ export function AudiencePicker({
   segments: Option[]
   disabled?: boolean
 }) {
-  const toggle = (key: keyof Audience) => (id: string, on: boolean) =>
+  const toggle = (key: 'lists' | 'segments' | 'excludeLists' | 'excludeSegments') => (id: string, on: boolean) =>
     onChange({ ...value, [key]: on ? [...value[key].filter(x => x !== id), id] : value[key].filter(x => x !== id) })
   const excluding = value.excludeLists.length + value.excludeSegments.length > 0
   return (

@@ -3,6 +3,8 @@ import { can } from '@/features/members/permissions'
 import { PageHeader } from '@/components/layout/page-header'
 import { notFound } from 'next/navigation'
 import { MessageCircle } from 'lucide-react'
+import { AutomationsBox } from '@/components/automations/automations-box'
+import { enrollmentsOfContact } from '@/features/automations/activate'
 import { WriteEmailDialog } from '@/components/contacts/write-email-dialog'
 import { CompanyLinks } from '@/components/contacts/company-links'
 import { ContactForm } from '@/components/contacts/contact-form'
@@ -55,13 +57,14 @@ export default async function ContactPage({ params }: PageProps<'/contatti/[id]'
           ? { status: await cardStatus(tx, ctx.account.id, id), history: await ledgerOf(tx, ctx.account.id, id, 10) }
           : null,
       mailingLists: ctx.account.modules.campaigns && can(ctx.role, 'lists', 'view') ? await listsOfContact(tx, ctx.account.id, id) : null,
+      automations: ctx.account.modules.campaigns && can(ctx.role, 'automations', 'view') ? await enrollmentsOfContact(tx, ctx.account.id, id) : null,
       events: ctx.account.modules.events && can(ctx.role, 'campaigns', 'view') ? await eventsOfContact(tx, ctx.account.id, id) : null,
       orders:
         ctx.account.modules.orders && can(ctx.role, 'orders', 'view') ? await listOrders(tx, ctx.account.id, { contactId: id, page: 1, pageSize: 5 }) : null,
     }
   })
   if (!data) notFound()
-  const { contact, companies, defs, allTags, tags, timeline, consents, loyalty, orders, mailingLists, events } = data
+  const { contact, companies, defs, allTags, tags, timeline, consents, loyalty, orders, mailingLists, automations, events } = data
   // Roles that can only look see the same page without anything that changes the person.
   const readOnly = !can(ctx.role, 'contacts', 'edit')
 
@@ -141,6 +144,7 @@ export default async function ContactPage({ params }: PageProps<'/contatti/[id]'
                 hasConsent={consents.email_marketing.status === 'granted'}
               />
             )}
+            {automations && <AutomationsBox contactId={contact.id} enrollments={automations} canExit={can(ctx.role, 'automations', 'send')} />}
             {events && <EventsBox events={events} />}
             <TagPicker entityType="contact" entityId={contact.id} all={allTags} current={tags} readOnly={readOnly} />
             <CompanyLinks contactId={contact.id} links={companies} readOnly={readOnly} />

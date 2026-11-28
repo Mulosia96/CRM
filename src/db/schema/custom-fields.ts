@@ -81,6 +81,6 @@ export const entityTags = pgTable(
     index('entity_tags_entity_idx').on(t.accountId, t.entityType, t.entityId),
     ...memberPolicies('entity_tags', t.accountId),
     ...sitePolicies('entity_tags', t.accountId, ['select', 'insert']),
-    ...mailPolicies('entity_tags', t.accountId, ['select']),
+    ...mailPolicies('entity_tags', t.accountId, ['select', 'insert', 'delete']),
   ],
 ).enableRLS()

@@ -13,7 +13,7 @@ import { oneClickUnsubscribe } from '@/features/email/unsubscribe'
 import { currentConsentStatus } from '@/features/gdpr/consents'
 import { withMailDb, withUserDb } from '@/db/client'
 import { syncLinkedLists } from '@/features/mailing-lists/service'
-import { createTestAccount, createTestUser, memberWithRole, resetDb } from './helpers'
+import { createTestAccount, createTestUser, memberWithRole, resetDb, inSendWindow } from './helpers'
 
 let accountId: string
 
@@ -34,7 +34,13 @@ async function person(account: string, name: string) {
 async function brokenSegment(account: string) {
   const [s] = await adminDb
     .insert(segments)
-    .values({ accountId: account, name: 'Zona Cagliari', objectType: 'contact', kind: 'dynamic', definition: { match: 'all', conditions: [{ field: 'custom.zona', op: 'eq', value: 'Cagliari' }] } })
+    .values({
+      accountId: account,
+      name: 'Zona Cagliari',
+      objectType: 'contact',
+      kind: 'dynamic',
+      definition: { match: 'all', conditions: [{ field: 'custom.zona', op: 'eq', value: 'Cagliari' }] },
+    })
     .returning({ id: segments.id })
   return s.id
 }
@@ -80,7 +86,7 @@ describe('C1: one broken campaign does not stop the emails of everyone', () => {
     const [g] = await adminDb.select().from(campaigns).where(eq(campaigns.id, good.id))
     expect(g.status).toBe('sending')
     const transport = memoryTransport()
-    await runQueueOnce({ transport })
+    await runQueueOnce({ transport, now: inSendWindow() })
     expect(transport.sent.map(m => m.to)).toEqual([anna.email])
   })
 
@@ -88,10 +94,7 @@ describe('C1: one broken campaign does not stop the emails of everyone', () => {
     const broken = await brokenSegment(accountId)
     await adminDb.insert(mailingLists).values({ accountId, name: 'Rotta', segmentId: broken })
     const bruno = await person(accountId, 'Bruno')
-    const [ok] = await adminDb
-      .insert(segments)
-      .values({ accountId, name: 'Tutti', objectType: 'contact', kind: 'static' })
-      .returning({ id: segments.id })
+    const [ok] = await adminDb.insert(segments).values({ accountId, name: 'Tutti', objectType: 'contact', kind: 'static' }).returning({ id: segments.id })
     await adminDb.execute(sqlInsertMember(ok.id, bruno.id))
     const [list] = await adminDb.insert(mailingLists).values({ accountId, name: 'Buona', segmentId: ok.id }).returning({ id: mailingLists.id })
     await expect(syncLinkedLists()).resolves.toBe(1)
@@ -109,7 +112,14 @@ describe('I1: who withdrew while the email waited in the queue does not get it',
     await adminDb.insert(listSubscriptions).values({ accountId, listId: list.id, contactId: anna.id, status: 'subscribed', source: 'manual' })
     const [c] = await adminDb
       .insert(campaigns)
-      .values({ accountId, name: 'Promo', subject: 'Offerta', blocks: [], status: 'sending', audience: { lists: [list.id], segments: [], excludeLists: [], excludeSegments: [] } })
+      .values({
+        accountId,
+        name: 'Promo',
+        subject: 'Offerta',
+        blocks: [],
+        status: 'sending',
+        audience: { lists: [list.id], segments: [], excludeLists: [], excludeSegments: [] },
+      })
       .returning({ id: campaigns.id })
     const [m] = await adminDb
       .insert(emailMessages)
@@ -123,7 +133,7 @@ describe('I1: who withdrew while the email waited in the queue does not get it',
     const q = await queued('list')
     await adminDb.update(listSubscriptions).set({ status: 'unsubscribed' }).where(eq(listSubscriptions.contactId, q.anna.id))
     const transport = memoryTransport()
-    await runQueueOnce({ transport })
+    await runQueueOnce({ transport, now: inSendWindow() })
     expect(transport.sent).toEqual([])
     expect(await outcome(q.message)).toMatchObject({ status: 'skipped', skipReason: expect.stringContaining('lista') })
   })
@@ -131,14 +141,14 @@ describe('I1: who withdrew while the email waited in the queue does not get it',
   test('took back the consent', async () => {
     const q = await queued('segment')
     await adminDb.insert(consents).values({ accountId, contactId: q.anna.id, purpose: 'email_marketing', status: 'revoked', source: 'x', noticeText: 'x' })
-    await runQueueOnce({ transport: memoryTransport() })
+    await runQueueOnce({ transport: memoryTransport(), now: inSendWindow() })
     expect(await outcome(q.message)).toMatchObject({ status: 'skipped', skipReason: expect.stringContaining('consenso') })
   })
 
   test('moved to the trash, or changed address', async () => {
     const q = await queued('segment')
     await adminDb.update(contacts).set({ deletedAt: new Date() }).where(eq(contacts.id, q.anna.id))
-    await runQueueOnce({ transport: memoryTransport() })
+    await runQueueOnce({ transport: memoryTransport(), now: inSendWindow() })
     expect(await outcome(q.message)).toMatchObject({ status: 'skipped' })
 
     await resetDb()
@@ -147,7 +157,7 @@ describe('I1: who withdrew while the email waited in the queue does not get it',
     const r = await queued('segment')
     await adminDb.update(contacts).set({ email: 'nuova@example.com' }).where(eq(contacts.id, r.anna.id))
     const transport = memoryTransport()
-    await runQueueOnce({ transport })
+    await runQueueOnce({ transport, now: inSendWindow() })
     expect(transport.sent).toEqual([])
     expect(await outcome(r.message)).toMatchObject({ status: 'skipped', skipReason: expect.stringContaining('indirizzo') })
   })
@@ -155,7 +165,7 @@ describe('I1: who withdrew while the email waited in the queue does not get it',
   test('still subscribed, with consent: it leaves', async () => {
     const q = await queued('list')
     const transport = memoryTransport()
-    await runQueueOnce({ transport })
+    await runQueueOnce({ transport, now: inSendWindow() })
     expect(transport.sent.map(m => m.to)).toEqual([q.anna.email])
   })
 
@@ -170,10 +180,18 @@ describe('I1: who withdrew while the email waited in the queue does not get it',
 describe('I3: the summary counts the same people the send will reach', () => {
   test('marketing (no orders.view) sees the people of a segment on spending', async () => {
     const anna = await person(accountId, 'Anna')
-    await adminDb.insert(orders).values({ accountId, contactId: anna.id, channel: 'banco', status: 'completed', totalCents: 60_000, paidCents: 60_000, orderedAt: new Date() })
+    await adminDb
+      .insert(orders)
+      .values({ accountId, contactId: anna.id, channel: 'banco', status: 'completed', totalCents: 60_000, paidCents: 60_000, orderedAt: new Date() })
     const [s] = await adminDb
       .insert(segments)
-      .values({ accountId, name: 'Spesa alta', objectType: 'contact', kind: 'dynamic', definition: { match: 'all', conditions: [{ field: 'orders.total_12m', op: 'gt', value: 500 }] } })
+      .values({
+        accountId,
+        name: 'Spesa alta',
+        objectType: 'contact',
+        kind: 'dynamic',
+        definition: { match: 'all', conditions: [{ field: 'orders.total_12m', op: 'gt', value: 500 }] },
+      })
       .returning({ id: segments.id })
     const [c] = await adminDb
       .insert(campaigns)
@@ -192,7 +210,9 @@ describe('I4: the rules hold in the database too, not only in the services', () 
   const asUser = (userId: string, q: ReturnType<typeof sql>) => withUserDb(userId, tx => tx.execute(q))
   let owner: string
   beforeEach(async () => {
-    const [m] = await adminDb.execute<{ user_id: string }>(sql`select user_id from memberships where account_id = ${accountId} limit 1`).then(r => r as unknown as { user_id: string }[])
+    const [m] = await adminDb
+      .execute<{ user_id: string }>(sql`select user_id from memberships where account_id = ${accountId} limit 1`)
+      .then(r => r as unknown as { user_id: string }[])
     owner = m.user_id
   })
 
@@ -205,15 +225,25 @@ describe('I4: the rules hold in the database too, not only in the services', () 
 
   test('without "send" a campaign cannot be scheduled, and a scheduled one cannot be changed', async () => {
     const u = await createTestUser()
-    await adminDb.execute(sql`insert into roles (account_id, name, permissions) values (${accountId}, 'Bozze', ${JSON.stringify({ campaigns: ['view', 'edit'] })}::jsonb)`)
-    await adminDb.execute(sql`insert into memberships (account_id, user_id, role_id) select ${accountId}, ${u.userId}, id from roles where account_id = ${accountId} and name = 'Bozze'`)
+    await adminDb.execute(
+      sql`insert into roles (account_id, name, permissions) values (${accountId}, 'Bozze', ${JSON.stringify({ campaigns: ['view', 'edit'] })}::jsonb)`,
+    )
+    await adminDb.execute(
+      sql`insert into memberships (account_id, user_id, role_id) select ${accountId}, ${u.userId}, id from roles where account_id = ${accountId} and name = 'Bozze'`,
+    )
     const [c] = await adminDb.insert(campaigns).values({ accountId, name: 'Bozza', subject: 'x', blocks: [] }).returning({ id: campaigns.id })
     await expect(asUser(u.userId, sql`update campaigns set status = 'scheduled', scheduled_at = now() where id = ${c.id}`)).rejects.toThrow()
     await expect(
-      asUser(u.userId, sql`insert into campaigns (account_id, name, subject, blocks, status, scheduled_at) values (${accountId}, 'Furba', 'x', '[]', 'scheduled', now())`),
+      asUser(
+        u.userId,
+        sql`insert into campaigns (account_id, name, subject, blocks, status, scheduled_at) values (${accountId}, 'Furba', 'x', '[]', 'scheduled', now())`,
+      ),
     ).rejects.toThrow()
     await expect(asUser(u.userId, sql`update campaigns set name = 'Bozza 2' where id = ${c.id}`)).resolves.toBeDefined()
-    await adminDb.update(campaigns).set({ status: 'scheduled', scheduledAt: new Date(Date.now() + 3_600_000) }).where(eq(campaigns.id, c.id))
+    await adminDb
+      .update(campaigns)
+      .set({ status: 'scheduled', scheduledAt: new Date(Date.now() + 3_600_000) })
+      .where(eq(campaigns.id, c.id))
     await expect(asUser(owner, sql`update campaigns set blocks = '[{"id":"x","type":"divider"}]' where id = ${c.id}`)).rejects.toThrow()
   })
 
@@ -225,9 +255,11 @@ describe('I4: the rules hold in the database too, not only in the services', () 
     await expect(insert(sql`(${accountId}, null, 'chiunque@example.com', 'test', 'x', 'queued', ${owner}, null)`)).rejects.toThrow()
     await expect(insert(sql`(${accountId}, ${anna.id}, ${anna.email}, 'single', 'x', 'sent', ${owner}, null)`)).rejects.toThrow()
     await expect(insert(sql`(${accountId}, ${anna.id}, ${anna.email}, 'single', 'x', 'queued', ${owner}, null)`)).resolves.toBeDefined()
-    await adminDb.insert(emailMessages).values(
-      Array.from({ length: 50 }, () => ({ accountId, contactId: anna.id, toEmail: anna.email, kind: 'single' as const, subject: 'x', createdBy: owner })),
-    )
+    await adminDb
+      .insert(emailMessages)
+      .values(
+        Array.from({ length: 50 }, () => ({ accountId, contactId: anna.id, toEmail: anna.email, kind: 'single' as const, subject: 'x', createdBy: owner })),
+      )
     await expect(insert(sql`(${accountId}, ${anna.id}, ${anna.email}, 'single', 'x', 'queued', ${owner}, null)`)).rejects.toThrow()
   })
 
@@ -259,8 +291,18 @@ describe('I5: a click after the order does not take the sale away', () => {
     })
     await adminDb
       .insert(orders)
-      .values({ accountId, contactId: mario.id, channel: 'banco', status: 'completed', totalCents: 4200, paidCents: 4200, orderedAt: new Date('2026-11-03T10:00:00Z') })
-    const [{ user_id }] = await adminDb.execute<{ user_id: string }>(sql`select user_id from memberships where account_id = ${accountId} limit 1`).then(r => r as unknown as { user_id: string }[])
+      .values({
+        accountId,
+        contactId: mario.id,
+        channel: 'banco',
+        status: 'completed',
+        totalCents: 4200,
+        paidCents: 4200,
+        orderedAt: new Date('2026-11-03T10:00:00Z'),
+      })
+    const [{ user_id }] = await adminDb
+      .execute<{ user_id: string }>(sql`select user_id from memberships where account_id = ${accountId} limit 1`)
+      .then(r => r as unknown as { user_id: string }[])
     const r = await withUserDb(user_id, tx => campaignReport(tx, accountId, c.id, grantFor('titolare')))
     expect(r.sales).toEqual({ orders: 1, totalCents: 4200 })
   })

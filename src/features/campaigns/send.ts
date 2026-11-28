@@ -1,10 +1,11 @@
 import 'server-only'
 import { createHash, createHmac, timingSafeEqual } from 'node:crypto'
-import { and, count, eq, inArray, sql } from 'drizzle-orm'
+import { and, count, eq, inArray, isNull, sql } from 'drizzle-orm'
 import { adminDb } from '@/db/admin'
 import { asMailRole, withMailDb, withUserDb } from '@/db/client'
 import { campaigns, emailMessages, emailSettings } from '@/db/schema'
 import { rampLimit } from '@/features/email/queue'
+import { DEFAULT_WEEKLY_ADVICE, overWeeklyAdvice } from '@/features/email/weekly-advice'
 import { syncLinkedLists } from '@/features/mailing-lists/service'
 import { requirePermission } from '@/features/members/permissions'
 import { fail, ok, type ActionResult } from '@/lib/action-result'
@@ -32,22 +33,35 @@ function fingerprint(c: Pick<CampaignRow, 'audience' | 'subject' | 'preheader' |
 
 type SummaryPayload = { c: string; f: string; n: number; e: number }
 
-function signSummary(p: SummaryPayload): string {
+/** A small signed payload (summaries of campaigns and automations): readable, but not changeable. */
+export function signPayload(p: object): string {
   const data = Buffer.from(JSON.stringify(p)).toString('base64url')
   return `${data}.${createHmac('sha256', secret()).update(data).digest('base64url')}`
 }
 
-function readSummary(token: string): SummaryPayload | null {
+export function readPayload<T>(token: string): T | null {
   const [data, sig] = token.split('.')
   if (!data || !sig) return null
   const expected = createHmac('sha256', secret()).update(data).digest()
   const given = Buffer.from(sig, 'base64url')
   if (given.length !== expected.length || !timingSafeEqual(given, expected)) return null
   try {
-    return JSON.parse(Buffer.from(data, 'base64url').toString('utf8')) as SummaryPayload
+    return JSON.parse(Buffer.from(data, 'base64url').toString('utf8')) as T
   } catch {
     return null
   }
+}
+
+const signSummary = (p: SummaryPayload) => signPayload(p)
+const readSummary = (token: string) => readPayload<SummaryPayload>(token)
+
+/** Why a summary token no longer approves this campaign (null when it does). */
+export function checkSummaryToken(token: string, c: Pick<CampaignRow, 'id' | 'audience' | 'subject' | 'preheader' | 'blocks'>, now: Date): string | null {
+  const s = readSummary(token)
+  if (!s || s.c !== c.id || s.e < now.getTime()) return 'Rivedi il riepilogo prima di continuare'
+  if (fingerprint(c) !== s.f) return 'L’email è cambiata dopo il riepilogo: rivedilo'
+  if (s.n === 0) return 'Nessuno la riceverebbe: cambia il pubblico'
+  return null
 }
 
 export type CampaignSummary = AudienceResult['excluded'] & {
@@ -55,6 +69,12 @@ export type CampaignSummary = AudienceResult['excluded'] & {
   /** Promotional emails that can still leave today because of the ramp-up of new accounts (null = no limit). */
   todayLimit: number | null
   suspended: boolean
+  /** Recipients who already got the advised number of promotional emails this week (advice, not a limit). */
+  overAdvice: number
+  weeklyAdvice: number
+  skipOverAdvice: boolean
+  /** The window of the promotional emails, Rome hours. */
+  window: { from: number; to: number }
   token: string
 }
 
@@ -78,17 +98,31 @@ export async function summaryFor(ctx: ServiceCtx, campaignId: string, now = new 
         .where(
           and(
             eq(emailMessages.accountId, ctx.accountId),
-            eq(emailMessages.kind, 'campaign'),
+            inArray(emailMessages.kind, ['campaign', 'automation']),
             sql`${emailMessages.sentAt} >= (date_trunc('day', ${now.toISOString()}::timestamptz at time zone 'Europe/Rome')) at time zone 'Europe/Rome'`,
           ),
         )
       todayLimit = Math.max(0, limit - n)
     }
+    const busy = c.audience.skipOverAdvice
+      ? []
+      : await asMailRole(tx, ctx.accountId, () =>
+          overWeeklyAdvice(
+            tx,
+            ctx.accountId,
+            audience.recipients.map(r => r.contactId),
+            now,
+          ),
+        )
     return ok({
       ...audience.excluded,
       recipients: audience.recipients.length,
       todayLimit,
       suspended: !!settings?.suspendedAt,
+      overAdvice: busy.length,
+      weeklyAdvice: settings?.weeklyAdvice ?? DEFAULT_WEEKLY_ADVICE,
+      skipOverAdvice: !!c.audience.skipOverAdvice,
+      window: { from: settings?.sendFromHour ?? 8, to: settings?.sendToHour ?? 21 },
       token: signSummary({ c: c.id, f: fingerprint(c), n: audience.recipients.length, e: now.getTime() + SUMMARY_VALID_MS }),
     })
   })
@@ -119,12 +153,16 @@ export async function sendCampaignFor(
   return withUserDb(ctx.userId, async tx => {
     const c = await getCampaign(tx, ctx.accountId, campaignId)
     if (!c) return fail('Campagna non trovata', 'not_found')
+    if (c.automationId) return fail('Un’uscita della newsletter non si invia: si approva, e parte alla sua ora', 'conflict')
     if (c.status !== 'draft') return fail('La campagna è già stata inviata o programmata', 'conflict')
     if (fingerprint(c) !== s.f) return fail('La campagna è cambiata dopo il riepilogo: rivedilo prima di inviare', 'invalid')
     if (s.n === 0) return fail('Nessuno riceverebbe questa campagna: cambia il pubblico', 'invalid')
     const [settings] = await tx.select({ suspendedAt: emailSettings.suspendedAt }).from(emailSettings).where(eq(emailSettings.accountId, ctx.accountId))
     if (settings?.suspendedAt) return fail('Invii sospesi per troppe segnalazioni di spam: contatta l’assistenza', 'forbidden')
-    await tx.update(campaigns).set({ status: 'scheduled', scheduledAt: at, sentBy: ctx.userId, sendError: null, updatedAt: now }).where(eq(campaigns.id, campaignId))
+    await tx
+      .update(campaigns)
+      .set({ status: 'scheduled', scheduledAt: at, sentBy: ctx.userId, sendError: null, updatedAt: now })
+      .where(eq(campaigns.id, campaignId))
     return ok({ scheduledAt: at })
   })
 }
@@ -137,7 +175,7 @@ export async function cancelScheduledFor(ctx: ServiceCtx, campaignId: string): P
     tx
       .update(campaigns)
       .set({ status: 'draft', scheduledAt: null, updatedAt: new Date() })
-      .where(and(eq(campaigns.accountId, ctx.accountId), eq(campaigns.id, campaignId), eq(campaigns.status, 'scheduled')))
+      .where(and(eq(campaigns.accountId, ctx.accountId), eq(campaigns.id, campaignId), eq(campaigns.status, 'scheduled'), isNull(campaigns.automationId)))
       .returning({ id: campaigns.id }),
   )
   return rows.length ? ok(null) : fail('Si annulla solo una campagna programmata che non è ancora partita', 'conflict')

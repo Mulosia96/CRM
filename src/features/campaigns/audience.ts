@@ -3,6 +3,7 @@ import { adminDb } from '@/db/admin'
 import type { Tx } from '@/db/client'
 import { contacts, emailSuppressions, listSubscriptions, type Audience } from '@/db/schema'
 import { segmentWhere } from '@/features/segments/service'
+import { overWeeklyAdvice } from '@/features/email/weekly-advice'
 
 export type ExcludeReason = 'noEmail' | 'noConsent' | 'unsubscribed' | 'blocked' | 'inTrash'
 /** One way a person reaches the campaign (a list or a segment), with the reason it does not admit them, if any. */
@@ -10,7 +11,7 @@ export type Candidate = { contactId: string; email: string | null; via: 'list' |
 export type Recipient = { contactId: string; email: string; via: 'list' | 'segment' }
 export type AudienceResult = {
   recipients: Recipient[]
-  excluded: Record<ExcludeReason, number> & { excludedByRule: number; sameEmail: number }
+  excluded: Record<ExcludeReason, number> & { excludedByRule: number; sameEmail: number; overAdvice: number }
 }
 
 /** Most telling first: what the summary says for a person no path admits. */
@@ -21,7 +22,16 @@ const PRIORITY: ExcludeReason[] = ['inTrash', 'noEmail', 'blocked', 'noConsent',
  * minus the exclusions, and one email per address however it is written.
  */
 export function combineAudience(candidates: Candidate[], excludedIds: Set<string>): AudienceResult {
-  const excluded: AudienceResult['excluded'] = { noEmail: 0, noConsent: 0, unsubscribed: 0, blocked: 0, inTrash: 0, excludedByRule: 0, sameEmail: 0 }
+  const excluded: AudienceResult['excluded'] = {
+    noEmail: 0,
+    noConsent: 0,
+    unsubscribed: 0,
+    blocked: 0,
+    inTrash: 0,
+    excludedByRule: 0,
+    sameEmail: 0,
+    overAdvice: 0,
+  }
   const byContact = new Map<string, Candidate[]>()
   for (const c of candidates) byContact.set(c.contactId, [...(byContact.get(c.contactId) ?? []), c])
   const recipients: Recipient[] = []
@@ -60,7 +70,6 @@ const consentOf = (accountId: string) =>
 
 /** The people of the lists and segments of an audience, with the reason each path admits them or not. */
 export async function resolveAudience(tx: Tx, accountId: string, audience: Audience, now: Date): Promise<AudienceResult> {
-  void now
   const candidates: Candidate[] = []
 
   if (audience.lists.length > 0) {
@@ -132,5 +141,21 @@ export async function resolveAudience(tx: Tx, accountId: string, audience: Audie
     for (const r of rows) excludedIds.add(r.id)
   }
 
-  return combineAudience(candidates, excludedIds)
+  const result = combineAudience(candidates, excludedIds)
+  if (!audience.skipOverAdvice) return result
+  // Chosen in the summary: who is over the weekly advice is left out.
+  const busy = new Set(
+    (
+      await overWeeklyAdvice(
+        tx,
+        accountId,
+        result.recipients.map(r => r.contactId),
+        now,
+      )
+    ).map(o => o.contactId),
+  )
+  return {
+    recipients: result.recipients.filter(r => !busy.has(r.contactId)),
+    excluded: { ...result.excluded, overAdvice: busy.size },
+  }
 }

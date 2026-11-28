@@ -9,6 +9,7 @@ import { can } from '@/features/members/permissions'
 import { getAppContext } from '@/lib/context'
 import { guard } from '@/lib/guard'
 import { CampaignEditor } from './campaign-editor'
+import { formatDateTime } from '@/lib/format'
 
 export const metadata = { title: 'Modifica campagna' }
 
@@ -26,11 +27,26 @@ export default async function EditCampaignPage({ params }: PageProps<'/campagne/
   })
   if (!data) notFound()
   const { campaign, lists, segments } = data
-  if (campaign.status !== 'draft') redirect(`/campagne/${id}`)
+  // An approved issue of a newsletter can still be changed: saving takes the approval away.
+  const approvedIssue = !!campaign.automationId && campaign.status === 'scheduled'
+  if (campaign.status !== 'draft' && !approvedIssue) redirect(`/campagne/${id}`)
   const content = contentOf(campaign)
   return (
     <div className="mx-auto max-w-7xl space-y-4 p-4 md:p-6">
-      <PageHeader back={{ href: `/campagne`, label: 'Tutte le campagne' }} title={campaign.name} description="Bozza: nessuno la riceve finché non la invii." />
+      <PageHeader
+        back={{ href: `/campagne`, label: 'Tutte le campagne' }}
+        title={campaign.name}
+        description={
+          campaign.automationId
+            ? `Uscita della newsletter: parte ${campaign.scheduledAt ? `il ${formatDateTime(campaign.scheduledAt)}` : 'alla sua ora'} solo se qualcuno la approva dal riepilogo.`
+            : 'Bozza: nessuno la riceve finché non la invii.'
+        }
+      />
+      {approvedIssue && (
+        <p role="status" className="rounded-lg border border-warning/60 bg-warning/10 p-3 text-sm">
+          Questa uscita è approvata. Se la cambi, torna da approvare.
+        </p>
+      )}
       {campaign.sendError && (
         <p role="alert" className="rounded-lg border border-destructive/40 bg-destructive/10 p-3 text-sm">
           La campagna programmata non è partita ed è tornata bozza: {campaign.sendError}. Controlla chi la riceve, poi riprogrammala dal riepilogo.

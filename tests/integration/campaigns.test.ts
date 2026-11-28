@@ -13,7 +13,7 @@ import { saveSegmentFor } from '@/features/segments/service'
 import { saveTemplateFor } from '@/features/email/templates-saved'
 import { grantFor, type PresetKey } from '@/features/members/permissions'
 import type { ServiceCtx } from '@/lib/service-ctx'
-import { createTestAccount, createTestUser, memberWithRole, resetDb } from './helpers'
+import { createTestAccount, createTestUser, memberWithRole, resetDb, inSendWindow } from './helpers'
 
 let owner: ServiceCtx
 let accountId: string
@@ -214,7 +214,7 @@ describe('audience, summary and sending', () => {
     const s = await summaryFor(owner, id)
     if (!s.ok) throw new Error(s.error)
     await sendCampaignFor(owner, id, { at: 'now' }, s.data.token)
-    const now = new Date(Date.now() + 1000)
+    const now = inSendWindow(new Date(Date.now() + 1000))
     await dueWork(now)
     await dueWork(now)
     const queued = await adminDb.select().from(emailMessages).where(eq(emailMessages.campaignId, id))

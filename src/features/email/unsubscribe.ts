@@ -3,7 +3,8 @@ import { createHash, randomBytes } from 'node:crypto'
 import { and, eq, inArray, isNull, ne, sql } from 'drizzle-orm'
 import { adminDb } from '@/db/admin'
 import { withMailDb, type Tx } from '@/db/client'
-import { accounts, campaigns, emailMessages, forms, listSubscriptions, mailingLists } from '@/db/schema'
+import { accounts, automationEnrollments, campaigns, emailMessages, forms, listSubscriptions, mailingLists } from '@/db/schema'
+import { exitAllAutomations, UNSUBSCRIBED } from '@/features/automations/exit'
 import { currentConsentStatus, DEFAULT_NOTICE, recordConsent } from '@/features/gdpr/consents'
 import { recordTimeline } from '@/features/timeline/service'
 import { fail, ok, type ActionResult } from '@/lib/action-result'
@@ -86,9 +87,11 @@ export async function applyUnsubscribe(token: string, choice: { lists: string[] 
   const m = await messageFor(token, 'u')
   if (!m) return fail('Il link non è valido', 'not_found')
   await withMailDb(m.accountId, async tx => {
-    const [msg] = await tx.select({ contactId: emailMessages.contactId }).from(emailMessages).where(eq(emailMessages.id, m.id))
+    const [msg] = await tx.select({ contactId: emailMessages.contactId, kind: emailMessages.kind }).from(emailMessages).where(eq(emailMessages.id, m.id))
     if (!msg?.contactId) return
     await leave(tx, m.accountId, msg.contactId, choice)
+    // From an email of an automation, or from every promotional email: out of all the automations of the business.
+    if (msg.kind === 'automation' || choice === 'all') await exitAllAutomations(tx, m.accountId, msg.contactId, UNSUBSCRIBED)
     await tx
       .update(emailMessages)
       .set({ unsubscribedAt: new Date() })
@@ -103,10 +106,13 @@ export async function oneClickUnsubscribe(token: string): Promise<ActionResult<n
   if (!m) return fail('Il link non è valido', 'not_found')
   const lists = await withMailDb(m.accountId, async tx => {
     const [row] = await tx
-      .select({ audience: campaigns.audience, via: emailMessages.via })
+      .select({ audience: campaigns.audience, via: emailMessages.via, kind: emailMessages.kind, startList: automationEnrollments.listId })
       .from(emailMessages)
       .leftJoin(campaigns, eq(campaigns.id, emailMessages.campaignId))
+      .leftJoin(automationEnrollments, eq(automationEnrollments.id, emailMessages.enrollmentId))
       .where(eq(emailMessages.id, m.id))
+    // An automation that started from a list: leaving that list; any other automation: the general consent.
+    if (row?.kind === 'automation') return row.startList ? [row.startList] : []
     // Reached only through a segment: leaving the lists would change nothing, so the general consent goes.
     return row?.via === 'segment' ? [] : (row?.audience?.lists ?? [])
   })

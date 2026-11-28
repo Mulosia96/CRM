@@ -73,3 +73,35 @@ export async function saveEmailSettingsFor(ctx: ServiceCtx, input: z.input<typeo
   )
   return ok(null)
 }
+
+export type SendingRules = { sendFromHour: number; sendToHour: number; weeklyAdvice: number }
+
+/** When promotional emails leave (Rome hours) and how many a week we advise per person. */
+export async function getSendingRules(tx: Tx, accountId: string): Promise<SendingRules> {
+  const [row] = await tx.select().from(emailSettings).where(eq(emailSettings.accountId, accountId))
+  return { sendFromHour: row?.sendFromHour ?? 8, sendToHour: row?.sendToHour ?? 21, weeklyAdvice: row?.weeklyAdvice ?? 3 }
+}
+
+const rulesInput = z
+  .object({
+    sendFromHour: z.number().int().min(0).max(23),
+    sendToHour: z.number().int().min(1).max(24),
+    weeklyAdvice: z.number().int().min(1, 'Almeno 1 email a settimana').max(14, 'Al massimo 14 email a settimana'),
+  })
+  .refine(v => v.sendFromHour < v.sendToHour, 'L’ora di inizio deve venire prima di quella di fine')
+
+/** Same permission as the rest of the email settings (the row is written under the campaigns.edit policy). */
+export async function saveSendingRulesFor(ctx: ServiceCtx, input: SendingRules): Promise<ActionResult<null>> {
+  const denied = requirePermission(ctx, 'campaigns', 'edit')
+  if (denied) return denied
+  const parsed = rulesInput.safeParse(input)
+  if (!parsed.success) return fail(parsed.error.issues[0].message, 'invalid')
+  const values = { ...parsed.data, updatedAt: new Date() }
+  await withUserDb(ctx.userId, tx =>
+    tx
+      .insert(emailSettings)
+      .values({ accountId: ctx.accountId, ...values })
+      .onConflictDoUpdate({ target: emailSettings.accountId, set: values }),
+  )
+  return ok(null)
+}

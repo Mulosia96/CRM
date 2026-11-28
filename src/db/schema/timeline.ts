@@ -77,6 +77,11 @@ export type AuditAction =
   | 'account_export'
   | 'site_key_created'
   | 'site_key_revoked'
+  | 'automation_activated'
+  | 'automation_paused'
+  | 'automation_resumed'
+  | 'automation_off'
+  | 'automation_changed'
 
 /** Sensitive operations. Owners read it; members can only append; nobody edits or deletes. */
 export const auditLog = pgTable(

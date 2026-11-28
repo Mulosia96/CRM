@@ -3,7 +3,7 @@
 - Leggi sempre `PROGETTO.md` all'inizio di ogni sessione: è la memoria del progetto.
 - A fine sessione aggiorna `PROGETTO.md` (decisioni, domande aperte, registro sessioni, % contesto chiaro, data ultimo aggiornamento).
 - Lingua di lavoro: italiano.
-- Fase attuale: tappa 4 (email, liste, campagne ed eventi): codice completato, unito in `main` e su GitHub; manca la prova di invio vero con Simone (Task 17, dopo il suo Task 0: dominio, Amazon SES, DNS, CRM online in prova).
+- Fase attuale: tappa 5 (automazioni): codice completato nella PR #2, da rivedere e unire. Tappa 6 (report e dashboard): piano scritto, da approvare con Simone. Tappa 4: manca la prova di invio vero con Simone (Task 17, dopo il suo Task 0: dominio, Amazon SES, DNS, CRM online in prova).
 - Task 0 rimandato da Simone il 2026-11-27: la lista di cosa attivare dopo è `docs/da-attivare.md`; bozze legali in `docs/legale/`.
 
 ## Sviluppo

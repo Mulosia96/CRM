@@ -30,6 +30,11 @@ const ACTION_LABEL: Record<AuditAction, string> = {
   account_export: 'Esportazione completa dei dati',
   site_key_created: 'Nuova chiave per un sito',
   site_key_revoked: 'Chiave di un sito revocata',
+  automation_activated: 'Automazione accesa',
+  automation_paused: 'Automazione in pausa',
+  automation_resumed: 'Automazione ripresa',
+  automation_off: 'Automazione spenta',
+  automation_changed: 'Automazione accesa modificata',
 }
 
 export default async function AuditPage({ searchParams }: PageProps<'/impostazioni/registro'>) {

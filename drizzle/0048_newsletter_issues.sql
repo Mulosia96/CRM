@@ -1,0 +1,1 @@
+CREATE UNIQUE INDEX "campaigns_issue_idx" ON "campaigns" USING btree ("automation_id","scheduled_at") WHERE "campaigns"."automation_id" is not null;

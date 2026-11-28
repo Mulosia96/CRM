@@ -14,6 +14,7 @@ import { guard } from '@/lib/guard'
 import { formatEuro } from '@/lib/money'
 import { cn } from '@/lib/utils'
 import { CancelScheduled } from './cancel-scheduled'
+import { IssueActions } from './issue-actions'
 import { SegmentFromOutcome } from './segment-from-outcome'
 
 export const metadata = { title: 'Campagna' }
@@ -63,8 +64,21 @@ export default async function CampaignPage({ params, searchParams }: PageProps<'
         back={{ href: '/campagne', label: 'Tutte le campagne' }}
         title={campaign.name}
         description={campaign.subject}
-        actions={due && can(ctx.role, 'campaigns', 'send') && <CancelScheduled id={campaign.id} />}
+        actions={
+          due &&
+          (campaign.automationId ? (
+            <IssueActions id={campaign.id} canApprove={can(ctx.role, 'automations', 'send')} canEdit={can(ctx.role, 'campaigns', 'edit')} />
+          ) : (
+            can(ctx.role, 'campaigns', 'send') && <CancelScheduled id={campaign.id} />
+          ))
+        }
       />
+      {campaign.automationId && (
+        <p className="text-sm text-muted-foreground">
+          Uscita della newsletter{campaign.status === 'scheduled' ? ', approvata: parte alla sua ora.' : '.'}
+          {campaign.status === 'skipped' && campaign.sendError ? ` ${campaign.sendError}.` : ''}
+        </p>
+      )}
       <p role="status" className="text-lg font-medium">
         {campaignStatusLabel(campaign)}
         {report.queued > 0 && <span className="ml-2 text-base font-normal text-muted-foreground">({NUMBER(report.queued)} ancora in coda)</span>}
@@ -144,7 +158,9 @@ export default async function CampaignPage({ params, searchParams }: PageProps<'
                   </li>
                 ))}
               </ul>
-              {people.length === 100 && <p className="text-sm text-muted-foreground">Mostrate le prime 100 persone: il segmento e il file le comprendono tutte.</p>}
+              {people.length === 100 && (
+                <p className="text-sm text-muted-foreground">Mostrate le prime 100 persone: il segmento e il file le comprendono tutte.</p>
+              )}
               {can(ctx.role, 'segments', 'edit') && (
                 <SegmentFromOutcome key={outcome.key} id={id} outcome={outcome.key} defaultName={`${campaign.name}: ${outcome.label.toLowerCase()}`} />
               )}

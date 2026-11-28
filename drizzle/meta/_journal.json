@@ -302,6 +302,76 @@
       "when": 1793786600660,
       "tag": "0042_email_insert_rule",
       "breakpoints": true
+    },
+    {
+      "idx": 43,
+      "version": "7",
+      "when": 1795811908288,
+      "tag": "0043_automations",
+      "breakpoints": true
+    },
+    {
+      "idx": 44,
+      "version": "7",
+      "when": 1795811914279,
+      "tag": "0044_automations_rules",
+      "breakpoints": true
+    },
+    {
+      "idx": 45,
+      "version": "7",
+      "when": 1795812203613,
+      "tag": "0045_automation_signals",
+      "breakpoints": true
+    },
+    {
+      "idx": 46,
+      "version": "7",
+      "when": 1795813550620,
+      "tag": "0046_automation_steps_rules",
+      "breakpoints": true
+    },
+    {
+      "idx": 47,
+      "version": "7",
+      "when": 1795814116924,
+      "tag": "0047_automation_segment_seen",
+      "breakpoints": true
+    },
+    {
+      "idx": 48,
+      "version": "7",
+      "when": 1795814840102,
+      "tag": "0048_newsletter_issues",
+      "breakpoints": true
+    },
+    {
+      "idx": 49,
+      "version": "7",
+      "when": 1795814841019,
+      "tag": "0049_newsletter_issues_guard",
+      "breakpoints": true
+    },
+    {
+      "idx": 50,
+      "version": "7",
+      "when": 1795814859223,
+      "tag": "0050_campaigns_mail_insert",
+      "breakpoints": true
+    },
+    {
+      "idx": 51,
+      "version": "7",
+      "when": 1795831684857,
+      "tag": "0051_automations_trash",
+      "breakpoints": true
+    },
+    {
+      "idx": 52,
+      "version": "7",
+      "when": 1795833527292,
+      "tag": "0052_automation_signal_order_fast",
+      "breakpoints": true
     }
   ]
 }

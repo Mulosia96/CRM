@@ -7,9 +7,21 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { segmentFromOutcome } from '@/features/campaigns/actions'
 import type { Outcome } from '@/features/campaigns/report'
+import type { ActionResult } from '@/lib/action-result'
 
 /** "Crea un segmento con queste persone": a fixed segment, to write to them again. */
-export function SegmentFromOutcome({ id, outcome, defaultName }: { id: string; outcome: Outcome; defaultName: string }) {
+export function SegmentFromOutcome({
+  id,
+  outcome,
+  defaultName,
+  create,
+}: {
+  id: string
+  outcome: Outcome | string
+  defaultName: string
+  /** Another way to make it (the results of an automation); by default, from an outcome of the campaign. */
+  create?: (name: string) => Promise<ActionResult<{ id: string }>>
+}) {
   const [name, setName] = useState(defaultName)
   const [result, setResult] = useState<{ error: string } | { segmentId: string } | null>(null)
   const [pending, startTransition] = useTransition()
@@ -28,7 +40,7 @@ export function SegmentFromOutcome({ id, outcome, defaultName }: { id: string; o
       onSubmit={e => {
         e.preventDefault()
         startTransition(async () => {
-          const r = await segmentFromOutcome(id, outcome, name)
+          const r = create ? await create(name) : await segmentFromOutcome(id, outcome as Outcome, name)
           setResult(r.ok ? { segmentId: r.data.id } : { error: r.error })
         })
       }}

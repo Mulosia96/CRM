@@ -1,0 +1,1 @@
+CREATE POLICY "campaigns_mail_insert" ON "campaigns" AS PERMISSIVE FOR INSERT TO "crm_mail" WITH CHECK ("campaigns"."account_id" = (select public.mail_account_id()));
