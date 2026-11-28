@@ -9,6 +9,7 @@ import {
   addOrder,
   addPendingSubscription,
   addSentCampaignEmail,
+  addBirthdayAutomation,
   grantEmailConsent,
   setModules,
   setTheme,
@@ -19,10 +20,7 @@ import {
 async function violations(page: Page) {
   // The email preview is a sandboxed frame without scripts: axe cannot run inside it (it waits forever), and it shows
   // the email, not the CRM.
-  const r = await new AxeBuilder({ page })
-    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
-    .exclude('iframe[title="Anteprima dell’email"]')
-    .analyze()
+  const r = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).exclude('iframe[title="Anteprima dell’email"]').analyze()
   return r.violations.map(v => `${v.id}: ${v.nodes.map(n => n.target.join(' ')).join(' | ')}`)
 }
 
@@ -85,6 +83,30 @@ for (const theme of ['dark', 'light'] as const) {
       expect(await violations(visitor), path.split('/')[1]).toEqual([])
     }
     await context.close()
+  })
+
+  test(`the automation pages have no accessibility violations, theme ${theme}`, async ({ page, loggedInOwner }) => {
+    test.setTimeout(180_000)
+    const { accountId, userId } = loggedInOwner
+    await setModules(accountId, { campaigns: true })
+    await setTheme(userId, theme)
+    const anna = await addContact(accountId, { firstName: 'Anna' })
+    const { id, emailId } = await addBirthdayAutomation(accountId)
+    for (const path of [
+      '/automazioni',
+      '/automazioni/nuova',
+      `/automazioni/${id}`,
+      `/automazioni/${id}/accendi`,
+      `/automazioni/${id}/risultati`,
+      `/automazioni/${id}/risultati?persone=entered`,
+      `/automazioni/${id}/email/${emailId}`,
+      `/contatti/${anna}`,
+    ]) {
+      await page.goto(path)
+      await expect(page.locator('html')).toHaveClass(new RegExp(`\\b${theme}\\b`))
+      await expect(page.getByRole('heading', { level: 1 })).toBeVisible({ timeout: 30_000 })
+      expect(await violations(page), path).toEqual([])
+    }
   })
 
   test(`the sign-in page has no accessibility violations, theme ${theme}`, async ({ browser }) => {
