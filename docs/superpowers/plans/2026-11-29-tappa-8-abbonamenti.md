@@ -75,133 +75,133 @@ Valgono tutti i Global Constraints delle tappe 1–7: colori solo come token; `P
 
 ### Task 1: Piani, abbonamenti e stato dell'account
 
-- [ ] **Step 1:** tabelle e migrazione:
+- [x] **Step 1:** tabelle e migrazione:
   - `plans` (`key` 'base' | 'pro', nome, prezzo mensile e annuale in centesimi, `limits` jsonb, id dei prezzi Stripe, attivo);
   - `subscriptions` (una per account: piano, periodo mensile o annuale, stato `trialing` | `active` | `past_due` | `read_only` | `cancelled` | `suspended`, fine della prova, fine del periodo, `cancel_at`, id cliente e abbonamento Stripe, `free_until`, limiti personalizzati);
   - `billing_events` (id evento Stripe unico, tipo, data, account, contenuto ridotto senza dati personali).
   RLS: il titolare legge l'abbonamento del suo account; nessun utente scrive (solo il sistema).
-- [ ] **Step 2:** `accountStatus(accountId)`: lo stato in parole ("Prova gratuita: mancano 9 giorni", "Pagamento non riuscito", "Sola lettura"…) e i limiti effettivi (piano + personalizzati). Lo legge `getAppContext`, così ogni pagina sa se l'account è scrivibile.
-- [ ] **Step 3:** funzione SQL `account_writable(account)`, e `permitted_account_ids` aggiornata: per un account non scrivibile restituisce solo `view` ed `export`. Test di integrazione: un ruolo Titolare di un account in sola lettura non inserisce né modifica in nessuna tabella con `permissionPolicies`.
-- [ ] **Step 4:** gli account già esistenti (tra cui quello di Scrok) partono con il piano Pro e `free_until` lontano, così niente cambia per loro.
-- [ ] **Step 5:** commit `feat(abbonamenti): piani e stato dell'account`.
+- [x] **Step 2:** `accountStatus(accountId)`: lo stato in parole ("Prova gratuita: mancano 9 giorni", "Pagamento non riuscito", "Sola lettura"…) e i limiti effettivi (piano + personalizzati). Lo legge `getAppContext`, così ogni pagina sa se l'account è scrivibile.
+- [x] **Step 3:** funzione SQL `account_writable(account)`, e `permitted_account_ids` aggiornata: per un account non scrivibile restituisce solo `view` ed `export`. Test di integrazione: un ruolo Titolare di un account in sola lettura non inserisce né modifica in nessuna tabella con `permissionPolicies`.
+- [x] **Step 4:** gli account già esistenti (tra cui quello di Scrok) partono con il piano Pro e `free_until` lontano, così niente cambia per loro.
+- [x] **Step 5:** commit `feat(abbonamenti): piani e stato dell'account`.
 
 ### Task 2: Iscrizione con prova gratuita e documenti legali
 
-- [ ] **Step 1:** "Registrati" chiede, oltre a email e password, il nome dell'attività e la spunta "Accetto le condizioni del servizio e l'accordo sul trattamento dei dati" (con i link). Si salvano versione del documento, data e utente in `legal_acceptances`.
-- [ ] **Step 2:** al termine del benvenuto l'account parte in **prova del piano Pro per 14 giorni**, senza carta.
-- [ ] **Step 3:** pagine pubbliche `/condizioni`, `/privacy`, `/accordo-dati` e `/fornitori` dai file di `docs/legale/` (Markdown letto al build), con i segnaposto ancora evidenti finché Simone non li riempie. Link nel piè di pagina dell'accesso e nelle impostazioni.
-- [ ] **Step 4:** quando cambia la versione di un documento, il titolare al primo accesso lo riaccetta (un avviso con il riassunto delle modifiche).
-- [ ] **Step 5:** test (iscrizione senza spunta rifiutata, accettazione registrata, prova di 14 giorni a fine giornata di Roma) e commit `feat(abbonamenti): iscrizione con prova e documenti legali`.
+- [x] **Step 1:** "Registrati" chiede, oltre a email e password, il nome dell'attività e la spunta "Accetto le condizioni del servizio e l'accordo sul trattamento dei dati" (con i link). Si salvano versione del documento, data e utente in `legal_acceptances`.
+- [x] **Step 2:** al termine del benvenuto l'account parte in **prova del piano Pro per 14 giorni**, senza carta.
+- [x] **Step 3:** pagine pubbliche `/condizioni`, `/privacy`, `/accordo-dati` e `/fornitori` dai file di `docs/legale/` (Markdown letto al build), con i segnaposto ancora evidenti finché Simone non li riempie. Link nel piè di pagina dell'accesso e nelle impostazioni.
+- [x] **Step 4:** quando cambia la versione di un documento, il titolare al primo accesso lo riaccetta (un avviso con il riassunto delle modifiche).
+- [x] **Step 5:** test (iscrizione senza spunta rifiutata, accettazione registrata, prova di 14 giorni a fine giornata di Roma) e commit `feat(abbonamenti): iscrizione con prova e documenti legali`.
 
 ### Task 3: Scegliere un piano e pagare
 
-- [ ] **Step 1:** `BillingProvider` con `startCheckout(account, plan, period, promoCode?)`, `openPortal(account)` e `parseWebhook(body, signature)`. Versioni `stripe` e `fake`, scelte con `BILLING_PROVIDER` (`fake` in locale e nei test).
-- [ ] **Step 2:** pagina **Impostazioni → Abbonamento** (solo titolare):
+- [x] **Step 1:** `BillingProvider` con `startCheckout(account, plan, period, promoCode?)`, `openPortal(account)` e `parseWebhook(body, signature)`. Versioni `stripe` e `fake`, scelte con `BILLING_PROVIDER` (`fake` in locale e nei test).
+- [x] **Step 2:** pagina **Impostazioni → Abbonamento** (solo titolare):
   - piano attuale, stato, prossimo rinnovo, utilizzo con barre (utenti, contatti, email del mese);
   - confronto Base e Pro, mensile o annuale, prezzi IVA esclusa;
   - "Scegli Base" / "Scegli Pro" → Checkout; "Gestisci pagamento e ricevute" → Portale.
-- [ ] **Step 3:** campo "Codice sconto" passato a Checkout (codici creati da Simone in Stripe o nel pannello, Task 9).
-- [ ] **Step 4:** pagina di ritorno "Pagamento in corso…" che si aggiorna da sola e diventa "Grazie, il piano Pro è attivo" quando arriva il webhook.
-- [ ] **Step 5:** provider `fake`: la pagina locale "Paga (prova)" con i tre modi (carta, PayPal, addebito SEPA) e i pulsanti "Paga", "Rifiuta il pagamento" e, per SEPA, "Conferma dopo qualche giorno", che manda al CRM gli eventi firmati.
-- [ ] **Step 6:** test e commit `feat(abbonamenti): scelta del piano e pagamento`.
+- [x] **Step 3:** campo "Codice sconto" passato a Checkout (codici creati da Simone in Stripe o nel pannello, Task 9).
+- [x] **Step 4:** pagina di ritorno "Pagamento in corso…" che si aggiorna da sola e diventa "Grazie, il piano Pro è attivo" quando arriva il webhook.
+- [x] **Step 5:** provider `fake`: la pagina locale "Paga (prova)" con i tre modi (carta, PayPal, addebito SEPA) e i pulsanti "Paga", "Rifiuta il pagamento" e, per SEPA, "Conferma dopo qualche giorno", che manda al CRM gli eventi firmati.
+- [x] **Step 6:** test e commit `feat(abbonamenti): scelta del piano e pagamento`.
 
 ### Task 4: Webhook di Stripe
 
-- [ ] **Step 1:** route `POST /api/billing/webhook`: firma controllata, evento salvato una volta in `billing_events`, poi `applyBillingEvent` in una transazione.
-- [ ] **Step 2:** eventi gestiti: checkout completato, abbonamento creato, aggiornato o cancellato, fattura pagata, pagamento fallito. Ognuno aggiorna `subscriptions` solo se è più recente dell'ultimo applicato.
-- [ ] **Step 3:** registro delle attività dell'account ("Piano Pro attivato", "Pagamento non riuscito", "Disdetta richiesta") e email al titolare per pagamento non riuscito e disdetta.
-- [ ] **Step 4:** test di integrazione con eventi firmati dall'SDK: doppio invio, ordine invertito, firma sbagliata, account sconosciuto, cambio da Base a Pro e ritorno, annuale.
-- [ ] **Step 5:** commit `feat(abbonamenti): webhook di Stripe`.
+- [x] **Step 1:** route `POST /api/billing/webhook`: firma controllata, evento salvato una volta in `billing_events`, poi `applyBillingEvent` in una transazione.
+- [x] **Step 2:** eventi gestiti: checkout completato, abbonamento creato, aggiornato o cancellato, fattura pagata, pagamento fallito. Ognuno aggiorna `subscriptions` solo se è più recente dell'ultimo applicato.
+- [x] **Step 3:** registro delle attività dell'account ("Piano Pro attivato", "Pagamento non riuscito", "Disdetta richiesta") e email al titolare per pagamento non riuscito e disdetta.
+- [x] **Step 4:** test di integrazione con eventi firmati dall'SDK: doppio invio, ordine invertito, firma sbagliata, account sconosciuto, cambio da Base a Pro e ritorno, annuale.
+- [x] **Step 5:** commit `feat(abbonamenti): webhook di Stripe`.
 
 ### Task 5: Fine della prova, pagamenti falliti e sola lettura
 
-- [ ] **Step 1:** lavoro quotidiano (come `daily` e `sales_morning`, chiave `billing_daily`):
+- [x] **Step 1:** lavoro quotidiano (come `daily` e `sales_morning`, chiave `billing_daily`):
   - avviso al titolare 3 giorni e 1 giorno prima della fine della prova;
   - a fine prova senza piano: sola lettura;
   - pagamento fallito: Stripe riprova per alcuni giorni (stato `past_due`, il CRM funziona e mostra un avviso); se Stripe chiude l'abbonamento per mancato pagamento, sola lettura.
-- [ ] **Step 2:** fascia in cima a ogni pagina, solo per il titolare con il pulsante, per gli altri con il testo: "Il CRM è in sola lettura: puoi vedere ed esportare tutto. Per tornare a lavorare scegli un piano". I pulsanti che scrivono non si mostrano (come per i permessi mancanti).
-- [ ] **Step 3:** le richieste dei siti collegati verso un account in sola lettura rispondono con un errore chiaro (`account_read_only`) e i dati in arrivo si mettono da parte (Task 6, Step 4).
-- [ ] **Step 4:** il worker salta campagne, uscite della newsletter e passi delle automazioni degli account non scrivibili; riprendono senza arretrati quando l'account torna attivo, come per la pausa delle automazioni.
-- [ ] **Step 5:** test (anche: l'export completo funziona in sola lettura) e commit `feat(abbonamenti): sola lettura`.
+- [x] **Step 2:** fascia in cima a ogni pagina, solo per il titolare con il pulsante, per gli altri con il testo: "Il CRM è in sola lettura: puoi vedere ed esportare tutto. Per tornare a lavorare scegli un piano". I pulsanti che scrivono non si mostrano (come per i permessi mancanti).
+- [x] **Step 3:** le richieste dei siti collegati verso un account in sola lettura rispondono con un errore chiaro (`account_read_only`) e i dati in arrivo si mettono da parte (Task 6, Step 4).
+- [x] **Step 4:** il worker salta campagne, uscite della newsletter e passi delle automazioni degli account non scrivibili; riprendono senza arretrati quando l'account torna attivo, come per la pausa delle automazioni.
+- [x] **Step 5:** test (anche: l'export completo funziona in sola lettura) e commit `feat(abbonamenti): sola lettura`.
 
 ### Task 6: Limiti del piano
 
-- [ ] **Step 1:** `checkLimit(tx, accountId, 'users' | 'contacts' | 'emails_month')` con conteggi veloci; i contatti contano persone e aziende non nel cestino.
-- [ ] **Step 2:** controlli in tutti i punti dove si cresce: invito di un utente, nuovo contatto o azienda, import (prima di iniziare: "Puoi importare ancora 312 contatti"), siti collegati, moduli pubblici, campagne e uscite della newsletter (il riepilogo dice "Questo mese puoi mandare ancora 1.400 email").
-- [ ] **Step 3:** automazioni solo con il Pro: sul Base le automazioni accese si mettono in pausa al cambio di piano (non si cancellano) e l'editor mostra "Le automazioni sono nel piano Pro".
-- [ ] **Step 4:** dati dei siti oltre il limite o in sola lettura: tabella `held_site_requests` con il contenuto ricevuto, visibile al titolare in Impostazioni → Siti collegati, "Importa ora" quando c'è posto, cancellati dopo 30 giorni.
-- [ ] **Step 5:** avvisi al titolare all'80% e al 100% di ogni limite (notifica nel CRM, una volta per mese).
-- [ ] **Step 6:** test (anche: unione dei contatti non conta due volte; campagna programmata prima del passaggio a Base rispetta il limite al momento dell'invio) e commit `feat(abbonamenti): limiti dei piani`.
+- [x] **Step 1:** `checkLimit(tx, accountId, 'users' | 'contacts' | 'emails_month')` con conteggi veloci; i contatti contano persone e aziende non nel cestino.
+- [x] **Step 2:** controlli in tutti i punti dove si cresce: invito di un utente, nuovo contatto o azienda, import (prima di iniziare: "Puoi importare ancora 312 contatti"), siti collegati, moduli pubblici, campagne e uscite della newsletter (il riepilogo dice "Questo mese puoi mandare ancora 1.400 email").
+- [x] **Step 3:** automazioni solo con il Pro: sul Base le automazioni accese si mettono in pausa al cambio di piano (non si cancellano) e l'editor mostra "Le automazioni sono nel piano Pro".
+- [x] **Step 4:** dati dei siti oltre il limite o in sola lettura: tabella `held_site_requests` con il contenuto ricevuto, visibile al titolare in Impostazioni → Siti collegati, "Importa ora" quando c'è posto, cancellati dopo 30 giorni.
+- [x] **Step 5:** avvisi al titolare all'80% e al 100% di ogni limite (notifica nel CRM, una volta per mese).
+- [x] **Step 6:** test (anche: unione dei contatti non conta due volte; campagna programmata prima del passaggio a Base rispetta il limite al momento dell'invio) e commit `feat(abbonamenti): limiti dei piani`.
 
 ### Task 7: Disdetta e cancellazione dei dati
 
-- [ ] **Step 1:** la disdetta si fa dal Portale di Stripe e vale a fine periodo; fino ad allora tutto funziona. Il CRM mostra "Abbonamento disdetto: resta attivo fino al 12 marzo".
-- [ ] **Step 2:** a fine periodo: sola lettura per 30 giorni, con la fascia "I dati si cancellano il 12 aprile. Scarica tutto adesso".
-- [ ] **Step 3:** avvisi per email al titolare 7 giorni e 1 giorno prima della cancellazione.
-- [ ] **Step 4:** cancellazione definitiva: tutte le righe dell'account (con `on delete cascade` già presenti), i file caricati, le chiavi dei siti, le code di email; resta in `deleted_accounts` solo id, data e piano, senza nome né email.
-- [ ] **Step 5:** "Riattiva" in ogni momento prima della cancellazione: si sceglie un piano e si riparte da dove si era.
-- [ ] **Step 6:** test (anche: dopo la cancellazione nessuna riga con quell'`account_id` in nessuna tabella) e commit `feat(abbonamenti): disdetta e cancellazione`.
+- [x] **Step 1:** la disdetta si fa dal Portale di Stripe e vale a fine periodo; fino ad allora tutto funziona. Il CRM mostra "Abbonamento disdetto: resta attivo fino al 12 marzo".
+- [x] **Step 2:** a fine periodo: sola lettura per 30 giorni, con la fascia "I dati si cancellano il 12 aprile. Scarica tutto adesso".
+- [x] **Step 3:** avvisi per email al titolare 7 giorni e 1 giorno prima della cancellazione.
+- [x] **Step 4:** cancellazione definitiva: tutte le righe dell'account (con `on delete cascade` già presenti), i file caricati, le chiavi dei siti, le code di email; resta in `deleted_accounts` solo id, data e piano, senza nome né email.
+- [x] **Step 5:** "Riattiva" in ogni momento prima della cancellazione: si sceglie un piano e si riparte da dove si era.
+- [x] **Step 6:** test (anche: dopo la cancellazione nessuna riga con quell'`account_id` in nessuna tabella) e commit `feat(abbonamenti): disdetta e cancellazione`.
 
 ### Task 8: Accesso di assistenza
 
-- [ ] **Step 1:** in Impostazioni → Utenti il titolare può "Dare accesso all'assistenza per 24 ore"; vede quando scade e può toglierlo prima.
-- [ ] **Step 2:** durante l'accesso Simone entra nell'account con un ruolo "Assistenza" (vede tutto, non esporta e non cancella), con una fascia ben visibile per lui e una per gli utenti dell'account ("L'assistenza può vedere i dati fino alle 15:30").
-- [ ] **Step 3:** ogni ingresso e ogni scrittura dell'assistenza finiscono nel registro delle attività dell'account.
-- [ ] **Step 4:** test (scade da solo, il titolare lo toglie, senza accesso Simone non legge niente) e commit `feat(abbonamenti): accesso di assistenza`.
+- [x] **Step 1:** in Impostazioni → Utenti il titolare può "Dare accesso all'assistenza per 24 ore"; vede quando scade e può toglierlo prima.
+- [x] **Step 2:** durante l'accesso Simone entra nell'account con un ruolo "Assistenza" (vede tutto, non esporta e non cancella), con una fascia ben visibile per lui e una per gli utenti dell'account ("L'assistenza può vedere i dati fino alle 15:30").
+- [x] **Step 3:** ogni ingresso e ogni scrittura dell'assistenza finiscono nel registro delle attività dell'account.
+- [x] **Step 4:** test (scade da solo, il titolare lo toglie, senza accesso Simone non legge niente) e commit `feat(abbonamenti): accesso di assistenza`.
 
 ### Task 9: Pannello di Simone
 
-- [ ] **Step 1:** area `/pannello`, visibile solo agli utenti in `platform_admins`, con un suo menu.
-- [ ] **Step 2:** **Account**: elenco con attività, titolare, piano, stato, contatti, email del mese, data di creazione e ultimo accesso; filtri per stato e per "vicino ai limiti"; scheda di un account con i suoi eventi di pagamento.
-- [ ] **Step 3:** azioni sulla scheda: mesi gratis (`free_until`), limiti personalizzati, cambio di piano senza pagamento (per i clienti seguiti di persona), sospensione con motivo e riattivazione. Ogni azione va nel registro.
-- [ ] **Step 4:** **Nuovo account per un cliente**: nome dell'attività, email del titolare, piano e mesi gratis; il titolare riceve l'invito (stessa email degli inviti della tappa 3). Simone può importare i dati prima di mandare l'invito solo con l'accesso di assistenza che l'account nuovo gli dà già per 7 giorni [scelta di Claude].
-- [ ] **Step 5:** **Piani**: prezzi e limiti dei piani modificabili (i prezzi mostrati, non quelli di Stripe, che si cambiano in Stripe: il pannello lo dice).
-- [ ] **Step 6:** **Avvisi**: pagamenti falliti, invii sospesi per spam (dalla tappa 4), account vicini ai limiti, segnalazioni aperte.
-- [ ] **Step 7:** test (un utente normale riceve 404 su `/pannello` e nelle server action) e commit `feat(abbonamenti): pannello di Simone`.
+- [x] **Step 1:** area `/pannello`, visibile solo agli utenti in `platform_admins`, con un suo menu.
+- [x] **Step 2:** **Account**: elenco con attività, titolare, piano, stato, contatti, email del mese, data di creazione e ultimo accesso; filtri per stato e per "vicino ai limiti"; scheda di un account con i suoi eventi di pagamento.
+- [x] **Step 3:** azioni sulla scheda: mesi gratis (`free_until`), limiti personalizzati, cambio di piano senza pagamento (per i clienti seguiti di persona), sospensione con motivo e riattivazione. Ogni azione va nel registro.
+- [x] **Step 4:** **Nuovo account per un cliente**: nome dell'attività, email del titolare, piano e mesi gratis; il titolare riceve l'invito (stessa email degli inviti della tappa 3). Simone può importare i dati prima di mandare l'invito solo con l'accesso di assistenza che l'account nuovo gli dà già per 7 giorni [scelta di Claude].
+- [x] **Step 5:** **Piani**: prezzi e limiti dei piani modificabili (i prezzi mostrati, non quelli di Stripe, che si cambiano in Stripe: il pannello lo dice).
+- [x] **Step 6:** **Avvisi**: pagamenti falliti, invii sospesi per spam (dalla tappa 4), account vicini ai limiti, segnalazioni aperte.
+- [x] **Step 7:** test (un utente normale riceve 404 su `/pannello` e nelle server action) e commit `feat(abbonamenti): pannello di Simone`.
 
 ### Task 10: Segnalazioni all'assistenza
 
-- [ ] **Step 1:** pulsante **Aiuto** nella barra in alto: apre la guida (Task 11) e "Scrivi all'assistenza".
-- [ ] **Step 2:** modulo della segnalazione: cosa è successo, gravità ("Non riesco a lavorare", "Qualcosa non va", "Una domanda"), pagina da cui si scrive, consenso a includere i dettagli tecnici (browser, ultimo errore). Tabella `support_tickets` con risposte.
-- [ ] **Step 3:** Simone riceve un'email per ogni segnalazione e risponde dal pannello; chi ha scritto riceve la risposta per email e la vede in "Le mie segnalazioni".
-- [ ] **Step 4:** test e commit `feat(assistenza): segnalazioni`.
+- [x] **Step 1:** pulsante **Aiuto** nella barra in alto: apre la guida (Task 11) e "Scrivi all'assistenza".
+- [x] **Step 2:** modulo della segnalazione: cosa è successo, gravità ("Non riesco a lavorare", "Qualcosa non va", "Una domanda"), pagina da cui si scrive, consenso a includere i dettagli tecnici (browser, ultimo errore). Tabella `support_tickets` con risposte.
+- [x] **Step 3:** Simone riceve un'email per ogni segnalazione e risponde dal pannello; chi ha scritto riceve la risposta per email e la vede in "Le mie segnalazioni".
+- [x] **Step 4:** test e commit `feat(assistenza): segnalazioni`.
 
 ### Task 11: Guida del CRM nel prodotto
 
-- [ ] **Step 1:** pagina `/guida` con le guide già scritte (`docs/report.md`, `docs/vendite.md`, `docs/automazioni.md`) e quelle che mancano: primi passi, contatti e aziende, segmenti, import ed export, fedeltà, email e campagne, eventi, utenti e ruoli, abbonamento, privacy.
-- [ ] **Step 2:** ricerca nella guida, collegata alla barra "Cerca o scrivi un'azione" ("come esporto" porta alla sezione giusta).
-- [ ] **Step 3:** link "Come funziona?" nelle pagine principali verso la sezione giusta.
-- [ ] **Step 4:** la guida è scritta in modo che l'aiuto IA della tappa 9 la usi così com'è.
-- [ ] **Step 5:** commit `docs(guida): guida del CRM nel prodotto`.
+- [x] **Step 1:** pagina `/guida` con le guide già scritte (`docs/report.md`, `docs/vendite.md`, `docs/automazioni.md`) e quelle che mancano: primi passi, contatti e aziende, segmenti, import ed export, fedeltà, email e campagne, eventi, utenti e ruoli, abbonamento, privacy.
+- [x] **Step 2:** ricerca nella guida, collegata alla barra "Cerca o scrivi un'azione" ("come esporto" porta alla sezione giusta).
+- [x] **Step 3:** link "Come funziona?" nelle pagine principali verso la sezione giusta.
+- [x] **Step 4:** la guida è scritta in modo che l'aiuto IA della tappa 9 la usi così com'è.
+- [x] **Step 5:** commit `docs(guida): guida del CRM nel prodotto`.
 
 ### Task 12: Menu, ricerca e permessi
 
-- [ ] **Step 1:** voce Abbonamento in Impostazioni (solo titolare), azioni rapide "Abbonamento", "Scrivi all'assistenza", "Guida".
-- [ ] **Step 2:** pagina iniziale: una riga discreta per il titolare durante la prova ("Prova gratuita: mancano 9 giorni · Scegli un piano").
-- [ ] **Step 3:** testi dei ruoli: "Abbonamento e utenti: solo il titolare".
-- [ ] **Step 4:** commit `feat(abbonamenti): menu, ricerca e testi`.
+- [x] **Step 1:** voce Abbonamento in Impostazioni (solo titolare), azioni rapide "Abbonamento", "Scrivi all'assistenza", "Guida".
+- [x] **Step 2:** pagina iniziale: una riga discreta per il titolare durante la prova ("Prova gratuita: mancano 9 giorni · Scegli un piano").
+- [x] **Step 3:** testi dei ruoli: "Abbonamento e utenti: solo il titolare".
+- [x] **Step 4:** commit `feat(abbonamenti): menu, ricerca e testi`.
 
 ### Task 13: Collegamento vero con Stripe (quando Simone ha l'account di prova)
 
-- [ ] **Step 1:** `docs/stripe.md`: come aprire l'account Stripe in modalità di prova, creare i due prodotti con i quattro prezzi, accendere carta, PayPal e addebito SEPA tra i modi di pagamento, attivare il Portale clienti, creare la chiave del webhook e mettere le chiavi nelle variabili d'ambiente.
-- [ ] **Step 2:** script `npm run stripe:check` che controlla chiavi, prezzi e webhook e dice cosa manca.
+- [x] **Step 1:** `docs/stripe.md`: come aprire l'account Stripe in modalità di prova, creare i due prodotti con i quattro prezzi, accendere carta, PayPal e addebito SEPA tra i modi di pagamento, attivare il Portale clienti, creare la chiave del webhook e mettere le chiavi nelle variabili d'ambiente.
+- [x] **Step 2:** script `npm run stripe:check` che controlla chiavi, prezzi e webhook e dice cosa manca.
 - [ ] **Step 3:** prova con i modi di prova di Stripe (carta, PayPal, SEPA): iscrizione, Pro mensile, cambio a Base annuale, pagamento rifiutato, disdetta. Si fa con Simone dopo che il CRM è online in prova (serve un indirizzo pubblico per i webhook) oppure con la Stripe CLI in locale.
-- [ ] **Step 4:** aggiorna `docs/da-attivare.md`.
+- [x] **Step 4:** aggiorna `docs/da-attivare.md`.
 
 ### Task 14: Velocità, accessibilità, percorsi completi e chiusura
 
-- [ ] **Step 1:** il pannello di Simone con 500 account e il controllo dei limiti su un account con 25.000 contatti sotto 1 secondo.
-- [ ] **Step 2:** e2e, sul computer e sul telefono, con il pagamento finto:
+- [x] **Step 1:** il pannello di Simone con 500 account e il controllo dei limiti su un account con 25.000 contatti sotto 1 secondo.
+- [x] **Step 2:** e2e, sul computer e sul telefono, con il pagamento finto:
   1. un'attività si iscrive, accetta le condizioni, è in prova Pro, sceglie Base mensile e paga (una volta con la carta, una con PayPal, una con l'addebito SEPA che si conferma dopo);
   2. la prova finisce senza piano: sola lettura, l'export funziona, i pulsanti per scrivere non ci sono;
   3. sul Base un import oltre i 5.000 contatti si ferma prima di iniziare e lo dice;
   4. Simone crea un account per un cliente, regala 3 mesi, il titolare accetta l'invito;
   5. il titolare dà l'accesso di assistenza, Simone entra, l'accesso scade;
   6. una segnalazione arriva a Simone e la risposta torna a chi l'ha scritta.
-- [ ] **Step 3:** `npx playwright test a11y` a 0 problemi sulle pagine nuove, nei due temi.
-- [ ] **Step 4:** tutte le suite: unitarie, integrazione, e2e, typecheck, lint, build.
-- [ ] **Step 5:** revisione finale con il Review Focus (in particolare chiavi e dati della carta); correzioni con test.
-- [ ] **Step 6:** aggiorna i documenti di progetto e la scheda per la Regia. Commit `docs: tappa 8 completata`.
+- [x] **Step 3:** `npx playwright test a11y` a 0 problemi sulle pagine nuove, nei due temi.
+- [x] **Step 4:** tutte le suite: unitarie, integrazione, e2e, typecheck, lint, build.
+- [x] **Step 5:** revisione finale con il Review Focus (in particolare chiavi e dati della carta); correzioni con test.
+- [x] **Step 6:** aggiorna i documenti di progetto e la scheda per la Regia. Commit `docs: tappa 8 completata`.
 
 ---
 
