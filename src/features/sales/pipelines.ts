@@ -35,7 +35,10 @@ export async function listPipelines(tx: Tx, accountId: string): Promise<Pipeline
     .from(salesStages)
     .where(eq(salesStages.accountId, accountId))
     .orderBy(asc(salesStages.position))
-  return ps.map(p => ({ ...p, stages: ss.filter(s => s.pipelineId === p.id).map(({ pipelineId: _, ...s }) => s) }))
+  return ps.map(p => ({
+    ...p,
+    stages: ss.filter(s => s.pipelineId === p.id).map(s => ({ id: s.id, name: s.name, position: s.position, kind: s.kind, probability: s.probability })),
+  }))
 }
 
 const cleanName = (s: string, max: number) => {
