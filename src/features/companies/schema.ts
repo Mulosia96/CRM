@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { addressInput, emailField, phoneField } from '@/features/contacts/schema'
+import { parseEuroToCents } from '@/lib/money'
 
 const optionalText = z
   .string()
@@ -20,6 +21,20 @@ export const companyInput = z.object({
   phone: phoneField,
   email: emailField,
   industry: optionalText,
+  /** "Fatturato annuo" in euro, as typed ("120.000", "1.234,56"); empty clears it, missing leaves it as it is. */
+  annualRevenue: z
+    .union([z.string(), z.number()])
+    .nullish()
+    .transform((v, c) => {
+      if (v === undefined) return undefined
+      if (v === null || (typeof v === 'string' && !v.trim())) return null
+      const cents = parseEuroToCents(v)
+      if (cents === null) {
+        c.addIssue({ code: 'custom', message: 'Scrivi il fatturato annuo in euro, per esempio 120.000' })
+        return z.NEVER
+      }
+      return cents
+    }),
   notes: optionalText,
   custom: z.record(z.string(), z.unknown()).optional(),
 })

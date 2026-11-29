@@ -115,9 +115,9 @@ export function FilterBuilder({ objectType, catalog, tags, segments, companies, 
   )
 }
 
-type Choices = { tags: Choice[]; segments: Choice[]; companies: Choice[] }
+export type Choices = { tags: Choice[]; segments: Choice[]; companies: Choice[] }
 
-function GroupEditor({
+export function GroupEditor({
   group,
   depth,
   catalog,

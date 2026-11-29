@@ -35,6 +35,11 @@ const ACTION_LABEL: Record<AuditAction, string> = {
   automation_resumed: 'Automazione ripresa',
   automation_off: 'Automazione spenta',
   automation_changed: 'Automazione accesa modificata',
+  report_created: 'Report creato',
+  report_deleted: 'Report eliminato',
+  dashboard_created: 'Dashboard creata',
+  dashboard_shared: 'Dashboard mostrata ad altri ruoli',
+  dashboard_deleted: 'Dashboard eliminata',
 }
 
 export default async function AuditPage({ searchParams }: PageProps<'/impostazioni/registro'>) {

@@ -1,0 +1,1 @@
+CREATE UNIQUE INDEX "dashboards_home_owner_uq" ON "dashboards" USING btree ("account_id","owner_user_id") WHERE "dashboards"."kind" = 'home';

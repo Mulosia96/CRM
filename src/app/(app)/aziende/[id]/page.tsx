@@ -66,6 +66,8 @@ export default async function CompanyPage({ params }: PageProps<'/aziende/[id]'>
               phone: formatPhone(company.phone),
               website: company.website ?? '',
               industry: company.industry ?? '',
+              annualRevenue:
+                company.annualRevenueCents === null ? '' : (company.annualRevenueCents / 100).toLocaleString('it-IT', { maximumFractionDigits: 2 }),
               street: company.address.street ?? '',
               city: company.address.city ?? '',
               zip: company.address.zip ?? '',

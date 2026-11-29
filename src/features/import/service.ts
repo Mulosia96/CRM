@@ -181,6 +181,7 @@ const COMPANY_FIELD: Record<string, keyof CompanyData> = {
   phone: 'phone',
   website: 'website',
   industry: 'industry',
+  annual_revenue: 'annualRevenueCents',
   notes: 'notes',
 }
 

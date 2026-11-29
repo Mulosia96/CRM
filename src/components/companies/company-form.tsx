@@ -19,6 +19,7 @@ export type CompanyFormValues = {
   phone: string
   website: string
   industry: string
+  annualRevenue: string
   street: string
   city: string
   zip: string
@@ -34,6 +35,7 @@ export const EMPTY_COMPANY: CompanyFormValues = {
   phone: '',
   website: '',
   industry: '',
+  annualRevenue: '',
   street: '',
   city: '',
   zip: '',
@@ -49,6 +51,7 @@ const LABELS: Record<keyof CompanyFormValues, string> = {
   phone: 'Telefono',
   website: 'Sito web',
   industry: 'Settore',
+  annualRevenue: 'Fatturato annuo (€)',
   street: 'Indirizzo',
   city: 'Città',
   zip: 'CAP',
@@ -87,6 +90,7 @@ export function CompanyForm({ companyId, initial, customDefs = [], initialCustom
         phone: values.phone,
         website: values.website,
         industry: values.industry,
+        annualRevenue: values.annualRevenue,
         address: { street: values.street, city: values.city, zip: values.zip, province: values.province },
         notes: values.notes,
         ...(customDefs.length > 0 ? { custom } : {}),
@@ -130,6 +134,7 @@ export function CompanyForm({ companyId, initial, customDefs = [], initialCustom
           {text('vatNumber')}
           {text('taxCode')}
           {text('industry')}
+          {text('annualRevenue', { inputMode: 'decimal', placeholder: 'es. 120.000' })}
           {text('email', { type: 'email' })}
           {text('phone', { type: 'tel' })}
           {text('website')}

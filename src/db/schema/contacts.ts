@@ -1,5 +1,5 @@
 import { sql, type SQL } from 'drizzle-orm'
-import { boolean, check, date, index, jsonb, pgTable, primaryKey, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core'
+import { bigint, boolean, check, date, index, jsonb, pgTable, primaryKey, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core'
 import { authUsers } from 'drizzle-orm/supabase'
 import { mailPolicies, memberPolicies, sitePolicies } from './_policies'
 import { accounts } from './accounts'
@@ -74,6 +74,8 @@ export const companies = pgTable(
     phone: text('phone'),
     email: text('email'),
     industry: text('industry'),
+    /** "Fatturato annuo" (design 2026-11-02 §7.1), in cents; reports divide companies by bands of it. */
+    annualRevenueCents: bigint('annual_revenue_cents', { mode: 'number' }),
     notes: text('notes'),
     custom: jsonb('custom')
       .$type<CustomValues>()
@@ -89,6 +91,7 @@ export const companies = pgTable(
     index('companies_account_deleted_idx').on(t.accountId, t.deletedAt),
     index('companies_account_city_idx').on(t.accountId, sql`lower((${t.address} ->> 'city'))`),
     index('companies_account_vat_idx').on(t.accountId, t.vatNumber),
+    check('companies_annual_revenue_check', sql`${t.annualRevenueCents} is null or ${t.annualRevenueCents} >= 0`),
     index('companies_search_trgm_idx').using('gin', sql`${t.searchText} gin_trgm_ops`),
     ...memberPolicies('companies', t.accountId),
     ...mailPolicies('companies', t.accountId, ['select']),

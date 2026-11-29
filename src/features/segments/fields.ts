@@ -79,6 +79,7 @@ export function fieldCatalog(objectType: ObjectType, defs: CustomFieldDef[], rol
           spec('email', 'Email', 'text'),
           spec('phone', 'Telefono', 'text'),
           spec('industry', 'Settore', 'text'),
+          spec('annual_revenue', 'Fatturato annuo (€)', 'number'),
           spec('address.city', 'Città', 'text'),
           spec('address.province', 'Provincia', 'text'),
           spec('created_at', 'Creata il', 'date'),

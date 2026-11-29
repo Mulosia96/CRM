@@ -68,6 +68,7 @@ const COMPANY_COLUMNS: Column[] = [
   { key: 'phone', label: 'Telefono', value: r => formatPhone((r.phone as string) ?? null) },
   { key: 'website', label: 'Sito web', value: r => String(r.website ?? '') },
   { key: 'industry', label: 'Settore', value: r => String(r.industry ?? '') },
+  { key: 'annualRevenue', label: 'Fatturato annuo (€)', value: r => (r.annualRevenueCents == null ? '' : String(Number(r.annualRevenueCents) / 100)) },
   { key: 'street', label: 'Indirizzo', value: r => r.address.street ?? '' },
   { key: 'city', label: 'Città', value: r => r.address.city ?? '' },
   { key: 'zip', label: 'CAP', value: r => r.address.zip ?? '' },
@@ -232,7 +233,7 @@ export async function buildAccountExportFor(ctx: ServiceCtx): Promise<ActionResu
     zip.file(
       'aziende.csv',
       toCsv(
-        ['ID', 'Ragione sociale', 'Partita IVA', 'Codice fiscale', 'Email', 'Telefono', 'Sito web', 'Settore', 'Indirizzo', 'Città', 'CAP', 'Provincia', 'Note', 'Campi personalizzati', 'Creata il', 'Nel cestino dal'],
+        ['ID', 'Ragione sociale', 'Partita IVA', 'Codice fiscale', 'Email', 'Telefono', 'Sito web', 'Settore', 'Fatturato annuo (€)', 'Indirizzo', 'Città', 'CAP', 'Provincia', 'Note', 'Campi personalizzati', 'Creata il', 'Nel cestino dal'],
         orgs.map(o => [
           o.id,
           o.name,
@@ -242,6 +243,7 @@ export async function buildAccountExportFor(ctx: ServiceCtx): Promise<ActionResu
           o.phone ?? '',
           o.website ?? '',
           o.industry ?? '',
+          o.annualRevenueCents === null ? '' : String(o.annualRevenueCents / 100),
           o.address.street ?? '',
           o.address.city ?? '',
           o.address.zip ?? '',

@@ -8,7 +8,8 @@ import { contrastRatio } from '@/lib/contrast'
 const css = readFileSync(path.join(process.cwd(), 'src/app/globals.css'), 'utf8')
 
 function tokens(selector: ':root' | '.dark'): Record<string, string> {
-  const start = css.indexOf(`${selector} {`)
+  // The light block is shared with .force-light (charts downloaded as images): ":root, … .force-light {".
+  const start = css.indexOf(selector === ':root' ? '.force-light {' : `${selector} {`)
   if (start < 0) throw new Error(`${selector} not found`)
   const block = css.slice(start, css.indexOf('}', start))
   const out: Record<string, string> = {}

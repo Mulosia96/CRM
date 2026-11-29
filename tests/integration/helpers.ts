@@ -48,9 +48,9 @@ export async function memberWithRole(accountId: string, userId: string, preset: 
   await adminDb.insert(memberships).values({ accountId, userId, roleId: role.id })
 }
 
-/** Empties every application table and removes test users. */
+/** Empties every application table (not the fixed list of Italian provinces) and removes test users. */
 export async function resetDb(): Promise<void> {
-  const tables = await adminDb.execute<{ tablename: string }>(sql`select tablename from pg_tables where schemaname = 'public'`)
+  const tables = await adminDb.execute<{ tablename: string }>(sql`select tablename from pg_tables where schemaname = 'public' and tablename not like 'italy_%'`)
   if (tables.length > 0) {
     const list = tables.map(t => `public."${t.tablename}"`).join(', ')
     await adminDb.execute(sql.raw(`truncate ${list} cascade`))
