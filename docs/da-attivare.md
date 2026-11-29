@@ -9,7 +9,7 @@ Simone ha deciso il 2026-11-27 di rimandare il Task 0 (nome, dominio, Amazon SES
 
 ## 2. CRM online in prova (fase A)
 
-- [ ] Account Supabase (Francoforte) e Render (Francoforte). Guida: [`messa-online.md`](messa-online.md).
+- [ ] Account Supabase (Francoforte) e Render (Francoforte), CRM online solo per Simone (iscrizioni chiuse, pagamento finto). Guida: [`messa-online.md`](messa-online.md).
 - [ ] Collegare il dominio del CRM a Render e aggiornare `NEXT_PUBLIC_SITE_URL` e gli URL di Supabase.
 
 ## 3. Email vere

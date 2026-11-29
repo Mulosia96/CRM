@@ -1,12 +1,13 @@
 # Render Blueprint: the CRM web app in Frankfurt (EU).
 # Not deployed automatically: see docs/messa-online.md. Secrets are set in the Render dashboard.
+# The build also applies the database migrations, so nothing has to run on Simone's computer.
 services:
   - type: web
     name: crm
     runtime: node
     region: frankfurt
     plan: free
-    buildCommand: npm ci && npm run build
+    buildCommand: npm ci && npm run db:migrate && npm run build
     startCommand: npm start
     healthCheckPath: /accedi
     envVars:
@@ -22,3 +23,12 @@ services:
         sync: false
       - key: NEXT_PUBLIC_SITE_URL
         sync: false
+      # Phase A (online only for Simone): only these addresses can sign up, fake payment, worker inside the web server.
+      - key: SIGNUP_ALLOWLIST
+        sync: false
+      - key: BILLING_FAKE_ALLOWED
+        value: "1"
+      - key: WORKER_IN_WEB
+        value: "1"
+      - key: EMAIL_LINK_SECRET
+        generateValue: true

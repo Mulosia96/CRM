@@ -5,6 +5,7 @@ import { z } from 'zod'
 import { LEGAL_VERSIONS } from '@/features/legal/documents'
 import { siteUrl } from '@/lib/site-url'
 import { createSupabaseServerClient } from '@/lib/supabase/server'
+import { signupAllowed } from '@/lib/signup-allowlist'
 
 export type AuthFormState = { error?: string; message?: string }
 
@@ -34,6 +35,7 @@ export async function signUp(_: AuthFormState, form: FormData): Promise<AuthForm
   const parsed = credentials.safeParse({ email: form.get('email'), password: form.get('password') })
   if (!parsed.success) return { error: firstError(parsed.error) }
   if (form.get('accept') !== 'on') return { error: 'Per creare l’account accetta le condizioni e l’accordo sul trattamento dei dati' }
+  if (!signupAllowed(parsed.data.email)) return { error: 'Le iscrizioni sono chiuse per ora. Se hai ricevuto un invito, usa il link nell’email.' }
   const supabase = await createSupabaseServerClient()
   const { data, error } = await supabase.auth.signUp({
     ...parsed.data,
