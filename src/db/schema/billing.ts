@@ -65,6 +65,8 @@ export const subscriptions = pgTable(
     /** Stripe time of the last event applied: an older event never overwrites a newer one. */
     lastEventAt: timestamp('last_event_at', { withTimezone: true }),
     suspendedReason: text('suspended_reason'),
+    /** A payment that takes days to confirm (SEPA direct debit): the plan works meanwhile. */
+    paymentPending: boolean('payment_pending').notNull().default(false),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
   },
   t => [
