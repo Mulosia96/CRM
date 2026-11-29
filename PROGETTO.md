@@ -4,10 +4,10 @@
 > Regola: quello che decide Simone va in "Decisioni"; quello che propone Claude e Simone non ha ancora confermato è marcato **[ipotesi]**.
 
 - **Creato:** 2026-10-17
-- **Ultimo aggiornamento:** 2026-11-29 (tappa 5 unita in `main`; tappa 6, report e dashboard, costruita e in una PR da rivedere)
+- **Ultimo aggiornamento:** 2026-11-29 (tappa 6 unita in `main` con la PR #3; Next.js aggiornato a 16.4.6)
 - **Fase attuale:** 6 — **Tappa 6 (report e dashboard): codice completato** il 2026-11-29 sul ramo `claude/project-thread-5697u5`, in una PR da rivedere e unire. **Tappa 5 (automazioni)** unita in `main` (PR #2). Tappa 4: Tappe 1, 2 e 3 su GitHub (`main`). **Tappa 4 (email, liste, campagne ed eventi): codice completato**, unito in `main` e su GitHub il 2026-11-04: editor delle email a blocchi con stile dell’attività e 24 modelli pronti, mailing list (anche da segmenti), iscrizione dal modulo del sito con doppia conferma, campagne con riepilogo obbligatorio, invio subito o programmato, risultati (clic, aperture indicative, vendite generate), disiscrizione con un clic, Amazon SES con rimbalzi e segnalazioni di spam, email singola dalla scheda, eventi con persone e campagne, calendario delle occasioni e promemoria nella pagina iniziale. Revisione finale fatta e correzioni applicate. Manca la **prova di invio vero** (Task 17), che si fa dopo il Task 0 di Simone (dominio, Amazon SES, DNS, CRM online in prova: [`docs/email-invio.md`](docs/email-invio.md)).
 - **Codice:** repository privato https://github.com/Mulosia96/crm (ramo `main`). Pull Request della tappa 1: https://github.com/Mulosia96/crm/pull/1
-- **Piani di sviluppo:** [`docs/superpowers/plans/2026-10-17-roadmap.md`](docs/superpowers/plans/2026-10-17-roadmap.md) (un piano per tappa). Piano attivo: [`tappa 6`](docs/superpowers/plans/2026-11-28-tappa-6-report-dashboard.md) (codice completato, PR da rivedere). Prossimo: tappa 7 (vendite), piano da scrivere. Tappa 4: Task 17 (invio vero) in attesa.
+- **Piani di sviluppo:** [`docs/superpowers/plans/2026-10-17-roadmap.md`](docs/superpowers/plans/2026-10-17-roadmap.md) (un piano per tappa). Tappe 5 e 6 unite in `main`. Prossimo: tappa 7 (vendite), piano da scrivere. Tappa 4: Task 17 (invio vero) in attesa.
 - **Contesto chiaro:** ~95% (raggiunto)
 - **Documento di design:** [`docs/superpowers/specs/2026-10-17-crm-design.md`](docs/superpowers/specs/2026-10-17-crm-design.md), aggiornato da [`2026-11-02-aspetto-ruoli-email-automazioni-report-design.md`](docs/superpowers/specs/2026-11-02-aspetto-ruoli-email-automazioni-report-design.md) (vale il più recente). Dove design e questo file non coincidono, vale il design.
 
@@ -406,3 +406,9 @@ Fonti: [Supabase – guida prezzi 2026](https://www.jetadmin.io/blog/supabase-pr
 - Da sapere: il build di produzione si ferma perché Next.js 16.4.2 ha una vulnerabilità nota (serve l'aggiornamento di Next, compito a parte); `tests/integration/home.test.ts` "oggi alle 00:30" fallisce tra mezzanotte e mezzanotte e mezza ora di Roma (prova che dipende dall'ora, già prima); l'e2e del tema in `shell.spec.ts` sul computer è coperto dal bollino "Insight" del server di sviluppo di Next.
 - Prossimo passo: Simone rivede la PR della tappa 6 e le 8 scelte di Claude in fondo al piano.
 
+### 2026-11-29 — Sessione 12 (tappa 6 unita, aggiornamento di Next.js)
+- Simone ha approvato il piano e le 8 scelte della tappa 6 e ha unito la PR #3.
+- Su richiesta di Simone ("procedi"), Next.js e `eslint-config-next` passano da 16.4.2 a 16.4.6, la versione che chiude le vulnerabilità note di Next (cache di `use cache` e controllo degli SVG nelle immagini). Il build di produzione ora passa.
+- I test e2e delle campagne vanno fatti di giorno: le email promozionali aspettano la fascia 8–21; di notte restano in coda.
+- `npm audit` segnala altre dipendenze da aggiornare (nodemailer, mjml, hono, sanitize-html…): compito a parte, da proporre a Simone.
+- Prossimo passo: il piano della tappa 7 (vendite).
