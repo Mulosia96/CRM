@@ -93,7 +93,16 @@ export const PRESETS: Record<PresetKey, { name: string; permissions: PermissionS
 
 /** The role of the signed-in person in the account they are working in, read from the database at every request. */
 /** `readOnly`: the account does not pay or its trial ended (plan tappa 8): only "view" and "export", also for the owner. */
-export type RoleGrant = { roleId: string | null; name: string; preset: PresetKey | null; owner: boolean; permissions: PermissionSet; readOnly?: boolean }
+/** `support`: a platform admin let in by the owner (plan tappa 8, Task 8), until that moment (ISO). */
+export type RoleGrant = {
+  roleId: string | null
+  name: string
+  preset: PresetKey | null
+  owner: boolean
+  permissions: PermissionSet
+  readOnly?: boolean
+  support?: { until: string }
+}
 
 /** Permissions as they may be saved: only allowed actions, always with "view" when anything else is there. */
 export function cleanPermissions(p: unknown): PermissionSet {
@@ -107,6 +116,13 @@ export function cleanPermissions(p: unknown): PermissionSet {
     out[area] = chosen.includes('view') ? chosen : ['view', ...chosen]
   }
   return out
+}
+
+/** The support sees and changes everything, but does not export and does not delete (same rule as the database). */
+export const SUPPORT_PERMISSIONS: PermissionSet = Object.fromEntries(AREAS.map(a => [a, ALLOWED[a].filter(x => x !== 'export' && x !== 'delete')]))
+
+export function supportGrant(until: Date, readOnly: boolean): RoleGrant {
+  return { roleId: null, name: 'Assistenza', preset: null, owner: false, permissions: SUPPORT_PERMISSIONS, readOnly, support: { until: until.toISOString() } }
 }
 
 export function grantFor(preset: PresetKey, roleId: string | null = null): RoleGrant {

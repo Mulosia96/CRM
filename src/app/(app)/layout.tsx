@@ -13,6 +13,7 @@ import { getAppContext } from '@/lib/context'
 import { missingAcceptances } from '@/features/legal/acceptance'
 import { redirect } from 'next/navigation'
 import { PlanBand } from '@/components/app-shell/plan-band'
+import { activeSupportGrant } from '@/features/support/access'
 import { describeStatus } from '@/features/billing/status'
 import { getSubscription } from '@/features/billing/subscription'
 
@@ -21,12 +22,13 @@ export default async function AppLayout({ children }: LayoutProps<'/'>) {
   // The owner accepts the terms and the data agreement first (account created by Simone, or a new version).
   if (ctx.role.owner && (await withUserDb(ctx.userId, tx => missingAcceptances(tx, ctx.account.id))).length > 0) redirect('/accetta')
   const items = navItems(ctx.account.modules, ctx.role)
-  const { prefs, notices, unread, subscription } = await withUserDb(ctx.userId, async tx => ({
+  const { prefs, notices, unread, subscription, support } = await withUserDb(ctx.userId, async tx => ({
     prefs: await getPreferences(tx, ctx.userId),
     notices: await listNotifications(tx, ctx.account.id, { limit: 10 }),
     unread: await unreadCount(tx, ctx.account.id),
     // Only the owner reads the subscription (RLS); the others know only whether the account is in read-only.
     subscription: ctx.role.owner ? await getSubscription(tx, ctx.account.id) : null,
+    support: await activeSupportGrant(tx, ctx.account.id),
   }))
   const band = subscription
     ? describeStatus(subscription).warning
@@ -49,7 +51,21 @@ export default async function AppLayout({ children }: LayoutProps<'/'>) {
           />
           <UserMenu email={ctx.email} />
         </header>
-        {band && <PlanBand text={band} owner={ctx.role.owner} />}
+        {ctx.role.support ? (
+          <PlanBand
+            label="Accesso dell’assistenza"
+            text={`Stai lavorando come assistenza nel CRM di ${ctx.account.name} fino al ${formatDateTime(ctx.role.support.until)}: niente export né cancellazioni, ogni modifica va nel registro.`}
+          />
+        ) : (
+          support && (
+            <PlanBand
+              label="Accesso dell’assistenza"
+              text={`L’assistenza può vedere i dati fino al ${formatDateTime(support.expiresAt)}.`}
+              link={ctx.role.owner ? { href: '/impostazioni/utenti', label: 'Gestisci l’accesso' } : undefined}
+            />
+          )
+        )}
+        {band && <PlanBand text={band} link={ctx.role.owner ? { href: '/impostazioni/abbonamento', label: 'Apri l’abbonamento' } : undefined} />}
         <main className="flex-1 pb-20 md:pb-0">{children}</main>
       </div>
       <BottomBar items={items} />

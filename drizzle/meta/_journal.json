@@ -519,6 +519,20 @@
       "when": 1795953677075,
       "tag": "0073_deleted_accounts",
       "breakpoints": true
+    },
+    {
+      "idx": 74,
+      "version": "7",
+      "when": 1795954225178,
+      "tag": "0074_support_access",
+      "breakpoints": true
+    },
+    {
+      "idx": 75,
+      "version": "7",
+      "when": 1795954226702,
+      "tag": "0075_support_functions",
+      "breakpoints": true
     }
   ]
 }
