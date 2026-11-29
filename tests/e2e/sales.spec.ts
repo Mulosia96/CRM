@@ -1,5 +1,5 @@
-import { expect, test } from './fixtures'
-import { addContact, addContactWithEmail, setModules } from './seed'
+import { expect, login, test } from './fixtures'
+import { addContact, addContactWithEmail, createAccount, createUser, db, setModules } from './seed'
 
 const MAILPIT = 'http://127.0.0.1:54324'
 
@@ -205,4 +205,29 @@ test('the menu opens Preventivi and Catalogo under Trattative, and Ctrl+K offers
   await page.getByLabel('Cerca persone, aziende, segmenti o azioni').fill('nuova trattativa')
   await page.getByRole('option', { name: 'Nuova trattativa' }).click()
   await page.waitForURL('**/trattative/nuova')
+})
+
+test('a role without "Inviare" prepares a quote from the catalog and cannot give it', async ({ page }, info) => {
+  const owner = await createUser()
+  const { accountId } = await createAccount(owner.userId, 'Infissi Melis')
+  const seller = await createUser()
+  const sql = db()
+  const [role] = await sql`
+    insert into public.roles (account_id, name, permissions)
+    values (${accountId}, 'Venditore junior', ${sql.json({ contacts: ['view', 'edit'], sales: ['view', 'edit'] })}) returning id`
+  await sql`insert into public.memberships (account_id, user_id, role_id) values (${accountId}, ${seller.userId}, ${role.id})`
+  await sql`insert into public.catalog_items (account_id, name, unit_price_cents, vat_rate, unit) values (${accountId}, 'Finestra in PVC', 45000, 22, 'pezzo')`
+  const contact = await addContact(accountId, { firstName: 'Carla' })
+  const [quote] = await sql`insert into public.quotes (account_id, contact_id, valid_until) values (${accountId}, ${contact}, current_date + 30) returning id`
+
+  await login(page, seller.email)
+  await page.goto(`/trattative/preventivi/${quote.id}`)
+  await page.getByLabel('Aggiungi dal catalogo').fill('fines')
+  await page.getByRole('button', { name: /Finestra in PVC/ }).click()
+  await expect(page.getByText('549,00 €').first()).toBeVisible() // 450 + 22%
+  await page.getByRole('button', { name: 'Salva la bozza' }).click()
+  await expect(page.getByText('Bozza salvata.')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Invia al cliente' })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Consegnato a mano' })).toHaveCount(0)
+  await page.screenshot({ path: `/tmp/claude-0/shots/quote-no-send-${info.project.name}.png`, fullPage: true })
 })

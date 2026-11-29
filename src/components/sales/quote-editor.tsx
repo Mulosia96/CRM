@@ -96,6 +96,9 @@ function CatalogSearch({ onPick }: { onPick: (i: CatalogItem) => void }) {
   )
 }
 
+/** A row counts once it has a description or a price other than zero: the empty first row shows "0,00". */
+const isFilled = (r: { name: string; price: string }) => r.name.trim() !== '' || (parseEuroToCents(r.price.trim() || '0') ?? 1) !== 0
+
 export function QuoteEditor({
   quoteId,
   initial,
@@ -136,7 +139,7 @@ export function QuoteEditor({
   /** Validates the form and saves it; returns false and shows why when it cannot. */
   async function save(): Promise<boolean> {
     setMsg(null)
-    const filled = rows.filter(r => r.name.trim() || r.price.trim())
+    const filled = rows.filter(isFilled)
     const lines: EditorLine[] = []
     for (const [i, r] of filled.entries()) {
       const cents = parseEuroToCents(r.price || '0')
@@ -320,7 +323,7 @@ export function QuoteEditor({
             onPick={item => {
               setDirty(true)
               setRows(rs => [
-                ...rs.filter(r => r.name.trim() || r.price.trim()),
+                ...rs.filter(isFilled),
                 toRow({
                   catalogItemId: item.id,
                   name: item.name,
