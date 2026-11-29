@@ -1,0 +1,30 @@
+'use server'
+
+import { revalidatePath } from 'next/cache'
+import { currentServiceCtx } from '@/lib/service-ctx'
+import type { FakePortalAction } from './fake'
+import { choosePlanFor, fakePayFor, fakePortalFor, openPortalFor, paymentStateFor } from './service'
+
+export async function choosePlan(plan: string, period: string, promoCode: string | null) {
+  return choosePlanFor(await currentServiceCtx(), plan, period, promoCode)
+}
+
+export async function openBillingPortal() {
+  return openPortalFor(await currentServiceCtx())
+}
+
+export async function fakePay(plan: string, period: string, method: string) {
+  const r = await fakePayFor(await currentServiceCtx(), plan, period, method)
+  if (r.ok) revalidatePath('/', 'layout')
+  return r
+}
+
+export async function fakePortalAction(action: FakePortalAction) {
+  const r = await fakePortalFor(await currentServiceCtx(), action)
+  if (r.ok) revalidatePath('/', 'layout')
+  return r
+}
+
+export async function paymentState() {
+  return paymentStateFor(await currentServiceCtx())
+}

@@ -1,0 +1,39 @@
+import { expect, test } from './fixtures'
+import { addMembership, createUser, db } from './seed'
+import { login } from './fixtures'
+
+test('the owner picks Pro yearly, pays with the fake payment and then cancels from the fake portal', async ({ page, loggedInOwner }) => {
+  await page.goto('/impostazioni')
+  await page.getByRole('link', { name: /Abbonamento/ }).click()
+  await page.waitForURL('**/impostazioni/abbonamento')
+  await expect(page.getByText(/Prova gratuita: mancano \d+ giorni/)).toBeVisible()
+  await expect(page.getByRole('progressbar', { name: 'Utenti' })).toBeVisible()
+  await page.getByRole('radio', { name: /Annuale/ }).click()
+  await page.getByRole('button', { name: 'Scegli Pro' }).click()
+  await page.waitForURL('**/prova-pagamento?**')
+  await page.getByLabel('PayPal').check()
+  await page.getByRole('button', { name: 'Paga (prova)' }).click()
+  await page.waitForURL('**/impostazioni/abbonamento?esito=pagato')
+  await expect(page.getByRole('status')).toHaveText(/Grazie, il piano Pro è attivo/)
+  await expect(page.getByText('Pro, annuale', { exact: true })).toBeVisible()
+  const [s] = await db()`select plan_key, period, status from public.subscriptions where account_id = ${loggedInOwner.accountId}`
+  expect(s).toMatchObject({ plan_key: 'pro', period: 'year', status: 'active' })
+
+  await page.getByRole('button', { name: 'Gestisci pagamento e ricevute' }).click()
+  await page.waitForURL('**/prova-portale')
+  await page.getByRole('button', { name: 'Disdici a fine periodo' }).click()
+  await expect(page.getByRole('status')).toHaveText(/Disdetta registrata/)
+  await page.goto('/impostazioni/abbonamento')
+  await expect(page.getByText(/Abbonamento disdetto: resta attivo fino al/)).toBeVisible()
+})
+
+test('a collaborator does not see the plan', async ({ page, loggedInOwner }) => {
+  const other = await createUser()
+  await addMembership(loggedInOwner.accountId, other.userId, 'collaboratore')
+  await page.context().clearCookies()
+  await login(page, other.email)
+  await page.goto('/impostazioni')
+  await expect(page.getByRole('link', { name: /Abbonamento/ })).toHaveCount(0)
+  await page.goto('/impostazioni/abbonamento')
+  await expect(page.getByText('Il piano lo gestisce il titolare dell’attività.')).toBeVisible()
+})

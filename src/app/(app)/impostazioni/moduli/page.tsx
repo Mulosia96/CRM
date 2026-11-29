@@ -50,7 +50,12 @@ export default async function FormsPage() {
           <details>
             <summary className="cursor-pointer text-sm font-medium">{canManage ? 'Modifica' : 'Impostazioni del modulo'}</summary>
             <div className="pt-4">
-              <FormEditor initial={{ ...f, consentText: f.consentText ?? '', tagId: f.tagId ?? '', listId: f.listId ?? '' }} tags={tagOptions} lists={listOptions} canManage={canManage} />
+              <FormEditor
+                initial={{ ...f, consentText: f.consentText ?? '', tagId: f.tagId ?? '', listId: f.listId ?? '' }}
+                tags={tagOptions}
+                lists={listOptions}
+                canManage={canManage}
+              />
             </div>
           </details>
         </section>

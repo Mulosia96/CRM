@@ -1,12 +1,36 @@
 import Link from 'next/link'
-import { Building2, CalendarHeart, Download, FileText, Gift, Globe, Handshake, History, LayoutGrid, ListPlus, Mail, ShieldCheck, Tag, Users, type LucideIcon } from 'lucide-react'
+import {
+  Building2,
+  CalendarHeart,
+  CreditCard,
+  Download,
+  FileText,
+  Gift,
+  Globe,
+  Handshake,
+  History,
+  LayoutGrid,
+  ListPlus,
+  Mail,
+  ShieldCheck,
+  Tag,
+  Users,
+  type LucideIcon,
+} from 'lucide-react'
 import { PageHeader } from '@/components/layout/page-header'
 import { can, type Action, type Area } from '@/features/members/permissions'
 import { getAppContext } from '@/lib/context'
 
 export const metadata = { title: 'Impostazioni' }
 
-type Section = { href: string; title: string; text: string; icon: LucideIcon; module?: 'loyalty' | 'campaigns' | 'events' | 'sales'; need?: [Area, Action] | 'owner' }
+type Section = {
+  href: string
+  title: string
+  text: string
+  icon: LucideIcon
+  module?: 'loyalty' | 'campaigns' | 'events' | 'sales'
+  need?: [Area, Action] | 'owner'
+}
 
 /** Settings grouped by topic (design 2026-11-02, Studio); each person sees only what their role allows. */
 const GROUPS: { title: string; sections: Section[] }[] = [
@@ -65,6 +89,18 @@ const GROUPS: { title: string; sections: Section[] }[] = [
         icon: CalendarHeart,
         module: 'campaigns',
         need: ['campaigns', 'view'],
+      },
+    ],
+  },
+  {
+    title: 'Abbonamento',
+    sections: [
+      {
+        href: '/impostazioni/abbonamento',
+        title: 'Abbonamento',
+        text: 'Il piano, quanto usi, i pagamenti e le ricevute.',
+        icon: CreditCard,
+        need: 'owner',
       },
     ],
   },
