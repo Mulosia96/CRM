@@ -547,6 +547,13 @@
       "when": 1795955179477,
       "tag": "0077_support_tickets",
       "breakpoints": true
+    },
+    {
+      "idx": 78,
+      "version": "7",
+      "when": 1795973101548,
+      "tag": "0078_explicit_grants",
+      "breakpoints": true
     }
   ]
 }
