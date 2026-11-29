@@ -1,12 +1,12 @@
 import Link from 'next/link'
-import { CalendarHeart, Download, FileText, Gift, Globe, History, LayoutGrid, ListPlus, Mail, ShieldCheck, Tag, Users, type LucideIcon } from 'lucide-react'
+import { CalendarHeart, Download, FileText, Gift, Globe, Handshake, History, LayoutGrid, ListPlus, Mail, ShieldCheck, Tag, Users, type LucideIcon } from 'lucide-react'
 import { PageHeader } from '@/components/layout/page-header'
 import { can, type Action, type Area } from '@/features/members/permissions'
 import { getAppContext } from '@/lib/context'
 
 export const metadata = { title: 'Impostazioni' }
 
-type Section = { href: string; title: string; text: string; icon: LucideIcon; module?: 'loyalty' | 'campaigns' | 'events'; need?: [Area, Action] | 'owner' }
+type Section = { href: string; title: string; text: string; icon: LucideIcon; module?: 'loyalty' | 'campaigns' | 'events' | 'sales'; need?: [Area, Action] | 'owner' }
 
 /** Settings grouped by topic (design 2026-11-02, Studio); each person sees only what their role allows. */
 const GROUPS: { title: string; sections: Section[] }[] = [
@@ -33,6 +33,14 @@ const GROUPS: { title: string; sections: Section[] }[] = [
         text: 'Le etichette colorate per classificare clienti e aziende.',
         icon: Tag,
         need: ['settings', 'view'],
+      },
+      {
+        href: '/impostazioni/vendite',
+        title: 'Percorsi di vendita',
+        text: 'Le fasi delle trattative, dal primo contatto al sì.',
+        icon: Handshake,
+        module: 'sales',
+        need: ['sales', 'view'],
       },
       {
         href: '/impostazioni/email',
