@@ -2,7 +2,17 @@ import { SendEmailCommand, SESv2Client } from '@aws-sdk/client-sesv2'
 import nodemailer from 'nodemailer'
 import MailComposer from 'nodemailer/lib/mail-composer'
 
-export type OutgoingEmail = { from: string; replyTo?: string; to: string; subject: string; html: string; text: string; headers: Record<string, string> }
+export type Attachment = { filename: string; content: Buffer; contentType: string }
+export type OutgoingEmail = {
+  from: string
+  replyTo?: string
+  to: string
+  subject: string
+  html: string
+  text: string
+  headers: Record<string, string>
+  attachments?: Attachment[]
+}
 
 /** Where emails go: Mailpit in development and e2e tests, memory in integration tests, Amazon SES for real sending. */
 export interface MailTransport {
@@ -14,7 +24,16 @@ export function smtpTransport(url = process.env.SMTP_URL || 'smtp://127.0.0.1:54
   const t = nodemailer.createTransport(url)
   return {
     async send(m) {
-      const info = await t.sendMail({ from: m.from, replyTo: m.replyTo, to: m.to, subject: m.subject, html: m.html, text: m.text, headers: m.headers })
+      const info = await t.sendMail({
+        from: m.from,
+        replyTo: m.replyTo,
+        to: m.to,
+        subject: m.subject,
+        html: m.html,
+        text: m.text,
+        headers: m.headers,
+        attachments: m.attachments,
+      })
       return { providerId: info.messageId }
     },
   }
@@ -50,7 +69,16 @@ type SesClient = { send(command: SendEmailCommand): Promise<{ MessageId?: string
 export function sesTransport(client: SesClient = new SESv2Client({ region: process.env.AWS_REGION })): MailTransport {
   return {
     async send(m) {
-      const raw = await new MailComposer({ from: m.from, replyTo: m.replyTo, to: m.to, subject: m.subject, html: m.html, text: m.text, headers: m.headers })
+      const raw = await new MailComposer({
+        from: m.from,
+        replyTo: m.replyTo,
+        to: m.to,
+        subject: m.subject,
+        html: m.html,
+        text: m.text,
+        headers: m.headers,
+        attachments: m.attachments,
+      })
         .compile()
         .build()
       const out = await client.send(

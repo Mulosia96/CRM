@@ -44,6 +44,14 @@ export function DashboardGrid({
 }) {
   const dndId = useId()
   const [tiles, setTiles] = useState(initial)
+  // A tile added or removed elsewhere (or another layout after a refresh) replaces the local one. Same layout:
+  // nothing changes, so an open menu stays open while the server saves (no remount through a key).
+  const layout = initial.map(t => `${t.id}:${t.width}:${t.height}`).join()
+  const [seen, setSeen] = useState(layout)
+  if (layout !== seen) {
+    setSeen(layout)
+    setTiles(initial)
+  }
   const [status, setStatus] = useState('')
   const [, startTransition] = useTransition()
   const sensors = useSensors(

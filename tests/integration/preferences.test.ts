@@ -17,13 +17,13 @@ const prefsOf = (userId: string) => withUserDb(userId, tx => getPreferences(tx, 
 
 describe('user preferences', () => {
   test('a new user gets the dark theme and the full menu', async () => {
-    expect(await prefsOf(a.userId)).toEqual({ theme: 'dark', navCollapsed: false })
+    expect(await prefsOf(a.userId)).toEqual({ theme: 'dark', navCollapsed: false, morningEmail: true })
   })
 
   test('the saved theme is read back, and saving twice updates the same row', async () => {
     expect(await savePreferencesFor(a, { theme: 'light' })).toEqual({ ok: true, data: null })
     expect(await savePreferencesFor(a, { navCollapsed: true })).toMatchObject({ ok: true })
-    expect(await prefsOf(a.userId)).toEqual({ theme: 'light', navCollapsed: true })
+    expect(await prefsOf(a.userId)).toEqual({ theme: 'light', navCollapsed: true, morningEmail: true })
   })
 
   test('a user cannot read or change the preferences of another user', async () => {

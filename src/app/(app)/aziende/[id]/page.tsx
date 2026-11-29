@@ -14,6 +14,9 @@ import { getCompany, peopleOfCompany } from '@/features/companies/service'
 import { listCustomFields } from '@/features/custom-fields/service'
 import { listOrders } from '@/features/orders/service'
 import { OrdersBox } from '@/components/orders/orders-box'
+import { DealsBox } from '@/components/sales/deals-box'
+import { RecordReminders } from '@/components/sales/record-reminders'
+import { dealsOf } from '@/features/sales/deals'
 import { listTags, tagsOf } from '@/features/tags/service'
 import { hiddenKinds, listTimeline } from '@/features/timeline/service'
 import { getAppContext } from '@/lib/context'
@@ -36,6 +39,7 @@ export default async function CompanyPage({ params }: PageProps<'/aziende/[id]'>
       allTags: await listTags(tx, ctx.account.id),
       tags: await tagsOf(tx, ctx.account.id, 'company', id),
       timeline: await listTimeline(tx, ctx.account.id, 'company', id, undefined, hiddenKinds(ctx.role)),
+      deals: ctx.account.modules.sales && can(ctx.role, 'sales', 'view') ? await dealsOf(tx, ctx.account.id, { companyId: id }) : null,
       orders:
         ctx.account.modules.orders && can(ctx.role, 'orders', 'view') ? await listOrders(tx, ctx.account.id, { companyId: id, page: 1, pageSize: 5 }) : null,
     }
@@ -90,6 +94,8 @@ export default async function CompanyPage({ params }: PageProps<'/aziende/[id]'>
         links={
           <div className="space-y-6">
             {orders && <OrdersBox orders={orders.rows} total={orders.total} />}
+            {data.deals && <DealsBox deals={data.deals} newHref={can(ctx.role, 'sales', 'edit') ? `/trattative/nuova?azienda=${company.id}` : undefined} />}
+            <RecordReminders ctx={ctx} link={{ companyId: company.id }} />
             <TagPicker entityType="company" entityId={company.id} all={allTags} current={tags} readOnly={readOnly} />
             <section className="space-y-3">
               <h2 className="font-medium">Persone</h2>

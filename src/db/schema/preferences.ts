@@ -16,6 +16,8 @@ export const userPreferences = pgTable(
       .references(() => authUsers.id, { onDelete: 'cascade' }),
     theme: text('theme').$type<ThemeChoice>().notNull().default('dark'),
     navCollapsed: boolean('nav_collapsed').notNull().default(false),
+    /** The email at 8 in the morning with the reminders of the day (plan tappa 7, Task 8). */
+    morningEmail: boolean('morning_email').notNull().default(true),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
   },
   t => {

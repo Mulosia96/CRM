@@ -65,6 +65,7 @@ export default async function AutomationPage({ params }: PageProps<'/automazioni
     loyalty: modules.loyalty,
     orders: modules.orders,
     campaigns: modules.campaigns,
+    sales: modules.sales,
   }
   const trigger = a.trigger as Trigger
   return (

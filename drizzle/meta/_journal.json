@@ -407,6 +407,62 @@
       "when": 1795906515430,
       "tag": "0057_italy_key",
       "breakpoints": true
+    },
+    {
+      "idx": 58,
+      "version": "7",
+      "when": 1795941530124,
+      "tag": "0058_sales",
+      "breakpoints": true
+    },
+    {
+      "idx": 59,
+      "version": "7",
+      "when": 1795941535771,
+      "tag": "0059_sales_data",
+      "breakpoints": true
+    },
+    {
+      "idx": 60,
+      "version": "7",
+      "when": 1795941932831,
+      "tag": "0060_timeline_deals",
+      "breakpoints": true
+    },
+    {
+      "idx": 61,
+      "version": "7",
+      "when": 1795942545138,
+      "tag": "0061_business_data",
+      "breakpoints": true
+    },
+    {
+      "idx": 62,
+      "version": "7",
+      "when": 1795942561761,
+      "tag": "0062_quote_totals",
+      "breakpoints": true
+    },
+    {
+      "idx": 63,
+      "version": "7",
+      "when": 1795943369984,
+      "tag": "0063_quote_emails",
+      "breakpoints": true
+    },
+    {
+      "idx": 64,
+      "version": "7",
+      "when": 1795944065611,
+      "tag": "0064_morning_email",
+      "breakpoints": true
+    },
+    {
+      "idx": 65,
+      "version": "7",
+      "when": 1795944268068,
+      "tag": "0065_member_email",
+      "breakpoints": true
     }
   ]
 }

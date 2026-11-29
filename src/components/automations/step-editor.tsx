@@ -249,6 +249,44 @@ export function StepEditor({
         </fieldset>
       )
     }
+    case 'reminder': {
+      const who = step.assignTo === 'deal_owner' || step.assignTo === 'owner' ? step.assignTo : 'user'
+      return (
+        <fieldset disabled={disabled} className="min-w-0 space-y-3">
+          <div className="space-y-1">
+            <Label htmlFor={`${id}-title`}>Cosa c’è da fare (puoi usare {'{{nome}}'})</Label>
+            <Input id={`${id}-title`} maxLength={200} value={step.title} onChange={e => set({ title: e.target.value })} />
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div className="space-y-1">
+              <Label htmlFor={`${id}-days`}>Per quando (giorni dopo questo passo)</Label>
+              <Input
+                id={`${id}-days`}
+                type="number"
+                min={0}
+                max={90}
+                value={step.inDays}
+                onChange={e => set({ inDays: Math.max(0, Math.min(90, Number(e.target.value) || 0)) })}
+              />
+            </div>
+            <div className="space-y-1">
+              <Label htmlFor={`${id}-who`}>Per chi</Label>
+              <select
+                id={`${id}-who`}
+                className={selectClass}
+                value={who}
+                onChange={e => set({ assignTo: e.target.value === 'user' ? (choices.users[0]?.id ?? 'owner') : e.target.value })}
+              >
+                <option value="deal_owner">Il responsabile della trattativa</option>
+                <option value="owner">Il titolare</option>
+                <option value="user">Un collega</option>
+              </select>
+            </div>
+          </div>
+          {who === 'user' && <Pick id={`${id}-user`} label="Collega" value={step.assignTo} options={choices.users} onChange={v => set({ assignTo: v })} />}
+        </fieldset>
+      )
+    }
     case 'end':
       return <p className="text-sm text-muted-foreground">Qui la persona esce dall’automazione.</p>
   }

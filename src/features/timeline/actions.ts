@@ -8,7 +8,7 @@ import { currentServiceCtx } from '@/lib/service-ctx'
 import { addNoteFor, deleteNoteFor, hiddenKinds, listTimeline, updateNoteFor, type TimelineItem } from './service'
 
 function pathOf(entityType: TimelineEntityType, entityId: string) {
-  return entityType === 'contact' ? `/contatti/${entityId}` : `/aziende/${entityId}`
+  return entityType === 'contact' ? `/contatti/${entityId}` : entityType === 'company' ? `/aziende/${entityId}` : `/trattative/${entityId}`
 }
 
 export async function addNote(entityType: TimelineEntityType, entityId: string, text: string): Promise<ActionResult<{ id: string }>> {

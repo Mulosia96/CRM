@@ -1,7 +1,9 @@
 import 'server-only'
 import { Suspense } from 'react'
 import { HomeKpis, HomeWeekly, weeklyTitle } from '@/components/dashboard/home-blocks'
-import { TodoList, type TodoItem } from '@/components/dashboard/todo-list'
+import { TodayBlock } from '@/components/dashboard/today-block'
+import type { TodoItem } from '@/components/dashboard/todo-list'
+import type { ReminderItem } from '@/components/sales/reminders'
 import { withUserDb } from '@/db/client'
 import type { HomeStats, Period } from '@/features/home/stats'
 import { MAX_TILES, type Builtin, type Dashboard } from '@/features/reports/dashboards'
@@ -27,12 +29,16 @@ export async function PersonalHome({
   ctx,
   stats,
   todo,
+  reminders,
+  today,
   period,
 }: {
   home: Dashboard
   ctx: AppContext
   stats: HomeStats
   todo: TodoItem[]
+  reminders: ReminderItem[]
+  today: string
   period: Period
 }) {
   const reports = await withUserDb(ctx.userId, tx => listReports(tx, ctx.account.id))
@@ -49,7 +55,7 @@ export async function PersonalHome({
     home.tiles.map(t => [
       t.id,
       t.builtin === 'todo' ? (
-        <TodoList items={todo} />
+        <TodayBlock reminders={reminders} today={today} todo={todo} />
       ) : t.builtin === 'kpis' ? (
         <div className="@container">
           <HomeKpis
@@ -73,7 +79,7 @@ export async function PersonalHome({
         <AddTileButton dashboardId={home.id} reports={reports.map(r => ({ id: r.id, name: r.name }))} full={home.tiles.length >= MAX_TILES} />
         <ResetHomeButton />
       </div>
-      <DashboardGrid key={tiles.map(t => `${t.id}:${t.width}:${t.height}`).join()} dashboardId={home.id} tiles={tiles} bodies={bodies} canEdit />
+      <DashboardGrid dashboardId={home.id} tiles={tiles} bodies={bodies} canEdit />
     </div>
   )
 }

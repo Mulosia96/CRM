@@ -14,7 +14,7 @@ Trovi tutto nel menu **Report**. Lo vede solo chi ha il permesso "Report e dashb
 
 Da **Report → Nuovo report**:
 
-1. **Cosa analizzare**: persone, aziende, ordini, prodotti venduti, punti fedeltà, email e campagne, automazioni, mailing list. Vedi solo le parti accese e che il tuo ruolo può vedere.
+1. **Cosa analizzare**: persone, aziende, ordini, prodotti venduti, punti fedeltà, email e campagne, automazioni, mailing list, trattative, preventivi e righe dei preventivi. Vedi solo le parti accese e che il tuo ruolo può vedere.
 2. **Cosa contare**: quanti sono, la somma, la media, il minimo o il massimo di un numero, oppure una misura pronta ("Spesa media per cliente", "Tasso di apertura").
 3. **Dividi per**: fino a due divisioni. Per una data scegli ogni giorno, settimana, mese, trimestre o anno. Per un numero (speso, fatturato) scrivi le fasce, per esempio `50; 200; 500`.
 4. **Filtri e periodo**: solo un segmento, una mailing list o le condizioni che vuoi; il periodo e il confronto con il periodo prima.
@@ -51,13 +51,17 @@ La provincia si legge dall'indirizzo, anche scritta a mano ("MI", "Milano", "For
 
 Righe per fascia, colonne per regione, con i totali. Il fatturato annuo si scrive nella scheda dell'azienda o si importa da Excel (colonna "Fatturato").
 
+### "Quanto vale quello che ho in trattativa?"
+
+Analizza **Trattative**, conta **Valore aperto** (o **Valore pesato**, che pesa ogni trattativa con la probabilità della sua fase), dividi per **Fase**. Con **Tasso di vittoria** e **Tempo medio per chiudere** vedi come vanno le vendite chiuse; finché non ne hai chiusa nessuna la percentuale resta 0 %. Altro sulle trattative in `docs/vendite.md`.
+
 ## Dashboard
 
 - **Nuova dashboard**, poi **Aggiungi un riquadro**: scegli un report salvato o creane uno nuovo che finisce lì.
 - Ogni riquadro si sposta trascinandolo dalla maniglia, oppure dal menu "…" del riquadro ("Sposta prima", "Più largo", "Più alto"…). La disposizione si salva da sola.
 - Il **periodo** in alto vale per i riquadri che dipendono dal tempo; gli altri lo dicono ("Non dipende dal periodo"). Su un periodo corto una divisione per mese diventa per settimana o per giorno.
 - **Chi la vede**: scegli i ruoli. Il titolare e chi l'ha creata la vedono sempre. Anche i report dei riquadri diventano visibili a quei ruoli.
-- **Dashboard pronte**: Vendite, Clienti, Fedeltà, Campagne e automazioni. Un clic e hai la dashboard con i suoi report; poi la cambi come vuoi. Compaiono solo i riquadri delle parti accese.
+- **Dashboard pronte**: Vendite, Clienti, Fedeltà, Campagne e automazioni, Trattative. Un clic e hai la dashboard con i suoi report; poi la cambi come vuoi. Compaiono solo i riquadri delle parti accese.
 
 ## La pagina iniziale personale
 

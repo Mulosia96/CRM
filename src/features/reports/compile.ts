@@ -231,6 +231,83 @@ function sourceSql(key: SourceKey, o: CompileOpts, defs: Record<string, string>)
           exited: sql`count(*) filter (where automation_enrollments.status = 'exited')`,
         },
       }
+    case 'deals': {
+      // Closed = won or lost, with the date it happened; days to close from creation, for closed deals only.
+      const closedAt = sql`coalesce(deals.won_at, deals.lost_at)`
+      const won = sql`ds.kind = 'won'`
+      const closed = sql`ds.kind in ('won','lost')`
+      return {
+        from: sql`deals join sales_stages ds on ds.id = deals.stage_id join sales_pipelines dp on dp.id = deals.pipeline_id
+          ${PERSON_JOIN(acc, sql`deals.contact_id`)}
+          left join companies dc on dc.id = deals.company_id and dc.account_id = ${acc}`,
+        where: sql`deals.account_id = ${acc} and deals.deleted_at is null`,
+        entity: sql`deals.contact_id`,
+        date: local(sql`deals.created_at`),
+        fields: {
+          created_at: local(sql`deals.created_at`),
+          expected_close_on: sql`deals.expected_close_on::timestamp`,
+          closed_at: local(closedAt),
+          pipeline: sql`dp.name`,
+          stage: sql`ds.name`,
+          outcome: sql`ds.kind`,
+          owner: sql`public.member_email(deals.account_id, deals.owner_user_id)`,
+          lost_reason: sql`deals.lost_reason`,
+          value: euro(sql`deals.value_cents`),
+          weighted: euro(sql`deals.value_cents * ds.probability / 100.0`),
+          days_to_close: sql`case when ${closed} then extract(epoch from (${closedAt} - deals.created_at)) / 86400.0 end`,
+          ...personFields('person.'),
+          'company.industry': tidy(sql`dc.industry`),
+          'company.revenue': euro(sql`dc.annual_revenue_cents`),
+        },
+        ready: {
+          open_value: euro(sql`coalesce(sum(deals.value_cents) filter (where ds.kind = 'open'), 0)`),
+          weighted_value: euro(sql`coalesce(sum(deals.value_cents * ds.probability / 100.0) filter (where ds.kind = 'open'), 0)`),
+          won_value: euro(sql`coalesce(sum(deals.value_cents) filter (where ${won}), 0)`),
+          win_rate: sql`100.0 * count(*) filter (where ${won}) / nullif(count(*) filter (where ${closed}), 0)`,
+          avg_days_to_close: sql`avg(extract(epoch from (${closedAt} - deals.created_at)) / 86400.0) filter (where ${closed})`,
+          open: sql`count(*) filter (where ds.kind = 'open')`,
+          won: sql`count(*) filter (where ${won})`,
+          lost: sql`count(*) filter (where ds.kind = 'lost')`,
+        },
+      }
+    }
+    case 'quotes': {
+      const answered = sql`quotes.status in ('accepted','rejected')`
+      return {
+        from: sql`quotes ${PERSON_JOIN(acc, sql`quotes.contact_id`)}`,
+        where: sql`quotes.account_id = ${acc} and quotes.deleted_at is null and quotes.number is not null`,
+        entity: sql`quotes.contact_id`,
+        date: local(sql`quotes.sent_at`),
+        fields: {
+          sent_at: local(sql`quotes.sent_at`),
+          status: sql`quotes.status`,
+          taxable: euro(sql`quotes.taxable_cents`),
+          total: euro(sql`quotes.total_cents`),
+          days_to_answer: sql`case when ${answered} then extract(epoch from (quotes.answered_at - quotes.sent_at)) / 86400.0 end`,
+          ...personFields('person.'),
+        },
+        ready: {
+          accepted: sql`count(*) filter (where quotes.status = 'accepted')`,
+          acceptance_rate: sql`100.0 * count(*) filter (where quotes.status = 'accepted') / nullif(count(*) filter (where quotes.status not in ('cancelled','replaced')), 0)`,
+          accepted_value: euro(sql`coalesce(sum(quotes.taxable_cents) filter (where quotes.status = 'accepted'), 0)`),
+        },
+      }
+    }
+    case 'quote_lines':
+      return {
+        from: sql`quote_lines join quotes on quotes.id = quote_lines.quote_id`,
+        where: sql`quote_lines.account_id = ${acc} and quotes.account_id = ${acc} and quotes.deleted_at is null and quotes.number is not null`,
+        entity: sql`quotes.contact_id`,
+        date: local(sql`quotes.sent_at`),
+        fields: {
+          product: tidy(sql`quote_lines.name`),
+          sent_at: local(sql`quotes.sent_at`),
+          status: sql`quotes.status`,
+          quantity: sql`quote_lines.quantity`,
+          amount: euro(sql`round(quote_lines.quantity * quote_lines.unit_price_cents * (100 - quote_lines.discount_percent) / 100.0)`),
+        },
+        ready: {},
+      }
     case 'lists':
       return {
         from: sql`list_subscriptions join mailing_lists ml on ml.id = list_subscriptions.list_id`,

@@ -46,6 +46,8 @@ export function blankStep(type: Step['type'], steps: Step[], defaults: { emailId
       return { id, type, action: 'subscribe', listId: defaults.listId ?? '' }
     case 'notify':
       return { id, type, to: { role: 'owner' }, message: 'Chiama {{nome|questo cliente}}' }
+    case 'reminder':
+      return { id, type, title: 'Richiamare {{nome|il cliente}}', inDays: 0, assignTo: 'deal_owner' }
     case 'end':
       return { id, type }
   }

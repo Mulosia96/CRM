@@ -13,9 +13,12 @@ import {
   emailSettings,
   emailSuppressions,
   listSubscriptions,
+  quotes,
   timelineEvents,
   type MessageKind,
 } from '@/db/schema'
+import { quotePdf, quotePdfName } from '@/features/sales/quote-pdf'
+import type { QuoteSnapshot } from '@/features/sales/quotes'
 import { currentConsentStatus } from '@/features/gdpr/consents'
 import { cardStatus } from '@/features/loyalty/service'
 import { LEVEL_LABEL } from '@/features/loyalty/rules'
@@ -42,6 +45,7 @@ type Claimed = {
   automation_id: string | null
   enrollment_id: string | null
   not_after: string | Date | null
+  quote_id: string | null
 }
 
 export type QueueRun = { sent: number; skipped: number; failed: number; deferred: number }
@@ -64,7 +68,7 @@ export function rampLimit(firstSendAt: Date | null, now: Date): number | null {
 /** Promotional emails: they need consent at queue time, count in the ramp-up, stop when the account is suspended. */
 const isPromotional = (kind: MessageKind) => kind === 'campaign' || kind === 'automation'
 /** Emails whose links are tracked (clicks and opens). */
-const isTracked = (kind: MessageKind) => kind === 'campaign' || kind === 'automation' || kind === 'single' || kind === 'test'
+const isTracked = (kind: MessageKind) => kind === 'campaign' || kind === 'automation' || kind === 'single' || kind === 'test' || kind === 'quote'
 /** Emails that count in the daily ramp-up of a new account. */
 const RAMP_KINDS: MessageKind[] = ['campaign', 'automation']
 
@@ -96,6 +100,8 @@ export async function dueWork(now: Date): Promise<void> {
   await maybeRunDaily(now)
   await maybeSyncSegments(now)
   await runAutomationsOnce({ now })
+  const { maybeRunMorning } = await import('@/features/sales/morning')
+  await maybeRunMorning(now)
   if (now.getTime() - lastListSync >= LIST_SYNC_EVERY_MS) {
     lastListSync = now.getTime()
     await syncLinkedLists()
@@ -114,7 +120,7 @@ export async function runQueueOnce(opts: { transport: MailTransport; now?: Date;
       limit ${opts.batch ?? 50}
       for update skip locked
     )
-    returning id, account_id, kind, campaign_id, contact_id, to_email, subject, body, queued_at, via, automation_id, enrollment_id, not_after`)) as unknown as Claimed[]
+    returning id, account_id, kind, campaign_id, contact_id, to_email, subject, body, queued_at, via, automation_id, enrollment_id, not_after, quote_id`)) as unknown as Claimed[]
 
   const run: QueueRun = { sent: 0, skipped: 0, failed: 0, deferred: 0 }
   // RETURNING has no order: the oldest emails go first.
@@ -305,6 +311,21 @@ async function prepare(tx: Tx, row: Claimed, now: Date): Promise<Prepared> {
   } else {
     content = row.body as EmailContent
   }
+  // A quote: the PDF from the snapshot frozen when it was issued; replies go to the address of the business.
+  let attachments: OutgoingEmail['attachments']
+  let replyTo = settings?.replyTo || undefined
+  if (row.kind === 'quote') {
+    const [q] = row.quote_id
+      ? await tx
+          .select({ snapshot: quotes.snapshot, status: quotes.status, deletedAt: quotes.deletedAt })
+          .from(quotes)
+          .where(and(eq(quotes.accountId, row.account_id), eq(quotes.id, row.quote_id)))
+      : []
+    if (!q?.snapshot || q.deletedAt || q.status === 'cancelled') return skip('Preventivo annullato o non trovato')
+    const snapshot = q.snapshot as QuoteSnapshot
+    attachments = [{ filename: quotePdfName(snapshot), content: await quotePdf(snapshot), contentType: 'application/pdf' }]
+    replyTo = snapshot.business.email || replyTo
+  }
 
   const merge = await mergeDataFor(tx, row, content, account.name, settings?.website ?? undefined, now)
   const base = mailBaseUrl()
@@ -333,12 +354,13 @@ async function prepare(tx: Tx, row: Claimed, now: Date): Promise<Prepared> {
     preview: rendered.text.slice(0, 140),
     email: {
       from: `"${senderName}" <${senderAddress(account.name)}@${fromDomain}>`,
-      replyTo: settings?.replyTo || undefined,
+      replyTo,
       to: row.to_email,
       subject: applyMerge(row.kind === 'campaign' || row.kind === 'automation' ? content.subject : row.subject, merge),
       html: rendered.html,
       text: rendered.text,
       headers,
+      attachments,
     },
   }
 }

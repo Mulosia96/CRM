@@ -2,7 +2,7 @@ import Link from 'next/link'
 import { Tag, Upload, UserPlus } from 'lucide-react'
 import { HomeKpis, homeTodo, HomeWeekly, weeklyTitle } from '@/components/dashboard/home-blocks'
 import { PeriodSwitch } from '@/components/dashboard/period-switch'
-import { TodoList } from '@/components/dashboard/todo-list'
+import { TodayBlock } from '@/components/dashboard/today-block'
 import { PersonalHome } from '@/components/reports/personal-home'
 import { PersonalizeButton } from '@/components/reports/home-controls'
 import { Button } from '@/components/ui/button'
@@ -11,6 +11,9 @@ import { homeStats, PERIODS, type Period } from '@/features/home/stats'
 import { can } from '@/features/members/permissions'
 import { listNotifications } from '@/features/notifications/service'
 import { getHome } from '@/features/reports/dashboards'
+import { remindersDue } from '@/features/sales/reminders'
+import { reminderItems } from '@/features/sales/reminder-view'
+import { romeDay } from '@/lib/rome-time'
 import { getAppContext } from '@/lib/context'
 import { SOURCE_LABEL } from '@/lib/format'
 
@@ -27,12 +30,15 @@ export default async function HomePage({ searchParams }: PageProps<'/inizio'>) {
   const sp = await searchParams
   const period: Period = PERIODS.includes(sp.periodo as Period) ? (sp.periodo as Period) : '30g'
   const seesReports = can(ctx.role, 'reports', 'view')
-  const { s, notices, home } = await withUserDb(ctx.userId, async tx => ({
+  const today = romeDay(new Date())
+  const { s, notices, home, due } = await withUserDb(ctx.userId, async tx => ({
     s: await homeStats(tx, ctx.account.id, ctx.role, period, new Date(), ctx.account.modules),
     notices: await listNotifications(tx, ctx.account.id, { unreadOnly: true, limit: 5 }),
     // The personal start page (Task 11): only who can see reports can make one.
     home: seesReports ? await getHome(tx, ctx.account.id, ctx.userId) : null,
+    due: ctx.account.modules.sales ? await remindersDue(tx, ctx.account.id, ctx.userId, today) : [],
   }))
+  const reminders = reminderItems(due, { userId: ctx.userId, isOwner: ctx.role.owner }, [])
   const empty = s.contacts === 0 && s.companies === 0
   const todo = homeTodo(s, notices)
 
@@ -46,7 +52,7 @@ export default async function HomePage({ searchParams }: PageProps<'/inizio'>) {
           </div>
           <PeriodSwitch current={period} basePath="/inizio" />
         </div>
-        <PersonalHome home={home} ctx={ctx} stats={s} todo={todo} period={period} />
+        <PersonalHome home={home} ctx={ctx} stats={s} todo={todo} reminders={reminders} today={today} period={period} />
       </div>
     )
 
@@ -100,7 +106,7 @@ export default async function HomePage({ searchParams }: PageProps<'/inizio'>) {
             </section>
             <section className="rounded-xl border bg-card p-4">
               <h2 className="mb-1 font-semibold">Da fare oggi</h2>
-              <TodoList items={todo} />
+              <TodayBlock reminders={reminders} today={today} todo={todo} />
             </section>
           </div>
 

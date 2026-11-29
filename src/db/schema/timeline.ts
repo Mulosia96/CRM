@@ -4,7 +4,7 @@ import { authenticatedRole, authUsers } from 'drizzle-orm/supabase'
 import { isMemberOf, mailPolicies, permittedTo, sitePolicies } from './_policies'
 import { accounts } from './accounts'
 
-export type TimelineEntityType = 'contact' | 'company'
+export type TimelineEntityType = 'contact' | 'company' | 'deal'
 export type TimelineKind =
   | 'note'
   | 'created'
@@ -23,6 +23,9 @@ export type TimelineKind =
   | 'list_subscribed'
   | 'list_unsubscribed'
   | 'event_status'
+  /** Sales (tappa 7): a deal created, moved, won or lost; a quote sent, opened, answered. Only with sales.view. */
+  | 'deal'
+  | 'quote'
 
 export const timelineEvents = pgTable(
   'timeline_events',
@@ -42,13 +45,13 @@ export const timelineEvents = pgTable(
       .default(sql`'{}'::jsonb`),
   },
   t => [
-    check('timeline_events_entity_type_check', sql`${t.entityType} in ('contact','company')`),
+    check('timeline_events_entity_type_check', sql`${t.entityType} in ('contact','company','deal')`),
     index('timeline_events_entity_idx').on(t.accountId, t.entityType, t.entityId, t.occurredAt.desc()),
     // Members read the history, but orders, points and emails only with the role that sees them (same rule as hiddenKinds).
     pgPolicy('timeline_events_select', {
       for: 'select',
       to: authenticatedRole,
-      using: sql`${isMemberOf(t.accountId)} and (${t.kind} not in ('order', 'points', 'loyalty_joined', 'email_sent', 'email_single') or (${t.kind} = 'order' and ${permittedTo(t.accountId, ['orders', 'view'])}) or (${t.kind} in ('points', 'loyalty_joined') and ${permittedTo(t.accountId, ['loyalty_desk', 'view'])}) or (${t.kind} in ('email_sent', 'email_single') and ${permittedTo(t.accountId, ['campaigns', 'view'])}))`,
+      using: sql`${isMemberOf(t.accountId)} and (${t.entityType} <> 'deal' or ${permittedTo(t.accountId, ['sales', 'view'])}) and (${t.kind} not in ('order', 'points', 'loyalty_joined', 'email_sent', 'email_single', 'deal', 'quote') or (${t.kind} in ('deal', 'quote') and ${permittedTo(t.accountId, ['sales', 'view'])}) or (${t.kind} = 'order' and ${permittedTo(t.accountId, ['orders', 'view'])}) or (${t.kind} in ('points', 'loyalty_joined') and ${permittedTo(t.accountId, ['loyalty_desk', 'view'])}) or (${t.kind} in ('email_sent', 'email_single') and ${permittedTo(t.accountId, ['campaigns', 'view'])}))`,
     }),
     pgPolicy('timeline_events_insert', { for: 'insert', to: authenticatedRole, withCheck: isMemberOf(t.accountId) }),
     pgPolicy('timeline_events_update', { for: 'update', to: authenticatedRole, using: isMemberOf(t.accountId), withCheck: isMemberOf(t.accountId) }),
@@ -87,6 +90,17 @@ export type AuditAction =
   | 'dashboard_created'
   | 'dashboard_shared'
   | 'dashboard_deleted'
+  | 'deal_created'
+  | 'deal_stage_changed'
+  | 'deal_won'
+  | 'deal_lost'
+  | 'deal_deleted'
+  | 'quote_sent'
+  | 'quote_answered'
+  | 'quote_cancelled'
+  | 'catalog_changed'
+  | 'business_changed'
+  | 'pipeline_changed'
 
 /** Sensitive operations. Owners read it; members can only append; nobody edits or deletes. */
 export const auditLog = pgTable(

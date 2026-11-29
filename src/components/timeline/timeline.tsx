@@ -17,6 +17,23 @@ export type TimelineEntry = {
   data: Record<string, unknown>
 }
 
+type Data = Record<string, unknown>
+const DEAL_TEXT: Record<string, (d: Data) => string> = {
+  created: d => `Nuova trattativa “${String(d.title ?? '')}”${d.value ? ` da ${String(d.value)}` : ''}`,
+  moved: d => `Trattativa “${String(d.title ?? '')}” passata a “${String(d.stage ?? '')}”`,
+  won: d => `Trattativa “${String(d.title ?? '')}” vinta${d.value ? `: ${String(d.value)}` : ''}`,
+  lost: d => `Trattativa “${String(d.title ?? '')}” persa${d.reason ? `: ${String(d.reason)}` : ''}`,
+  reopened: d => `Trattativa “${String(d.title ?? '')}” riaperta`,
+}
+const QUOTE_TEXT: Record<string, (d: Data) => string> = {
+  sent: d => `Preventivo ${String(d.number ?? '')} inviato${d.to ? ` a ${String(d.to)}` : ''}${d.total ? ` (${String(d.total)})` : ''}`,
+  opened: d => `Ha aperto il preventivo ${String(d.number ?? '')}`,
+  accepted: d => `Preventivo ${String(d.number ?? '')} accettato`,
+  rejected: d => `Preventivo ${String(d.number ?? '')} rifiutato`,
+  expired: d => `Preventivo ${String(d.number ?? '')} scaduto`,
+  cancelled: d => `Preventivo ${String(d.number ?? '')} annullato`,
+}
+
 function describe(e: TimelineEntry): string {
   const d = e.data
   switch (e.kind) {
@@ -56,6 +73,10 @@ function describe(e: TimelineEntry): string {
       return `Iscritto alla lista “${String(d.listName ?? '')}”${d.source ? ` (${String(d.source)})` : ''}`
     case 'list_unsubscribed':
       return `Disiscritto dalla lista “${String(d.listName ?? '')}”${d.source ? ` (${String(d.source)})` : ''}`
+    case 'deal':
+      return DEAL_TEXT[String(d.op)]?.(d) ?? `Trattativa “${String(d.title ?? '')}”`
+    case 'quote':
+      return QUOTE_TEXT[String(d.op)]?.(d) ?? `Preventivo ${String(d.number ?? '')}`
     default:
       return e.kind
   }

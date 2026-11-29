@@ -88,6 +88,12 @@ export function describeStep(s: Step, n: Names = {}): string {
         'role' in s.to ? (s.to.role === 'owner' ? 'il titolare' : 'chi manda le campagne') : s.to.userIds.map(id => n.users?.[id] ?? 'un collega').join(', ')
       return `Avvisa ${who}: “${s.message}”`
     }
+    case 'reminder': {
+      const who =
+        s.assignTo === 'deal_owner' ? 'al responsabile della trattativa' : s.assignTo === 'owner' ? 'al titolare' : `a ${n.users?.[s.assignTo] ?? 'un collega'}`
+      const when = s.inDays === 0 ? 'per oggi' : s.inDays === 1 ? 'per domani' : `fra ${days(s.inDays)}`
+      return `Promemoria ${when} ${who}: “${s.title}”`
+    }
     case 'end':
       return 'Fine'
   }

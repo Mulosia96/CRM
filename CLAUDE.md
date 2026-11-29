@@ -3,7 +3,7 @@
 - Leggi sempre `PROGETTO.md` all'inizio di ogni sessione: è la memoria del progetto.
 - A fine sessione aggiorna `PROGETTO.md` (decisioni, domande aperte, registro sessioni, % contesto chiaro, data ultimo aggiornamento).
 - Lingua di lavoro: italiano.
-- Fase attuale: tappa 6 (report e dashboard): codice completato, PR da rivedere e unire. Tappa 5 unita in `main`. Prossima: tappa 7 (vendite), piano da scrivere. Tappa 4: manca la prova di invio vero con Simone (Task 17, dopo il suo Task 0: dominio, Amazon SES, DNS, CRM online in prova).
+- Fase attuale: tappa 7 (vendite) completata nella PR #4 (piano `docs/superpowers/plans/2026-11-29-tappa-7-vendite.md`, guida `docs/vendite.md`), da rivedere e unire; poi il piano della tappa 8 (abbonamenti). Tappe 5 e 6 unite in `main`. Next.js aggiornato a 16.4.6 (2026-11-29): il build di produzione passa. Tappa 4: manca la prova di invio vero con Simone (Task 17, dopo il suo Task 0: dominio, Amazon SES, DNS, CRM online in prova).
 - Task 0 rimandato da Simone il 2026-11-27: la lista di cosa attivare dopo è `docs/da-attivare.md`; bozze legali in `docs/legale/`.
 
 ## Sviluppo

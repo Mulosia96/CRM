@@ -3,7 +3,8 @@ import { createHash, randomBytes } from 'node:crypto'
 import { and, eq, inArray, isNull, ne, sql } from 'drizzle-orm'
 import { adminDb } from '@/db/admin'
 import { withMailDb, type Tx } from '@/db/client'
-import { accounts, automationEnrollments, campaigns, emailMessages, forms, listSubscriptions, mailingLists } from '@/db/schema'
+import { accounts, automationEnrollments, campaigns, emailMessages, forms, listSubscriptions, mailingLists, quotes } from '@/db/schema'
+import { quoteNumber } from '@/features/sales/quotes'
 import { exitAllAutomations, UNSUBSCRIBED } from '@/features/automations/exit'
 import { currentConsentStatus, DEFAULT_NOTICE, recordConsent } from '@/features/gdpr/consents'
 import { recordTimeline } from '@/features/timeline/service'
@@ -22,12 +23,36 @@ async function messageFor(token: string, purpose: TokenPayload['p']): Promise<{ 
 export async function trackOpen(token: string): Promise<void> {
   const m = await messageFor(token, 'o')
   if (!m) return
-  await withMailDb(m.accountId, tx =>
-    tx
+  await withMailDb(m.accountId, async tx => {
+    const [first] = await tx
       .update(emailMessages)
       .set({ openedAt: new Date() })
-      .where(and(eq(emailMessages.id, m.id), isNull(emailMessages.openedAt))),
-  )
+      .where(and(eq(emailMessages.id, m.id), isNull(emailMessages.openedAt)))
+      .returning({ kind: emailMessages.kind, quoteId: emailMessages.quoteId })
+    // The first opening of a quote is told in the history of the deal and of the customer.
+    if (first?.kind === 'quote' && first.quoteId) {
+      const [q] = await tx
+        .select({
+          dealId: quotes.dealId,
+          contactId: quotes.contactId,
+          companyId: quotes.companyId,
+          year: quotes.year,
+          number: quotes.number,
+          version: quotes.version,
+        })
+        .from(quotes)
+        .where(eq(quotes.id, first.quoteId))
+      if (!q) return
+      const number = quoteNumber(q)
+      const targets = [
+        q.dealId && { entityType: 'deal' as const, entityId: q.dealId },
+        q.contactId && { entityType: 'contact' as const, entityId: q.contactId },
+        q.companyId && { entityType: 'company' as const, entityId: q.companyId },
+      ].filter(t => !!t)
+      for (const t of targets)
+        await recordTimeline(tx, { accountId: m.accountId, ...t, kind: 'quote', actorUserId: null, data: { op: 'opened', number, quoteId: first.quoteId } })
+    }
+  })
 }
 
 /** Click: the link of that email at that position, or null (never a free redirect). */

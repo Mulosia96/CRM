@@ -6,6 +6,24 @@ import { isMemberOf, isOwnerOf, mailPolicies, permittedTo } from './_policies'
 
 export type Modules = { loyalty: boolean; orders: boolean; sales: boolean; campaigns: boolean; events: boolean }
 
+/** What the business writes on its documents. All optional; the PDF shows what is there. */
+export type BusinessData = {
+  legalName?: string
+  vatNumber?: string
+  taxCode?: string
+  street?: string
+  zip?: string
+  city?: string
+  province?: string
+  phone?: string
+  email?: string
+  iban?: string
+  /** Default conditions printed on every quote. */
+  quoteTerms?: string
+  /** Days a quote stays valid (default 30). */
+  quoteValidityDays?: number
+}
+
 export const accounts = pgTable(
   'accounts',
   {
@@ -15,6 +33,11 @@ export const accounts = pgTable(
     sellsTo: text('sells_to').$type<'people' | 'companies' | 'both'>(),
     modules: jsonb('modules')
       .$type<Modules>()
+      .notNull()
+      .default(sql`'{}'::jsonb`),
+    /** Data of the business for documents (quotes, tappa 7). */
+    business: jsonb('business')
+      .$type<BusinessData>()
       .notNull()
       .default(sql`'{}'::jsonb`),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),

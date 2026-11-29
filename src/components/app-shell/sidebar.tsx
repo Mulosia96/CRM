@@ -108,16 +108,33 @@ export function Sidebar({ items, accountName, accounts, currentAccountId, collap
                     {label}
                   </span>
                 ))}
-              {g.items.map(item => (
-                <NavLink
-                  key={item.key}
-                  href={item.href}
-                  label={item.label}
-                  icon={NAV_ICONS[item.key]}
-                  active={isActive(pathname, item.href)}
-                  collapsed={collapsed}
-                />
-              ))}
+              {g.items.map(item => {
+                const open = isActive(pathname, item.href)
+                const child = item.children?.find(c => isActive(pathname, c.href))
+                return (
+                  <div key={item.key} className="flex flex-col gap-0.5">
+                    <NavLink href={item.href} label={item.label} icon={NAV_ICONS[item.key]} active={open && !child} collapsed={collapsed} />
+                    {open && !collapsed && item.children && (
+                      <ul className="ml-9 flex flex-col gap-0.5">
+                        {item.children.map(c => (
+                          <li key={c.href}>
+                            <Link
+                              href={c.href}
+                              aria-current={c === child ? 'page' : undefined}
+                              className={cn(
+                                'block rounded-lg px-3 py-1.5 text-sm text-muted-foreground outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring',
+                                c === child && 'bg-accent text-foreground',
+                              )}
+                            >
+                              {c.label}
+                            </Link>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </div>
+                )
+              })}
             </div>
           )
         })}

@@ -78,7 +78,7 @@ export type ValidCtx = {
   role?: RoleGrant
   /** The catalogue with the custom fields of the account. */
   catalog?: SourceSpec[]
-  modules?: Partial<Record<'orders' | 'loyalty' | 'campaigns', boolean>>
+  modules?: Partial<Record<'orders' | 'loyalty' | 'campaigns' | 'sales', boolean>>
 }
 
 export type Validated = { ok: true; spec: ReportSpec; source: SourceSpec } | { ok: false; error: string }

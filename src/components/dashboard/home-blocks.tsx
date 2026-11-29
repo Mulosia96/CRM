@@ -13,6 +13,7 @@ const KPI_LABEL: Record<KpiKey, string> = {
   newContacts: 'Clienti nuovi',
   members: 'Iscritti alla fedeltà',
   consenting: 'Con consenso alle email',
+  openDeals: 'Trattative aperte',
 }
 // Big figures in whole euros, as in the approved mockup ("4.280 €"); the orders list keeps the cents.
 const WHOLE_EURO = new Intl.NumberFormat('it-IT', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0, useGrouping: 'always' })
@@ -29,7 +30,7 @@ const TODO_TEXT: Record<TodoKey, (n: number, t: HomeStats['todo'][number]) => Om
 }
 
 function kpiValue(k: HomeStats['kpis'][number]): string {
-  return k.key === 'sales' ? WHOLE_EURO.format(Math.round(k.value / 100)) : k.value.toLocaleString('it-IT')
+  return k.key === 'sales' || k.key === 'openDeals' ? WHOLE_EURO.format(Math.round(k.value / 100)) : k.value.toLocaleString('it-IT')
 }
 
 /** "Da fare oggi": the notices of today not read yet come first (the "tell a colleague" step, issues to approve). */
@@ -50,7 +51,7 @@ export function HomeKpis({ s, period, className = 'grid grid-cols-2 gap-3 lg:gri
       {s.kpis.map(k => (
         <StatCard
           key={k.key}
-          label={KPI_LABEL[k.key]}
+          label={k.key === 'openDeals' ? `${KPI_LABEL.openDeals}: ${(k.count ?? 0).toLocaleString('it-IT')}` : KPI_LABEL[k.key]}
           value={kpiValue(k)}
           delta={{ percent: percentChange(k.value, k.previous), compared: COMPARED[period] }}
         />

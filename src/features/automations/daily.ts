@@ -104,6 +104,35 @@ export async function candidates(tx: Tx, accountId: string, t: Trigger, today: s
         having count(*) = ${t.emails} and bool_and(opened_at is null and first_click_at is null)`)
       return found.map(r => ({ contactId: r.contact_id, entryKey: r.last_id, context: { lastEmailId: r.last_id } }))
     }
+    case 'quote_no_reply': {
+      // Sent exactly N days ago (Rome) and still without an answer: once per quote, so once per version.
+      const sentDay = addDays(today, -t.days)
+      const found = await rows<{ id: string; contact_id: string; deal_id: string | null; year: number; number: number; version: number }>(sql`
+        select q.id, q.contact_id, q.deal_id, q.year, q.number, q.version from quotes q
+        join contacts c on c.id = q.contact_id and c.account_id = q.account_id and c.deleted_at is null
+        where q.account_id = ${accountId} and q.deleted_at is null and q.status = 'sent'
+          and (q.sent_at at time zone 'Europe/Rome')::date = ${sentDay}::date`)
+      return found.map(r => ({
+        contactId: r.contact_id,
+        entryKey: `quote:${r.id}`,
+        context: { quoteId: r.id, dealId: r.deal_id, number: `${r.year}-${String(r.number).padStart(3, '0')}${r.version > 1 ? ` v${r.version}` : ''}` },
+      }))
+    }
+    case 'deal_stuck': {
+      // Open and in the same stage since exactly N days (Rome): once per stage the deal reaches.
+      const sinceDay = addDays(today, -t.days)
+      const found = await rows<{ id: string; contact_id: string; stage_id: string; title: string; changed: string }>(sql`
+        select d.id, d.contact_id, d.stage_id, d.title, d.stage_changed_at::text as changed from deals d
+        join sales_stages s on s.id = d.stage_id and s.kind = 'open'
+        join contacts c on c.id = d.contact_id and c.account_id = d.account_id and c.deleted_at is null
+        where d.account_id = ${accountId} and d.deleted_at is null
+          and (d.stage_changed_at at time zone 'Europe/Rome')::date = ${sinceDay}::date`)
+      return found.map(r => ({
+        contactId: r.contact_id,
+        entryKey: `deal:${r.id}:${r.stage_id}:${r.changed}`,
+        context: { dealId: r.id, stageId: r.stage_id, dealTitle: r.title },
+      }))
+    }
     default:
       return []
   }

@@ -8,12 +8,15 @@ import {
   automations,
   automationStepRuns,
   contacts,
+  deals,
   emailMessages,
   entityTags,
   listSubscriptions,
   loyaltyLedger,
   mailingLists,
   orders,
+  quotes,
+  reminders,
   timelineEvents,
 } from '@/db/schema'
 import { currentConsentStatus } from '@/features/gdpr/consents'
@@ -23,7 +26,7 @@ import { listRewards } from '@/features/loyalty/service'
 import { addSubscriptions } from '@/features/mailing-lists/service'
 import { applyMerge } from '@/features/email/merge'
 import { membersOf, notify, pickRecipients } from '@/features/notifications/service'
-import { romeLocalToUtc, utcToRomeLocal } from '@/lib/rome-time'
+import { addDays, romeDay, romeLocalToUtc, utcToRomeLocal } from '@/lib/rome-time'
 import { evaluateCondition } from './conditions'
 import { DATED_TRIGGERS, findStep, firstStep, flatten, nextStepAfter, resumeAfterDeleted, triggerSchema, type Step, type Trigger } from './schema'
 import { takeSignals, type Signal } from './signals'
@@ -352,6 +355,8 @@ async function advance(tx: Tx, enrollmentId: string, now: Date): Promise<Automat
     .from(contacts)
     .where(and(eq(contacts.accountId, e.accountId), eq(contacts.id, e.contactId)))
   if (!person || person.deletedAt) return close('exited', 'Contatto nel cestino')
+  const salesExit = await salesExitReason(tx, a.trigger, e.context)
+  if (salesExit) return close('exited', salesExit)
 
   const steps = a.steps as Step[]
   const trigger = triggerSchema.safeParse(a.trigger)
@@ -452,6 +457,21 @@ async function advance(tx: Tx, enrollmentId: string, now: Date): Promise<Automat
         outcome = n > 0 ? `done: ${n}` : 'skipped: nessuno da avvisare'
         break
       }
+      case 'reminder': {
+        const assignee = await reminderAssignee(tx, e.accountId, step.assignTo, e.context)
+        const dealId = typeof e.context.dealId === 'string' ? e.context.dealId : null
+        await tx.insert(reminders).values({
+          accountId: e.accountId,
+          title: applyMerge(step.title, { attivita: '', nome: person.firstName ?? undefined }).slice(0, 200),
+          dueOn: addDays(romeDay(now), step.inDays),
+          assignedUserId: assignee,
+          contactId: e.contactId,
+          dealId,
+          automationId: a.id,
+        })
+        outcome = assignee ? 'done' : 'done: senza assegnatario'
+        break
+      }
       case 'end':
         after = null
         break
@@ -529,4 +549,37 @@ export async function relocateEnrollments(tx: Tx, automationId: string, oldSteps
     moved++
   }
   return moved
+}
+
+/**
+ * The sales starts stop when what made the person enter is over: a quote that got an answer (or was cancelled,
+ * replaced, deleted), a deal that moved to another stage or was deleted. Null when the person goes on.
+ */
+async function salesExitReason(tx: Tx, trigger: unknown, context: Record<string, unknown>): Promise<string | null> {
+  const t = triggerSchema.safeParse(trigger)
+  if (!t.success) return null
+  if (t.data.type === 'quote_no_reply' && typeof context.quoteId === 'string') {
+    const [q] = await tx.select({ status: quotes.status, deletedAt: quotes.deletedAt }).from(quotes).where(eq(quotes.id, context.quoteId))
+    if (!q || q.deletedAt) return 'Il preventivo non c’è più'
+    if (q.status !== 'sent' && q.status !== 'expired') return 'Il preventivo ha avuto una risposta'
+  }
+  if (t.data.type === 'deal_stuck' && typeof context.dealId === 'string') {
+    const [d] = await tx.select({ stageId: deals.stageId, deletedAt: deals.deletedAt }).from(deals).where(eq(deals.id, context.dealId))
+    if (!d || d.deletedAt) return 'La trattativa non c’è più'
+    if (d.stageId !== context.stageId) return 'La trattativa si è mossa'
+  }
+  return null
+}
+
+/** Who a reminder of an automation is for: the owner of the deal (else of the account), the owner, or a colleague still in. */
+async function reminderAssignee(tx: Tx, accountId: string, to: string, context: Record<string, unknown>): Promise<string | null> {
+  const members = await membersOf(accountId)
+  const owner = members.find(m => m.role.owner)?.userId ?? null
+  if (to === 'owner') return owner
+  if (to === 'deal_owner') {
+    if (typeof context.dealId !== 'string') return owner
+    const [d] = await tx.select({ ownerUserId: deals.ownerUserId }).from(deals).where(eq(deals.id, context.dealId))
+    return d?.ownerUserId && members.some(m => m.userId === d.ownerUserId) ? d.ownerUserId : owner
+  }
+  return members.some(m => m.userId === to) ? to : owner
 }
