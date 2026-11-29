@@ -13,6 +13,7 @@
     "typecheck": "next typegen && tsc --noEmit",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
+    "db:deploy": "tsx scripts/migrate.ts",
     "db:reset": "supabase db reset && drizzle-kit migrate",
     "backup": "tsx scripts/backup.ts",
     "worker": "tsx --conditions=react-server src/worker/main.ts",
