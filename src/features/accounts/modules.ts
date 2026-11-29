@@ -16,6 +16,7 @@ export type NavKey =
   | 'companies'
   | 'orders'
   | 'deals'
+  | 'reminders'
   | 'campaigns'
   | 'automations'
   | 'lists'
@@ -58,6 +59,7 @@ const MODULE_NAV: { module: keyof Modules; item: NavItem }[] = [
   { module: 'orders', item: { key: 'orders', label: 'Ordini', href: '/ordini', group: 'main' } },
   { module: 'loyalty', item: { key: 'loyalty', label: 'Fedeltà', href: '/fedelta', group: 'main' } },
   { module: 'sales', item: { key: 'deals', label: 'Trattative', href: '/trattative', group: 'main' } },
+  { module: 'sales', item: { key: 'reminders', label: 'Promemoria', href: '/promemoria', group: 'main' } },
   { module: 'campaigns', item: { key: 'campaigns', label: 'Email e campagne', href: '/campagne', group: 'marketing' } },
   { module: 'campaigns', item: { key: 'automations', label: 'Automazioni', href: '/automazioni', group: 'marketing' } },
   { module: 'campaigns', item: { key: 'lists', label: 'Mailing list', href: '/liste', group: 'marketing' } },

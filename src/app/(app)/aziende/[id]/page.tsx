@@ -15,6 +15,7 @@ import { listCustomFields } from '@/features/custom-fields/service'
 import { listOrders } from '@/features/orders/service'
 import { OrdersBox } from '@/components/orders/orders-box'
 import { DealsBox } from '@/components/sales/deals-box'
+import { RecordReminders } from '@/components/sales/record-reminders'
 import { dealsOf } from '@/features/sales/deals'
 import { listTags, tagsOf } from '@/features/tags/service'
 import { hiddenKinds, listTimeline } from '@/features/timeline/service'
@@ -94,6 +95,7 @@ export default async function CompanyPage({ params }: PageProps<'/aziende/[id]'>
           <div className="space-y-6">
             {orders && <OrdersBox orders={orders.rows} total={orders.total} />}
             {data.deals && <DealsBox deals={data.deals} newHref={can(ctx.role, 'sales', 'edit') ? `/trattative/nuova?azienda=${company.id}` : undefined} />}
+            <RecordReminders ctx={ctx} link={{ companyId: company.id }} />
             <TagPicker entityType="company" entityId={company.id} all={allTags} current={tags} readOnly={readOnly} />
             <section className="space-y-3">
               <h2 className="font-medium">Persone</h2>

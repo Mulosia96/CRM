@@ -33,6 +33,7 @@ import { ListsBox } from '@/components/mailing-lists/lists-box'
 import { listsOfContact } from '@/features/mailing-lists/service'
 import { EventsBox } from '@/components/events/events-box'
 import { DealsBox } from '@/components/sales/deals-box'
+import { RecordReminders } from '@/components/sales/record-reminders'
 import { dealsOf } from '@/features/sales/deals'
 import { eventsOfContact } from '@/features/events/service'
 
@@ -140,6 +141,7 @@ export default async function ContactPage({ params }: PageProps<'/contatti/[id]'
               />
             )}
             {data.deals && <DealsBox deals={data.deals} newHref={can(ctx.role, 'sales', 'edit') ? `/trattative/nuova?contatto=${contact.id}` : undefined} />}
+            <RecordReminders ctx={ctx} link={{ contactId: contact.id }} />
             {mailingLists && (
               <ListsBox
                 contactId={contact.id}

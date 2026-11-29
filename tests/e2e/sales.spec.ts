@@ -129,3 +129,37 @@ test('a quote sent by email arrives with its PDF and answers to the business', a
     [`preventivo-${year}-001.pdf`, 'application/pdf'],
   ])
 })
+
+test('a reminder from a deal shows in "Da fare oggi", is postponed and done', async ({ page, loggedInOwner }) => {
+  const { accountId } = loggedInOwner
+  await setModules(accountId, { sales: true })
+  await addContact(accountId, { firstName: 'Dario' })
+
+  await page.goto('/trattative/nuova')
+  await page.getByLabel('Titolo').fill('Infissi Dario')
+  await page.getByLabel('Persona').fill('Dar')
+  await page.getByRole('button', { name: /^Dario/ }).click()
+  await page.getByRole('button', { name: 'Crea la trattativa' }).click()
+  await page.waitForURL(/\/trattative\/[0-9a-f-]{36}$/)
+
+  await page.getByRole('button', { name: 'Aggiungi un promemoria' }).click()
+  const form = page.getByRole('form', { name: 'Nuovo promemoria' })
+  await form.getByLabel('Cosa c’è da fare').fill('Richiamare Dario')
+  await form.getByRole('button', { name: 'Oggi' }).click()
+  await form.getByRole('button', { name: 'Aggiungi' }).click()
+  await expect(page.getByText('Richiamare Dario')).toBeVisible()
+
+  await page.goto('/inizio')
+  const reminder = page.getByRole('listitem').filter({ hasText: 'Richiamare Dario' })
+  await expect(reminder).toContainText('Oggi')
+  await expect(reminder.getByRole('link', { name: 'Infissi Dario' })).toBeVisible()
+  await reminder.getByRole('button', { name: 'Sposta a domani: Richiamare Dario' }).click()
+  await expect(page.getByText('Richiamare Dario')).toBeHidden()
+
+  await page.goto('/promemoria')
+  await expect(page.getByRole('listitem').filter({ hasText: 'Richiamare Dario' })).toContainText('Domani')
+  await page.getByRole('button', { name: 'Fatto: Richiamare Dario' }).click()
+  await expect(page.getByText('Richiamare Dario')).toBeHidden()
+  await page.getByRole('link', { name: 'Fatti' }).click()
+  await expect(page.getByRole('button', { name: 'Segna da fare: Richiamare Dario' })).toBeVisible()
+})

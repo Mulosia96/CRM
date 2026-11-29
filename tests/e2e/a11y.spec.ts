@@ -81,7 +81,17 @@ for (const theme of ['dark', 'light'] as const) {
     await page.waitForURL(/\/preventivi\/[0-9a-f-]{36}$/)
     const quote = new URL(page.url()).pathname
 
-    for (const path of ['/trattative', '/trattative?vista=tabella', '/trattative/nuova', '/trattative/catalogo', '/trattative/preventivi', quote, '/impostazioni/vendite', '/impostazioni/attivita']) {
+    for (const path of [
+      '/trattative',
+      '/trattative?vista=tabella',
+      '/trattative/nuova',
+      '/trattative/catalogo',
+      '/trattative/preventivi',
+      quote,
+      '/promemoria',
+      '/impostazioni/vendite',
+      '/impostazioni/attivita',
+    ]) {
       await page.goto(path)
       await expect(page.locator('html')).toHaveClass(new RegExp(`\\b${theme}\\b`))
       await expect(page.getByRole('heading', { level: 1 })).toBeVisible()

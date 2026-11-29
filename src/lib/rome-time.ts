@@ -53,3 +53,9 @@ export function nextWindowStart(now: Date, from: number, to: number): Date | nul
 
 /** "YYYY-MM-DD" of the Rome day of an instant. */
 export const romeDay = (d: Date): string => utcToRomeLocal(d).slice(0, 10)
+
+/** "2026-12-31" + 1 → "2027-01-01" (calendar days, no time zone involved). */
+export function addDays(day: string, n: number): string {
+  const [y, m, d] = day.split('-').map(Number)
+  return new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10)
+}
