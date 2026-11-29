@@ -1,7 +1,6 @@
 'use client'
 
 import { useState, useTransition } from 'react'
-import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
 import { savePreferences } from '@/features/preferences/actions'
 
@@ -13,7 +12,9 @@ export function MorningSwitch({ initial }: { initial: boolean }) {
   return (
     <div className="flex items-start justify-between gap-4 rounded-xl border bg-card p-3">
       <div>
-        <Label htmlFor="morning-email">Email del mattino</Label>
+        <p id="morning-email-label" className="text-sm font-medium">
+          Email del mattino
+        </p>
         <p id="morning-email-hint" className="text-sm text-muted-foreground">
           Alle 8 ti arriva l’elenco dei promemoria di oggi e di quelli in ritardo. Se non hai niente da fare, nessuna email.
         </p>
@@ -24,7 +25,8 @@ export function MorningSwitch({ initial }: { initial: boolean }) {
         )}
       </div>
       <Switch
-        id="morning-email"
+        // Base UI moves the id to its hidden input, so the name goes on the button itself.
+        aria-label="Email del mattino"
         aria-describedby="morning-email-hint"
         checked={on}
         disabled={pending}

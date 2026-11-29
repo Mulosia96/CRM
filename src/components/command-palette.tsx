@@ -18,6 +18,8 @@ const GROUP_LABEL: Record<string, string> = {
   company: 'Aziende',
   segment: 'Segmenti',
   order: 'Ordini',
+  deal: 'Trattative',
+  quote: 'Preventivi',
   campaign: 'Campagne',
   automation: 'Automazioni',
   list: 'Mailing list',

@@ -6,6 +6,8 @@ import { withUserDb } from '@/db/client'
 import { createCompanyFor } from '@/features/companies/service'
 import { createContactFor } from '@/features/contacts/service'
 import { createOrderFor } from '@/features/orders/service'
+import { createDealFor } from '@/features/sales/deals'
+import { createQuoteFor, markQuoteGivenFor, saveQuoteFor } from '@/features/sales/quotes'
 import { searchAll } from '@/features/search/search'
 import { saveSegmentFor } from '@/features/segments/service'
 import type { ServiceCtx } from '@/lib/service-ctx'
@@ -102,5 +104,32 @@ describe('campaigns, lists and events', () => {
     expect(await search('newsl', await as('cassa'))).toEqual([])
     const noEvents = await withUserDb(marketing.userId, tx => searchAll(tx, ctx.accountId, 'newsl', marketing.role, { events: false }))
     expect(noEvents.map(r => r.type)).not.toContain('event')
+  })
+})
+
+describe('deals and quotes', () => {
+  test('found by title, number and customer, only with the part on and sales.view', async () => {
+    const rossi = await createCompanyFor(ctx, { name: 'Rossi srl' })
+    if (!rossi.ok) throw new Error(rossi.error)
+    const deal = await createDealFor(ctx, { title: 'Bagno nuovo', valueCents: 400000, companyId: rossi.data.id })
+    if (!deal.ok) throw new Error(deal.error)
+    const q = await createQuoteFor(ctx, { dealId: deal.data.id })
+    if (!q.ok) throw new Error(q.error)
+    await saveQuoteFor(ctx, q.data.id, { title: 'Bagno', lines: [{ name: 'Lavoro', quantity: 1, unitPriceCents: 1000, vatRate: 22 }] })
+    const given = await markQuoteGivenFor(ctx, q.data.id)
+    if (!given.ok) throw new Error(given.error)
+    const on = { sales: true }
+    const find = (text: string, role = ctx.role, modules: { sales: boolean } = on) =>
+      withUserDb(ctx.userId, tx => searchAll(tx, ctx.accountId, text, role, modules))
+
+    expect((await find('bagno nuovo')).map(r => r.type)).toEqual(['deal'])
+    const byNumber = await find(given.data.number.slice(0, 8))
+    expect(byNumber).toEqual([
+      expect.objectContaining({ type: 'quote', title: `Preventivo ${given.data.number}`, href: `/trattative/preventivi/${q.data.id}` }),
+    ])
+    expect((await find('rossi')).map(r => r.type).sort()).toEqual(['company', 'deal', 'quote'])
+    expect((await find('rossi', ctx.role, { sales: false })).map(r => r.type)).toEqual(['company'])
+    const noSales = { ...grantFor('sola_lettura'), preset: null, permissions: { contacts: ['view'] } } as ServiceCtx['role']
+    expect((await find('rossi', noSales)).map(r => r.type)).toEqual(['company'])
   })
 })

@@ -28,7 +28,8 @@ export type NavKey =
 /** Menu group: the everyday work, or the tools to reach many people (design 2026-11-02 §3.1). */
 export type NavGroup = 'main' | 'marketing'
 
-export type NavItem = { key: NavKey; label: string; href: string; group: NavGroup }
+/** `children`: sub-pages shown under the entry when it is open (computer menu only). */
+export type NavItem = { key: NavKey; label: string; href: string; group: NavGroup; children?: { label: string; href: string }[] }
 
 /** Parts that can be switched on/off, with the text shown in the settings. */
 export const MODULE_INFO: Record<keyof Modules, { label: string; description: string }> = {
@@ -58,7 +59,19 @@ export function modulesFromOnboarding(a: OnboardingAnswers): Modules {
 const MODULE_NAV: { module: keyof Modules; item: NavItem }[] = [
   { module: 'orders', item: { key: 'orders', label: 'Ordini', href: '/ordini', group: 'main' } },
   { module: 'loyalty', item: { key: 'loyalty', label: 'Fedeltà', href: '/fedelta', group: 'main' } },
-  { module: 'sales', item: { key: 'deals', label: 'Trattative', href: '/trattative', group: 'main' } },
+  {
+    module: 'sales',
+    item: {
+      key: 'deals',
+      label: 'Trattative',
+      href: '/trattative',
+      group: 'main',
+      children: [
+        { label: 'Preventivi', href: '/trattative/preventivi' },
+        { label: 'Catalogo', href: '/trattative/catalogo' },
+      ],
+    },
+  },
   { module: 'sales', item: { key: 'reminders', label: 'Promemoria', href: '/promemoria', group: 'main' } },
   { module: 'campaigns', item: { key: 'campaigns', label: 'Email e campagne', href: '/campagne', group: 'marketing' } },
   { module: 'campaigns', item: { key: 'automations', label: 'Automazioni', href: '/automazioni', group: 'marketing' } },

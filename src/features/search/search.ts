@@ -1,7 +1,23 @@
 import 'server-only'
 import { and, asc, desc, eq, ilike, isNull, or, sql } from 'drizzle-orm'
 import type { Tx } from '@/db/client'
-import { automations, campaigns, companies, contacts, dashboards, events, mailingLists, orders, reports, segments, type Modules } from '@/db/schema'
+import {
+  automations,
+  campaigns,
+  companies,
+  contacts,
+  dashboards,
+  deals,
+  events,
+  mailingLists,
+  orders,
+  quotes,
+  reports,
+  salesStages,
+  segments,
+  type Modules,
+} from '@/db/schema'
+import { QUOTE_STATUS_LABEL, quoteNumber } from '@/features/sales/quotes'
 import { companyTextMatch } from '@/features/companies/service'
 import { contactTextMatch } from '@/features/contacts/service'
 import { can, type RoleGrant } from '@/features/members/permissions'
@@ -10,7 +26,7 @@ import { formatEuro } from '@/lib/money'
 import { escapeLike } from '@/lib/sql-helpers'
 
 export type SearchResult = {
-  type: 'contact' | 'company' | 'segment' | 'order' | 'campaign' | 'automation' | 'list' | 'event' | 'dashboard' | 'report'
+  type: 'contact' | 'company' | 'segment' | 'order' | 'deal' | 'quote' | 'campaign' | 'automation' | 'list' | 'event' | 'dashboard' | 'report'
   id: string
   title: string
   subtitle: string
@@ -28,7 +44,7 @@ export async function searchAll(
   accountId: string,
   q: string,
   role: RoleGrant,
-  modules?: Partial<Pick<Modules, 'campaigns' | 'events'>>,
+  modules?: Partial<Pick<Modules, 'campaigns' | 'events' | 'sales'>>,
 ): Promise<SearchResult[]> {
   const text = q.trim()
   if (text.length < 2) return []
@@ -43,8 +59,18 @@ export async function searchAll(
   const seesEvents = (modules?.events ?? true) && can(role, 'campaigns', 'view')
 
   const seesReports = can(role, 'reports', 'view')
+  // Deals and quotes: off unless the part is on (it is off for shops that sell only to people).
+  const seesSales = (modules?.sales ?? false) && can(role, 'sales', 'view')
+  const customer = sql<
+    string | null
+  >`coalesce(nullif(trim(concat_ws(' ', ${contacts.firstName}, ${contacts.lastName})), ''), ${contacts.email}, ${companies.name})`
+  const customerMatch = or(
+    ilike(sql`concat_ws(' ', ${contacts.firstName}, ${contacts.lastName})`, pattern),
+    ilike(contacts.email, pattern),
+    ilike(companies.name, pattern),
+  )
 
-  const [people, orgs, segs, ords, camps, autos, lists, evts, dash, reps] = await Promise.all([
+  const [people, orgs, segs, ords, dls, qts, camps, autos, lists, evts, dash, reps] = await Promise.all([
     seesContacts
       ? tx
           .select({ id: contacts.id, firstName: contacts.firstName, lastName: contacts.lastName, email: contacts.email, phone: contacts.phone })
@@ -97,6 +123,42 @@ export async function searchAll(
             ),
           )
           .orderBy(desc(orders.orderedAt))
+          .limit(PER_TYPE)
+      : [],
+    seesSales
+      ? tx
+          .select({ id: deals.id, title: deals.title, valueCents: deals.valueCents, stage: salesStages.name, customer })
+          .from(deals)
+          .innerJoin(salesStages, eq(salesStages.id, deals.stageId))
+          .leftJoin(contacts, eq(contacts.id, deals.contactId))
+          .leftJoin(companies, eq(companies.id, deals.companyId))
+          .where(and(eq(deals.accountId, accountId), isNull(deals.deletedAt), or(ilike(deals.title, pattern), customerMatch)))
+          .orderBy(desc(deals.updatedAt))
+          .limit(PER_TYPE)
+      : [],
+    seesSales
+      ? tx
+          .select({
+            id: quotes.id,
+            year: quotes.year,
+            number: quotes.number,
+            version: quotes.version,
+            status: quotes.status,
+            title: quotes.title,
+            totalCents: quotes.totalCents,
+            customer,
+          })
+          .from(quotes)
+          .leftJoin(contacts, eq(contacts.id, quotes.contactId))
+          .leftJoin(companies, eq(companies.id, quotes.companyId))
+          .where(
+            and(
+              eq(quotes.accountId, accountId),
+              isNull(quotes.deletedAt),
+              or(ilike(quotes.title, pattern), ilike(sql`concat(${quotes.year}, '-', lpad(${quotes.number}::text, 3, '0'))`, pattern), customerMatch),
+            ),
+          )
+          .orderBy(desc(quotes.createdAt))
           .limit(PER_TYPE)
       : [],
     seesCampaigns
@@ -181,6 +243,23 @@ export async function searchAll(
         .join(' · '),
       href: `/ordini/${o.id}`,
     })),
+    ...dls.map(d => ({
+      type: 'deal' as const,
+      id: d.id,
+      title: d.title,
+      subtitle: [d.stage, formatEuro(d.valueCents), d.customer].filter(Boolean).join(' · '),
+      href: `/trattative/${d.id}`,
+    })),
+    ...qts.map(q => {
+      const n = quoteNumber(q)
+      return {
+        type: 'quote' as const,
+        id: q.id,
+        title: n ? `Preventivo ${n}` : `Bozza di preventivo${q.title ? `: ${q.title}` : ''}`,
+        subtitle: [QUOTE_STATUS_LABEL[q.status], formatEuro(q.totalCents), q.customer].filter(Boolean).join(' · '),
+        href: `/trattative/preventivi/${q.id}`,
+      }
+    }),
     ...camps.map(c => ({
       type: 'campaign' as const,
       id: c.id,
