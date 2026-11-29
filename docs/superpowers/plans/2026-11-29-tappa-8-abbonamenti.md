@@ -23,7 +23,9 @@ La tappa **non richiede il dominio né il CRM online**. Si sviluppa e si prova i
 - `stripe`: Stripe Checkout per il primo pagamento, il Portale clienti di Stripe per carta, cambio piano, disdetta e ricevute, e i webhook di Stripe per sapere cosa è successo.
 - `fake`: per lo sviluppo e gli e2e. Una pagina locale "Paga (prova)" fa le veci di Checkout e manda al CRM gli stessi eventi, firmati come quelli di Stripe.
 
-Il CRM non salva mai i dati della carta. La verità sull'abbonamento è la tabella `subscriptions`, aggiornata solo dai webhook (idempotenti, con l'id dell'evento salvato). La pagina di ritorno da Checkout mostra "Pagamento in corso…" finché il webhook non arriva.
+**Modi di pagamento** (deciso da Simone il 2026-11-29): **carta di credito o di debito** (Visa, Mastercard, American Express), **PayPal** e **addebito sul conto (SEPA)**. Stripe li offre tutti e tre anche per gli abbonamenti: si accendono dal pannello di Stripe e Checkout mostra quelli accesi, senza un secondo fornitore e senza codice diverso per ognuno. Con l'addebito SEPA il pagamento si conferma dopo qualche giorno: fino ad allora l'abbonamento è attivo e la pagina lo dice ("Pagamento in verifica").
+
+Il CRM non salva mai i dati della carta né quelli di PayPal o del conto. La verità sull'abbonamento è la tabella `subscriptions`, aggiornata solo dai webhook (idempotenti, con l'id dell'evento salvato). La pagina di ritorno da Checkout mostra "Pagamento in corso…" finché il webhook non arriva.
 
 **Tech Stack:** come le tappe 1–7. Nuovo: il pacchetto `stripe` (SDK ufficiale). I webhook si provano in locale con firme generate dall'SDK (`generateTestHeaderString`), senza rete.
 
@@ -67,7 +69,7 @@ Valgono tutti i Global Constraints delle tappe 1–7: colori solo come token; `P
 3. **Limiti.** Nessun limite si aggira: import, siti collegati, unione dei contatti, inviti, automazioni copiate, campagne programmate prima del cambio di piano. → test nel Task 6.
 4. **Separazione.** Simone vede gli account ma non i dati dei clienti senza accesso di assistenza; l'accesso scade da solo dopo 24 ore e lascia traccia. Un titolare non vede l'abbonamento di un altro account. → test nei Task 8 e 9.
 5. **Disdetta.** I dati restano 30 giorni, il titolare è avvisato prima della cancellazione, poi la cancellazione è completa (anche i file e le chiavi dei siti) e lascia solo un registro anonimo. → test nel Task 7.
-6. **Niente dati della carta nel CRM** e nessuna chiave di Stripe nel browser o nei log. → revisione nel Task 14.
+6. **Niente dati della carta, di PayPal o del conto nel CRM** e nessuna chiave di Stripe nel browser o nei log. → revisione nel Task 14.
 
 ---
 
@@ -100,7 +102,7 @@ Valgono tutti i Global Constraints delle tappe 1–7: colori solo come token; `P
   - "Scegli Base" / "Scegli Pro" → Checkout; "Gestisci pagamento e ricevute" → Portale.
 - [ ] **Step 3:** campo "Codice sconto" passato a Checkout (codici creati da Simone in Stripe o nel pannello, Task 9).
 - [ ] **Step 4:** pagina di ritorno "Pagamento in corso…" che si aggiorna da sola e diventa "Grazie, il piano Pro è attivo" quando arriva il webhook.
-- [ ] **Step 5:** provider `fake`: la pagina locale "Paga (prova)" con "Paga" e "Rifiuta la carta", che manda al CRM gli eventi firmati.
+- [ ] **Step 5:** provider `fake`: la pagina locale "Paga (prova)" con i tre modi (carta, PayPal, addebito SEPA) e i pulsanti "Paga", "Rifiuta il pagamento" e, per SEPA, "Conferma dopo qualche giorno", che manda al CRM gli eventi firmati.
 - [ ] **Step 6:** test e commit `feat(abbonamenti): scelta del piano e pagamento`.
 
 ### Task 4: Webhook di Stripe
@@ -181,16 +183,16 @@ Valgono tutti i Global Constraints delle tappe 1–7: colori solo come token; `P
 
 ### Task 13: Collegamento vero con Stripe (quando Simone ha l'account di prova)
 
-- [ ] **Step 1:** `docs/stripe.md`: come aprire l'account Stripe in modalità di prova, creare i due prodotti con i quattro prezzi, attivare il Portale clienti, creare la chiave del webhook e mettere le chiavi nelle variabili d'ambiente.
+- [ ] **Step 1:** `docs/stripe.md`: come aprire l'account Stripe in modalità di prova, creare i due prodotti con i quattro prezzi, accendere carta, PayPal e addebito SEPA tra i modi di pagamento, attivare il Portale clienti, creare la chiave del webhook e mettere le chiavi nelle variabili d'ambiente.
 - [ ] **Step 2:** script `npm run stripe:check` che controlla chiavi, prezzi e webhook e dice cosa manca.
-- [ ] **Step 3:** prova con la carta di prova di Stripe: iscrizione, Pro mensile, cambio a Base annuale, carta rifiutata, disdetta. Si fa con Simone dopo che il CRM è online in prova (serve un indirizzo pubblico per i webhook) oppure con la Stripe CLI in locale.
+- [ ] **Step 3:** prova con i modi di prova di Stripe (carta, PayPal, SEPA): iscrizione, Pro mensile, cambio a Base annuale, pagamento rifiutato, disdetta. Si fa con Simone dopo che il CRM è online in prova (serve un indirizzo pubblico per i webhook) oppure con la Stripe CLI in locale.
 - [ ] **Step 4:** aggiorna `docs/da-attivare.md`.
 
 ### Task 14: Velocità, accessibilità, percorsi completi e chiusura
 
 - [ ] **Step 1:** il pannello di Simone con 500 account e il controllo dei limiti su un account con 25.000 contatti sotto 1 secondo.
 - [ ] **Step 2:** e2e, sul computer e sul telefono, con il pagamento finto:
-  1. un'attività si iscrive, accetta le condizioni, è in prova Pro, sceglie Base mensile e paga;
+  1. un'attività si iscrive, accetta le condizioni, è in prova Pro, sceglie Base mensile e paga (una volta con la carta, una con PayPal, una con l'addebito SEPA che si conferma dopo);
   2. la prova finisce senza piano: sola lettura, l'export funziona, i pulsanti per scrivere non ci sono;
   3. sul Base un import oltre i 5.000 contatti si ferma prima di iniziare e lo dice;
   4. Simone crea un account per un cliente, regala 3 mesi, il titolare accetta l'invito;

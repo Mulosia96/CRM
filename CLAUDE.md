@@ -3,7 +3,7 @@
 - Leggi sempre `PROGETTO.md` all'inizio di ogni sessione: è la memoria del progetto.
 - A fine sessione aggiorna `PROGETTO.md` (decisioni, domande aperte, registro sessioni, % contesto chiaro, data ultimo aggiornamento).
 - Lingua di lavoro: italiano.
-- Fase attuale: tappa 8 (abbonamenti e piano Base), piano scritto in `docs/superpowers/plans/2026-11-29-tappa-8-abbonamenti.md`, da approvare con Simone (8 scelte in fondo). Tappe 5, 6 e 7 unite in `main` (guida vendite: `docs/vendite.md`). Next.js aggiornato a 16.4.6 (2026-11-29): il build di produzione passa. Tappa 4: manca la prova di invio vero con Simone (Task 17, dopo il suo Task 0: dominio, Amazon SES, DNS, CRM online in prova).
+- Fase attuale: tappa 8 (abbonamenti e piano Base) in costruzione, piano approvato `docs/superpowers/plans/2026-11-29-tappa-8-abbonamenti.md` (pagamenti: carta, PayPal, SEPA via Stripe; in locale pagamento finto). Tappe 5, 6 e 7 unite in `main` (guida vendite: `docs/vendite.md`). Next.js aggiornato a 16.4.6 (2026-11-29): il build di produzione passa. Tappa 4: manca la prova di invio vero con Simone (Task 17, dopo il suo Task 0: dominio, Amazon SES, DNS, CRM online in prova).
 - Task 0 rimandato da Simone il 2026-11-27: la lista di cosa attivare dopo è `docs/da-attivare.md`; bozze legali in `docs/legale/`.
 
 ## Sviluppo

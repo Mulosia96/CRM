@@ -269,6 +269,7 @@ Fonti: [Supabase – guida prezzi 2026](https://www.jetadmin.io/blog/supabase-pr
 | 2026-11-27 | **Automazioni in pausa:** alla ripresa niente email arretrate. **All'accensione su un segmento** entrano solo i nuovi | Decisione di Simone |
 | 2026-11-29 | **Tappa 7 (vendite)**: piano e 8 scelte di Claude approvati (una parte di permessi "Trattative e preventivi" con "Inviare", PDF fatto sul server, numero all'invio, preventivo come email di servizio, niente ordine automatico, avviso del mattino alle 8) | Approvazione di Simone |
 | 2026-11-29 | **Prove lunghe** (suite complete, build) nel cloud, subito | Scelta di Simone |
+| 2026-11-29 | **Tappa 8 (abbonamenti)**: piano e 8 scelte di Claude approvati. Modi di pagamento: carta, **PayPal** e addebito SEPA, tutti tramite Stripe | Decisione di Simone |
 
 ## 11. Domande aperte
 
@@ -430,5 +431,5 @@ Fonti: [Supabase – guida prezzi 2026](https://www.jetadmin.io/blog/supabase-pr
 - Simone ha unito la PR #4 (tappa 7 e Next.js 16.4.6) e ha detto "procedi".
 - Scritto il piano [`2026-11-29-tappa-8-abbonamenti.md`](docs/superpowers/plans/2026-11-29-tappa-8-abbonamenti.md): 14 compiti (piani e stato dell'account, iscrizione con prova di 14 giorni e documenti legali, scelta del piano e pagamento, webhook di Stripe, sola lettura, limiti, disdetta e cancellazione, accesso di assistenza, pannello di Simone, segnalazioni, guida nel prodotto, menu, collegamento vero con Stripe, chiusura). Si costruisce in locale con un pagamento finto; Stripe vero dopo, con un account di prova di Simone.
 - Da controllare con Simone: le 8 scelte di Claude in fondo al piano (tra cui aiuto IA spostato alla tappa 9 e account esistenti Pro gratis).
-- Prossimo passo: Simone approva il piano, poi si costruisce.
+- Simone ha approvato il piano e chiesto anche PayPal e la carta classica: aggiunti PayPal e addebito SEPA tramite Stripe (la carta c'era già).
 
