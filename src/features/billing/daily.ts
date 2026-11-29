@@ -5,6 +5,7 @@ import { automationRunsState, subscriptions } from '@/db/schema'
 import { recordAudit } from '@/features/audit/record'
 import { addDays, romeDay, utcToRomeLocal } from '@/lib/rome-time'
 import { romeMidnightAfter } from './apply'
+import { deleteExpiredAccounts } from './deletion'
 import { purgeHeld } from './held'
 import { emailOwners } from './notify'
 import { roomFor, type LimitKind } from './limits'
@@ -76,6 +77,8 @@ export async function runBillingDaily(now: Date): Promise<{ warned: number; ende
   }
   await purgeHeld(now)
   await warnLimits(now)
+  await warnDeletion(now)
+  await deleteExpiredAccounts(now)
   return { warned, ended: ended.length }
 }
 
@@ -116,6 +119,34 @@ export async function warnLimits(now: Date): Promise<number> {
           href: '/impostazioni/abbonamento',
         }),
       )
+      sent++
+    }
+  }
+  return sent
+}
+
+const longDay = (d: Date) => d.toLocaleDateString('it-IT', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Rome' })
+
+/** 7 days and 1 day before a cancelled account is deleted, the owner is told to download everything (Task 7, Step 3). */
+export async function warnDeletion(now: Date): Promise<number> {
+  const today = romeDay(now)
+  let sent = 0
+  for (const n of [7, 1]) {
+    const from = romeMidnightAfter(new Date(`${addDays(today, n)}T12:00:00Z`), 0)
+    const to = romeMidnightAfter(from, 1)
+    const rows = await adminDb
+      .select({ accountId: subscriptions.accountId, deleteAfter: subscriptions.deleteAfter })
+      .from(subscriptions)
+      .where(and(eq(subscriptions.status, 'cancelled'), gte(subscriptions.deleteAfter, from), lt(subscriptions.deleteAfter, to)))
+    for (const r of rows) {
+      await emailOwners(r.accountId, {
+        subject: n === 1 ? 'Domani si cancellano i dati del CRM' : `Tra ${n} giorni si cancellano i dati del CRM`,
+        title: n === 1 ? 'Domani i dati del CRM si cancellano' : `I dati del CRM si cancellano il ${longDay(r.deleteAfter!)}`,
+        text:
+          'L’abbonamento è finito. Scarica adesso una copia completa dei tuoi dati da Impostazioni → Esporta tutti i dati: dopo la cancellazione non si possono più recuperare. ' +
+          'Se vuoi continuare, riattiva l’abbonamento: riparti da dove eri.',
+        button: { label: 'Scarica o riattiva', path: '/impostazioni/abbonamento' },
+      })
       sent++
     }
   }

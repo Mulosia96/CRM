@@ -123,3 +123,14 @@ export const heldSiteRequests = pgTable(
     ...sitePolicies('held_site_requests', t.accountId, ['insert']),
   ],
 ).enableRLS()
+
+/**
+ * The only trace of an account deleted for good (plan tappa 8, Task 7): its id, its plan and when. No name, no email.
+ * Nobody reads it from the app.
+ */
+export const deletedAccounts = pgTable('deleted_accounts', {
+  accountId: uuid('account_id').primaryKey(),
+  planKey: text('plan_key').$type<PlanKey>(),
+  createdAt: timestamp('created_at', { withTimezone: true }),
+  deletedAt: timestamp('deleted_at', { withTimezone: true }).notNull().defaultNow(),
+}).enableRLS()

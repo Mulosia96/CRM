@@ -1,3 +1,4 @@
+import Link from 'next/link'
 import { PageHeader } from '@/components/layout/page-header'
 import { Panel } from '@/components/layout/panel'
 import { billingPageFor } from '@/features/billing/service'
@@ -78,6 +79,15 @@ export default async function SubscriptionPage({ searchParams }: PageProps<'/imp
             </div>
           )}
         </dl>
+        {!summary.writable && (
+          <p className="mt-3 text-sm">
+            Puoi sempre{' '}
+            <Link href="/impostazioni/esporta" className="font-medium text-primary underline-offset-4 hover:underline">
+              scaricare tutti i tuoi dati
+            </Link>
+            .
+          </p>
+        )}
         {paymentPending && (
           <p className="mt-3 text-sm text-muted-foreground">
             L’addebito sul conto è in corso: la banca lo conferma in qualche giorno. Intanto il CRM funziona.
@@ -93,7 +103,8 @@ export default async function SubscriptionPage({ searchParams }: PageProps<'/imp
       </Panel>
       <PlanChooser
         plans={plans}
-        current={s.status === 'trialing' ? null : { plan: s.planKey, period: s.period }}
+        current={s.status === 'active' || s.status === 'past_due' ? { plan: s.planKey, period: s.period } : null}
+        reactivate={s.status === 'cancelled'}
         hasPayment={hasPayment}
         fake={provider === 'fake'}
       />

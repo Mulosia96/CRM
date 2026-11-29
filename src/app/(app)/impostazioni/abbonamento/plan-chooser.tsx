@@ -26,11 +26,14 @@ function features(p: PlanOffer): string[] {
 export function PlanChooser({
   plans,
   current,
+  reactivate = false,
   hasPayment,
   fake,
 }: {
   plans: PlanOffer[]
   current: { plan: PlanKey; period: BillingPeriod } | null
+  /** Cancelled, before the deletion: a new plan starts again from where the account was. */
+  reactivate?: boolean
   hasPayment: boolean
   fake: boolean
 }) {
@@ -53,7 +56,7 @@ export function PlanChooser({
     <section aria-labelledby="plans-title" className="space-y-3 rounded-xl border bg-card p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 id="plans-title" className="font-semibold">
-          {current ? 'Cambia piano' : 'Scegli un piano'}
+          {current ? 'Cambia piano' : reactivate ? 'Riattiva l’abbonamento' : 'Scegli un piano'}
         </h2>
         <div role="radiogroup" aria-label="Come pagare" className="flex rounded-lg border p-0.5 text-sm">
           {(['month', 'year'] as const).map(p => (

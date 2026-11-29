@@ -512,6 +512,13 @@
       "when": 1795952340952,
       "tag": "0072_held_site_requests",
       "breakpoints": true
+    },
+    {
+      "idx": 73,
+      "version": "7",
+      "when": 1795953677075,
+      "tag": "0073_deleted_accounts",
+      "breakpoints": true
     }
   ]
 }
