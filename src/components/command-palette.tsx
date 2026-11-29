@@ -26,12 +26,20 @@ const GROUP_LABEL: Record<string, string> = {
   event: 'Eventi',
   dashboard: 'Dashboard',
   report: 'Report',
+  guide: 'Guida',
 }
 
 function toItems(r: GlobalSearchResult): Item[] {
   return [
     ...r.actions.map(a => ({ key: `a-${a.id}`, group: 'action', title: a.label, href: a.href, theme: a.theme })),
     ...r.results.map(x => ({ key: `${x.type}-${x.id}`, group: x.type, title: x.title, subtitle: x.subtitle, href: x.href })),
+    ...r.guide.map(g => ({
+      key: `g-${g.slug}-${g.id}`,
+      group: 'guide',
+      title: g.heading === g.page ? g.page : `${g.page}: ${g.heading}`,
+      subtitle: g.snippet,
+      href: `/guida/${g.slug}${g.id ? `#${g.id}` : ''}`,
+    })),
   ]
 }
 

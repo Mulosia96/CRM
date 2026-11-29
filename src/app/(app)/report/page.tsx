@@ -31,6 +31,7 @@ export default async function ReportsPage({ searchParams }: PageProps<'/report'>
   return (
     <div className="mx-auto max-w-5xl space-y-4 p-4 md:p-6">
       <PageHeader
+        help="/guida/report"
         title="Report e dashboard"
         description="I numeri della tua attività: crea un report con pochi clic e mettilo in una dashboard."
         actions={

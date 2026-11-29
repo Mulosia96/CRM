@@ -1,0 +1,20 @@
+/** The guide of the CRM (plan tappa 8, Task 11): one page for each part, read from docs/. */
+export const GUIDE_PAGES = [
+  { slug: 'primi-passi', file: 'guida/primi-passi.md', title: 'Primi passi', summary: 'Entrare, preparare l’attività, invitare chi lavora con te.' },
+  { slug: 'contatti', file: 'guida/contatti.md', title: 'Contatti e aziende', summary: 'Schede, storia, campi personalizzati, etichette, doppioni.' },
+  { slug: 'segmenti', file: 'guida/segmenti.md', title: 'Segmenti', summary: 'Gruppi di persone che si aggiornano da soli.' },
+  { slug: 'import-export', file: 'guida/import-export.md', title: 'Import ed export', summary: 'Portare dentro un file Excel e scaricare i tuoi dati.' },
+  { slug: 'fedelta', file: 'guida/fedelta.md', title: 'Fedeltà', summary: 'Punti, premi, tessere e la cassa.' },
+  { slug: 'email', file: 'guida/email.md', title: 'Email e campagne', summary: 'Mailing list, campagne, consenso e disiscrizioni.' },
+  { slug: 'automazioni', file: 'automazioni.md', title: 'Automazioni', summary: 'Email che partono da sole al momento giusto.' },
+  { slug: 'eventi', file: 'guida/eventi.md', title: 'Eventi e ricorrenze', summary: 'Fiere, serate, promozioni e il calendario.' },
+  { slug: 'vendite', file: 'vendite.md', title: 'Trattative, preventivi e promemoria', summary: 'Seguire una vendita dal primo contatto al preventivo.' },
+  { slug: 'report', file: 'report.md', title: 'Report e dashboard', summary: 'Domande ai tuoi dati, grafici e dashboard.' },
+  { slug: 'utenti-ruoli', file: 'guida/utenti-ruoli.md', title: 'Utenti e ruoli', summary: 'Chi lavora nel CRM e cosa può fare.' },
+  { slug: 'abbonamento', file: 'guida/abbonamento.md', title: 'Abbonamento', summary: 'Piani, limiti, pagamenti, sola lettura e disdetta.' },
+  { slug: 'privacy', file: 'guida/privacy.md', title: 'Privacy', summary: 'Consensi, richieste delle persone, cancellazioni.' },
+] as const
+
+export type GuideSlug = (typeof GUIDE_PAGES)[number]['slug']
+
+export const guideHref = (slug: GuideSlug, anchor?: string) => `/guida/${slug}${anchor ? `#${anchor}` : ''}`

@@ -21,6 +21,7 @@ export default async function SegmentsPage() {
   return (
     <div className="mx-auto max-w-4xl space-y-4 p-4 md:p-6">
       <PageHeader
+        help="/guida/segmenti"
         title="Segmenti"
         description={
           <>

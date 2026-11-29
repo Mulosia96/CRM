@@ -18,6 +18,7 @@ export default async function CompaniesPage({ searchParams }: PageProps<'/aziend
 
   return (
     <ListPage
+      help="/guida/contatti"
       title={data.segment ? `Aziende · ${data.segment.name}` : 'Aziende'}
       description="Le aziende clienti, fornitrici o con cui sei in trattativa."
       newHref={can(ctx.role, 'contacts', 'edit') ? '/aziende/nuova' : undefined}

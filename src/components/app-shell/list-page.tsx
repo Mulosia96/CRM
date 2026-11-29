@@ -6,6 +6,8 @@ import { Button } from '@/components/ui/button'
 type Props = {
   title: string
   description?: string
+  /** The guide page for this list ("Come funziona?"). */
+  help?: string
   newHref?: string
   importHref?: string
   /** Export control. When omitted a disabled button is shown, so the action is always where people expect it. */
@@ -20,12 +22,13 @@ type Props = {
  * Every list page has the same header: title, then "Nuovo", "Importa" and "Esporta"
  * always visible (design §8). On narrow screens they stay visible as compact buttons.
  */
-export function ListPage({ title, description, newHref, importHref, exportControl, canExport, filters, bulkActions, children }: Props) {
+export function ListPage({ title, description, help, newHref, importHref, exportControl, canExport, filters, bulkActions, children }: Props) {
   return (
     <div className="mx-auto max-w-7xl space-y-4 p-4 md:p-6">
       <PageHeader
         title={title}
         description={description}
+        help={help}
         actions={
           <>
             {newHref && (

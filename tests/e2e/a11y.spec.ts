@@ -72,6 +72,9 @@ for (const theme of ['dark', 'light'] as const) {
       '/impostazioni/abbonamento/prova-pagamento?piano=pro&periodo=month',
       '/assistenza',
       '/assistenza/nuova',
+      '/guida',
+      '/guida?q=come%20esporto',
+      '/guida/import-export',
     ]) {
       await page.goto(path)
       await expect(page.locator('html')).toHaveClass(new RegExp(`\\b${theme}\\b`))

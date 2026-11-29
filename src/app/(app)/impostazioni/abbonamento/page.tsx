@@ -56,7 +56,12 @@ export default async function SubscriptionPage({ searchParams }: PageProps<'/imp
   const stateWord = s.status === 'active' && summary.label.startsWith(`Piano ${s.planName}, `) ? (s.cancelAt ? 'Disdetto' : 'Attivo') : summary.label
   return (
     <div className="mx-auto max-w-4xl space-y-4 p-4 md:p-6">
-      <PageHeader back={back} title="Abbonamento" description={`Il piano del CRM di ${ctx.account.name}, i pagamenti e le ricevute.`} />
+      <PageHeader
+        back={back}
+        help="/guida/abbonamento"
+        title="Abbonamento"
+        description={`Il piano del CRM di ${ctx.account.name}, i pagamenti e le ricevute.`}
+      />
       {esito === 'pagato' && <PaymentWait />}
       {esito === 'annullato' && <p className="rounded-xl border bg-card p-3 text-sm">Il pagamento non è stato fatto: il piano non è cambiato.</p>}
       <Panel title="Il tuo piano" actions={hasPayment && <PortalButton />}>

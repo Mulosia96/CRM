@@ -24,6 +24,7 @@ export default async function MailingListsPage() {
   return (
     <div className="mx-auto max-w-4xl space-y-4 p-4 md:p-6">
       <PageHeader
+        help="/guida/email"
         title="Mailing list"
         description="Gli elenchi a cui le persone sono iscritte, per esempio “Newsletter” o “Offerte”. Diversi dai segmenti, che si calcolano dai filtri."
         actions={canEdit && <NewList segments={segments.map(s => ({ id: s.id, name: s.name }))} />}

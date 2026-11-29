@@ -27,6 +27,7 @@ export default async function AutomationsPage() {
   return (
     <div className="mx-auto max-w-5xl space-y-4 p-4 md:p-6">
       <PageHeader
+        help="/guida/automazioni"
         title="Automazioni"
         description="Le email che partono da sole: un benvenuto a chi si iscrive, gli auguri di compleanno, un invito a chi non torna da un po’."
         actions={

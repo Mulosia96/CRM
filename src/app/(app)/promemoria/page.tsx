@@ -36,6 +36,7 @@ export default async function RemindersPage({ searchParams }: PageProps<'/promem
   return (
     <div className="mx-auto max-w-3xl space-y-4 p-4 md:p-6">
       <PageHeader
+        help="/guida/vendite"
         title="Promemoria"
         description="Le cose da fare in un giorno: chiamare, mandare un preventivo, ripassare. Quelle di oggi sono anche in Inizio."
       />

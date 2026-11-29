@@ -38,6 +38,7 @@ export default async function OrdersPage({ searchParams }: PageProps<'/ordini'>)
 
   return (
     <ListPage
+      help="/guida/contatti#ordini"
       title="Ordini"
       description="Gli acquisti dei clienti, dal banco o dal sito."
       newHref={can(ctx.role, 'orders', 'edit') ? '/ordini/nuovo' : undefined}

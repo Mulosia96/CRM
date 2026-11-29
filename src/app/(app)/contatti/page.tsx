@@ -24,6 +24,7 @@ export default async function ContactsPage({ searchParams }: PageProps<'/contatt
 
   return (
     <ListPage
+      help="/guida/contatti"
       title={data.segment ? `Contatti · ${data.segment.name}` : 'Contatti'}
       description="Le persone che comprano da te o con cui lavori."
       newHref={can(ctx.role, 'contacts', 'edit') ? '/contatti/nuovo' : undefined}

@@ -14,6 +14,7 @@ export default async function RolesPage() {
   return (
     <div className="mx-auto max-w-4xl space-y-4 p-4 md:p-6">
       <PageHeader
+        help="/guida/utenti-ruoli"
         back={{ href: '/impostazioni', label: 'Impostazioni' }}
         title={<>Ruoli e permessi</>}
         description={

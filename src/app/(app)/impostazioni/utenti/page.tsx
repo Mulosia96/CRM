@@ -18,6 +18,7 @@ export default async function MembersPage() {
   return (
     <div className="mx-auto max-w-2xl space-y-4 p-4 md:p-6">
       <PageHeader
+        help="/guida/utenti-ruoli"
         back={{ href: '/impostazioni', label: 'Impostazioni' }}
         title={<>Utenti</>}
         description={<>Le persone che lavorano nel CRM di {ctx.account.name}.</>}
