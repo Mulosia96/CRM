@@ -463,6 +463,34 @@
       "when": 1795944268068,
       "tag": "0065_member_email",
       "breakpoints": true
+    },
+    {
+      "idx": 66,
+      "version": "7",
+      "when": 1795949498451,
+      "tag": "0066_billing",
+      "breakpoints": true
+    },
+    {
+      "idx": 67,
+      "version": "7",
+      "when": 1795949509447,
+      "tag": "0067_billing_functions",
+      "breakpoints": true
+    },
+    {
+      "idx": 68,
+      "version": "7",
+      "when": 1795949626225,
+      "tag": "0068_writable_members",
+      "breakpoints": true
+    },
+    {
+      "idx": 69,
+      "version": "7",
+      "when": 1795949631982,
+      "tag": "0069_writable_policies",
+      "breakpoints": true
     }
   ]
 }

@@ -12,15 +12,18 @@ export const siteRole = pgRole('crm_site').existing()
  */
 export const isMemberOf = (accountId: AnyPgColumn): SQL => sql`${accountId} in (select public.member_account_ids())`
 export const isOwnerOf = (accountId: AnyPgColumn): SQL => sql`${accountId} in (select public.owner_account_ids())`
+/** "One of my accounts, and it is not in read-only" (plan tappa 8): for the writes that every member may do. */
+export const isWritableMemberOf = (accountId: AnyPgColumn): SQL => sql`${accountId} in (select public.writable_member_account_ids())`
 
 /** Standard RLS for account data: members of the account can read and write its rows. */
 export function memberPolicies(table: string, accountId: AnyPgColumn) {
   const member = isMemberOf(accountId)
+  const write = isWritableMemberOf(accountId)
   return [
     pgPolicy(`${table}_select`, { for: 'select', to: authenticatedRole, using: member }),
-    pgPolicy(`${table}_insert`, { for: 'insert', to: authenticatedRole, withCheck: member }),
-    pgPolicy(`${table}_update`, { for: 'update', to: authenticatedRole, using: member, withCheck: member }),
-    pgPolicy(`${table}_delete`, { for: 'delete', to: authenticatedRole, using: member }),
+    pgPolicy(`${table}_insert`, { for: 'insert', to: authenticatedRole, withCheck: write }),
+    pgPolicy(`${table}_update`, { for: 'update', to: authenticatedRole, using: write, withCheck: write }),
+    pgPolicy(`${table}_delete`, { for: 'delete', to: authenticatedRole, using: write }),
   ]
 }
 

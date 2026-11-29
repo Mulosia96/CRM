@@ -92,7 +92,8 @@ export const PRESETS: Record<PresetKey, { name: string; permissions: PermissionS
 }
 
 /** The role of the signed-in person in the account they are working in, read from the database at every request. */
-export type RoleGrant = { roleId: string | null; name: string; preset: PresetKey | null; owner: boolean; permissions: PermissionSet }
+/** `readOnly`: the account does not pay or its trial ended (plan tappa 8): only "view" and "export", also for the owner. */
+export type RoleGrant = { roleId: string | null; name: string; preset: PresetKey | null; owner: boolean; permissions: PermissionSet; readOnly?: boolean }
 
 /** Permissions as they may be saved: only allowed actions, always with "view" when anything else is there. */
 export function cleanPermissions(p: unknown): PermissionSet {
@@ -113,12 +114,16 @@ export function grantFor(preset: PresetKey, roleId: string | null = null): RoleG
 }
 
 export function can(role: RoleGrant, area: Area, action: Action): boolean {
+  if (role.readOnly && action !== 'view' && action !== 'export') return false
   return role.owner || (role.permissions[area]?.includes(action) ?? false)
 }
 
 export function requirePermission(ctx: { role: RoleGrant }, area: Area, action: Action): ActionResult<never> | null {
+  if (ctx.role.readOnly && action !== 'view' && action !== 'export') return fail(READ_ONLY_MESSAGE, 'forbidden')
   return can(ctx.role, area, action) ? null : fail('Il tuo ruolo non permette questa azione', 'forbidden')
 }
+
+export const READ_ONLY_MESSAGE = 'Il CRM è in sola lettura: puoi vedere ed esportare, ma non cambiare niente finché non si sceglie un piano'
 
 /** Allowed when the role can do at least one of the pairs (e.g. an order from the orders page or from the cash desk). */
 export function requireAnyPermission(ctx: { role: RoleGrant }, ...pairs: [Area, Action][]): ActionResult<never> | null {

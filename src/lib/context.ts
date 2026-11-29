@@ -1,5 +1,5 @@
 import 'server-only'
-import { and, asc, eq } from 'drizzle-orm'
+import { and, asc, eq, sql } from 'drizzle-orm'
 import { cookies } from 'next/headers'
 import { redirect } from 'next/navigation'
 import { withUserDb } from '@/db/client'
@@ -32,7 +32,14 @@ export async function resolveAccount(
   // Read at every request: a role changed by the owner counts from the next page the person opens.
   const rows = await withUserDb(userId, tx =>
     tx
-      .select({ accountId: memberships.accountId, roleId: roles.id, name: roles.name, preset: roles.preset, permissions: roles.permissions })
+      .select({
+        accountId: memberships.accountId,
+        roleId: roles.id,
+        name: roles.name,
+        preset: roles.preset,
+        permissions: roles.permissions,
+        writable: sql<boolean>`public.account_writable(${accounts.id})`,
+      })
       .from(memberships)
       .innerJoin(accounts, eq(accounts.id, memberships.accountId))
       .innerJoin(roles, eq(roles.id, memberships.roleId))
@@ -45,7 +52,7 @@ export async function resolveAccount(
   const preset = (r.preset as PresetKey | null) ?? null
   return {
     accountId: r.accountId,
-    role: { roleId: r.roleId, name: r.name, preset, owner: preset === 'titolare', permissions: cleanPermissions(r.permissions) },
+    role: { roleId: r.roleId, name: r.name, preset, owner: preset === 'titolare', permissions: cleanPermissions(r.permissions), readOnly: !r.writable },
   }
 }
 

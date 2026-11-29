@@ -1,0 +1,91 @@
+import { sql } from 'drizzle-orm'
+import { boolean, check, index, integer, jsonb, pgPolicy, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core'
+import { authenticatedRole } from 'drizzle-orm/supabase'
+import { accounts } from './accounts'
+import { isOwnerOf } from './_policies'
+
+export type PlanKey = 'base' | 'pro'
+export type BillingPeriod = 'month' | 'year'
+/**
+ * trialing: free trial; active: paid (or free months); past_due: a payment failed and Stripe is retrying;
+ * read_only: trial over without a plan, or not paid; cancelled: cancelled, data kept 30 days; suspended: by Simone.
+ */
+export type AccountPlanStatus = 'trialing' | 'active' | 'past_due' | 'read_only' | 'cancelled' | 'suspended'
+
+/** Limits of a plan (design §5.15). null = no limit. */
+export type PlanLimits = { users: number | null; contacts: number | null; emailsMonth: number | null; automations: boolean }
+
+/** The plans on sale, with prices and limits that Simone changes from his panel (plan tappa 8, Task 1). */
+export const plans = pgTable(
+  'plans',
+  {
+    key: text('key').$type<PlanKey>().primaryKey(),
+    name: text('name').notNull(),
+    monthlyCents: integer('monthly_cents').notNull(),
+    yearlyCents: integer('yearly_cents').notNull(),
+    limits: jsonb('limits').$type<PlanLimits>().notNull(),
+    /** Price ids on Stripe, set when Stripe is connected (docs/stripe.md). */
+    stripeMonthlyPrice: text('stripe_monthly_price'),
+    stripeYearlyPrice: text('stripe_yearly_price'),
+    active: boolean('active').notNull().default(true),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  t => [
+    check('plans_key_check', sql`${t.key} in ('base','pro')`),
+    // Prices are public: everyone signed in may read them, nobody writes them from the app.
+    pgPolicy('plans_select', { for: 'select', to: authenticatedRole, using: sql`true` }),
+  ],
+).enableRLS()
+
+/** One per account: the truth about its plan, written only by the system (webhooks, daily job, Simone's panel). */
+export const subscriptions = pgTable(
+  'subscriptions',
+  {
+    accountId: uuid('account_id')
+      .primaryKey()
+      .references(() => accounts.id, { onDelete: 'cascade' }),
+    planKey: text('plan_key')
+      .$type<PlanKey>()
+      .notNull()
+      .references(() => plans.key),
+    period: text('period').$type<BillingPeriod>().notNull().default('month'),
+    status: text('status').$type<AccountPlanStatus>().notNull(),
+    trialEndsAt: timestamp('trial_ends_at', { withTimezone: true }),
+    currentPeriodEnd: timestamp('current_period_end', { withTimezone: true }),
+    /** Cancelled at the end of the period (still working until then). */
+    cancelAt: timestamp('cancel_at', { withTimezone: true }),
+    /** When a cancelled or never-paid account is deleted for good. */
+    deleteAfter: timestamp('delete_after', { withTimezone: true }),
+    /** Free months given by Simone: until then the account works whatever Stripe says. */
+    freeUntil: timestamp('free_until', { withTimezone: true }),
+    /** Limits above those of the plan, given by Simone. */
+    customLimits: jsonb('custom_limits').$type<Partial<PlanLimits>>(),
+    stripeCustomerId: text('stripe_customer_id'),
+    stripeSubscriptionId: text('stripe_subscription_id'),
+    /** Stripe time of the last event applied: an older event never overwrites a newer one. */
+    lastEventAt: timestamp('last_event_at', { withTimezone: true }),
+    suspendedReason: text('suspended_reason'),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  t => [
+    check('subscriptions_status_check', sql`${t.status} in ('trialing','active','past_due','read_only','cancelled','suspended')`),
+    check('subscriptions_period_check', sql`${t.period} in ('month','year')`),
+    index('subscriptions_stripe_customer_idx').on(t.stripeCustomerId),
+    pgPolicy('subscriptions_select', { for: 'select', to: authenticatedRole, using: isOwnerOf(t.accountId) }),
+  ],
+).enableRLS()
+
+/** Every payment event received, once (the Stripe id is the key): no user reads or writes it. */
+export const billingEvents = pgTable(
+  'billing_events',
+  {
+    id: text('id').primaryKey(),
+    type: text('type').notNull(),
+    accountId: uuid('account_id').references(() => accounts.id, { onDelete: 'cascade' }),
+    occurredAt: timestamp('occurred_at', { withTimezone: true }).notNull(),
+    /** Only what is needed to understand the event later: never card, PayPal or bank data. */
+    summary: jsonb('summary').$type<Record<string, unknown>>().notNull(),
+    receivedAt: timestamp('received_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  t => [index('billing_events_account_idx').on(t.accountId, t.occurredAt)],
+).enableRLS()
