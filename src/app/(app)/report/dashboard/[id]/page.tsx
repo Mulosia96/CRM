@@ -89,7 +89,6 @@ export default async function DashboardPage({ params, searchParams }: PageProps<
         </div>
       ) : (
         <DashboardGrid
-          key={tiles.map(t => `${t.id}:${t.width}:${t.height}`).join()}
           dashboardId={dashboard.id}
           tiles={tiles}
           bodies={bodies}

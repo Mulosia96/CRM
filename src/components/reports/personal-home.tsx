@@ -73,7 +73,7 @@ export async function PersonalHome({
         <AddTileButton dashboardId={home.id} reports={reports.map(r => ({ id: r.id, name: r.name }))} full={home.tiles.length >= MAX_TILES} />
         <ResetHomeButton />
       </div>
-      <DashboardGrid key={tiles.map(t => `${t.id}:${t.width}:${t.height}`).join()} dashboardId={home.id} tiles={tiles} bodies={bodies} canEdit />
+      <DashboardGrid dashboardId={home.id} tiles={tiles} bodies={bodies} canEdit />
     </div>
   )
 }
