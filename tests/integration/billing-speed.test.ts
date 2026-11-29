@@ -43,7 +43,7 @@ describe('speed of the plans', () => {
   test('the limit check on an account with 25.000 contacts takes under 1 second', async () => {
     await checkLimit(big, 'contacts')
     const { r, ms } = await timed(() => checkLimit(big, 'contacts', 1))
-    expect(r?.code).toBe('limit_reached') // Pro trial: 25.000 is the limit
+    expect(r && !r.ok && r.code).toBe('limit_reached') // Pro trial: 25.000 is the limit
     expect(ms).toBeLessThan(1000)
   })
 

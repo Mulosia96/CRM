@@ -1,4 +1,5 @@
 import 'server-only'
+import { randomBytes } from 'node:crypto'
 import Stripe from 'stripe'
 import type { BillingPeriod, PlanKey } from '@/db/schema'
 import { lookupKeyOf } from './events'
@@ -19,8 +20,12 @@ export function billingProvider(): ProviderName {
 /** Secret of the fake webhooks, only for development: real ones use STRIPE_WEBHOOK_SECRET. */
 export const FAKE_WEBHOOK_SECRET = 'whsec_crm_fake_local_only'
 
+// Online with the fake payment (phase A) the fake webhooks are signed with a secret of this process only: the one
+// above is in the code, and anyone who reads it could otherwise give themselves a plan through the public endpoint.
+const PROCESS_SECRET = `whsec_${randomBytes(24).toString('hex')}`
+
 export function webhookSecret(): string | null {
-  if (billingProvider() === 'fake') return process.env.STRIPE_WEBHOOK_SECRET ?? FAKE_WEBHOOK_SECRET
+  if (billingProvider() === 'fake') return process.env.STRIPE_WEBHOOK_SECRET ?? (process.env.NODE_ENV === 'production' ? PROCESS_SECRET : FAKE_WEBHOOK_SECRET)
   return process.env.STRIPE_WEBHOOK_SECRET ?? null
 }
 
