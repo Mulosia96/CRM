@@ -1,4 +1,5 @@
 import 'server-only'
+import { checkLimit } from '@/features/billing/limits'
 import { and, asc, desc, eq, gte, lt, sql } from 'drizzle-orm'
 import { z } from 'zod'
 import { withUserDb, type Tx } from '@/db/client'
@@ -21,8 +22,18 @@ const eventInput = z
     type: z.enum(['promo', 'live']),
     startsOn: z.string().regex(DAY, 'La data di inizio non è valida'),
     endsOn: z.string().regex(DAY, 'La data di fine non è valida'),
-    place: z.string().trim().max(200).nullish().transform(v => v || null),
-    notes: z.string().trim().max(5000).nullish().transform(v => v || null),
+    place: z
+      .string()
+      .trim()
+      .max(200)
+      .nullish()
+      .transform(v => v || null),
+    notes: z
+      .string()
+      .trim()
+      .max(5000)
+      .nullish()
+      .transform(v => v || null),
   })
   .refine(e => e.endsOn >= e.startsOn, { message: 'La fine non può venire prima dell’inizio', path: ['endsOn'] })
 
@@ -206,6 +217,8 @@ export async function quickAddPersonFor(
     const [found] = await findDuplicateContacts(tx, ctx.accountId, { phone, email })
     let contactId = found?.id
     if (!contactId) {
+      const over = await checkLimit(ctx.accountId, 'contacts')
+      if (over) return over
       const [first, ...rest] = name.split(/\s+/)
       const [row] = await tx
         .insert(contacts)

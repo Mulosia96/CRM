@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache'
 import { currentServiceCtx } from '@/lib/service-ctx'
 import type { FakePortalAction } from './fake'
+import { discardHeldFor, importHeldFor } from './held'
 import { choosePlanFor, fakePayFor, fakePortalFor, openPortalFor, paymentStateFor } from './service'
 
 export async function choosePlan(plan: string, period: string, promoCode: string | null) {
@@ -27,4 +28,16 @@ export async function fakePortalAction(action: FakePortalAction) {
 
 export async function paymentState() {
   return paymentStateFor(await currentServiceCtx())
+}
+
+export async function importHeld() {
+  const r = await importHeldFor(await currentServiceCtx())
+  revalidatePath('/impostazioni/siti')
+  return r
+}
+
+export async function discardHeld(id: string) {
+  const r = await discardHeldFor(await currentServiceCtx(), id)
+  revalidatePath('/impostazioni/siti')
+  return r
 }

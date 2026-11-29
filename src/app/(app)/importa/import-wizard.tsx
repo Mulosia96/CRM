@@ -176,6 +176,11 @@ export function ImportWizard({ initialKind, defs, tags, mailingLists = [] }: Pro
               <span className="text-sm text-muted-foreground">già presenti nel CRM</span>
             </li>
           </ul>
+          {preview.room !== null && (
+            <p className={`text-sm ${preview.validCount - preview.duplicateCount > preview.room ? 'text-destructive' : 'text-muted-foreground'}`}>
+              Con il tuo piano puoi importare ancora {preview.room.toLocaleString('it-IT')} contatti.
+            </p>
+          )}
 
           {preview.errors.length > 0 && (
             <details className="rounded-xl border bg-card p-3" open={preview.errors.length <= 5}>

@@ -2,7 +2,8 @@ import { sql } from 'drizzle-orm'
 import { boolean, check, index, integer, jsonb, pgPolicy, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core'
 import { authenticatedRole } from 'drizzle-orm/supabase'
 import { accounts } from './accounts'
-import { isOwnerOf } from './_policies'
+import { siteKeys } from './sites'
+import { isOwnerOf, sitePolicies } from './_policies'
 
 export type PlanKey = 'base' | 'pro'
 export type BillingPeriod = 'month' | 'year'
@@ -90,4 +91,35 @@ export const billingEvents = pgTable(
     receivedAt: timestamp('received_at', { withTimezone: true }).notNull().defaultNow(),
   },
   t => [index('billing_events_account_idx').on(t.accountId, t.occurredAt)],
+).enableRLS()
+
+export type HeldKind = 'contact' | 'order' | 'order_update' | 'enroll' | 'birthday' | 'form'
+
+/**
+ * What a connected site or a public form sent while the account was read-only or over its plan limit (plan tappa 8,
+ * Task 6): kept as it arrived, the owner imports it when there is room; deleted after 30 days.
+ */
+export const heldSiteRequests = pgTable(
+  'held_site_requests',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    accountId: uuid('account_id')
+      .notNull()
+      .references(() => accounts.id, { onDelete: 'cascade' }),
+    kind: text('kind').$type<HeldKind>().notNull(),
+    /** The order's externalId or the form id, when the request needs one. */
+    target: text('target'),
+    /** The key that sent it (null for public forms): the import records it as the site would have. */
+    siteKeyId: uuid('site_key_id').references(() => siteKeys.id, { onDelete: 'set null' }),
+    body: jsonb('body').notNull(),
+    reason: text('reason').$type<'read_only' | 'limit'>().notNull(),
+    receivedAt: timestamp('received_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  t => [
+    check('held_site_requests_kind_check', sql`${t.kind} in ('contact','order','order_update','enroll','birthday','form')`),
+    index('held_site_requests_account_idx').on(t.accountId, t.receivedAt),
+    pgPolicy('held_site_requests_select', { for: 'select', to: authenticatedRole, using: isOwnerOf(t.accountId) }),
+    pgPolicy('held_site_requests_delete', { for: 'delete', to: authenticatedRole, using: isOwnerOf(t.accountId) }),
+    ...sitePolicies('held_site_requests', t.accountId, ['insert']),
+  ],
 ).enableRLS()

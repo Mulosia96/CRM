@@ -2,7 +2,7 @@ import { grantFor } from '@/features/members/permissions'
 import { beforeEach, describe, expect, test } from 'vitest'
 import { and, eq } from 'drizzle-orm'
 import { adminDb } from '@/db/admin'
-import { auditLog, campaigns, consents, contacts, emailMessages, subscriptions } from '@/db/schema'
+import { auditLog, campaigns, consents, contacts, emailMessages, heldSiteRequests, subscriptions } from '@/db/schema'
 import { romeMidnightAfter } from '@/features/billing/apply'
 import { runBillingDaily } from '@/features/billing/daily'
 import { processDueCampaigns } from '@/features/campaigns/send'
@@ -100,7 +100,7 @@ describe('read-only', () => {
     expect(after).toMatchObject({ status: 'draft', scheduledAt: null, sendError: expect.stringContaining('sola lettura') })
   })
 
-  test('connected sites read but do not write, public forms do not accept messages', async () => {
+  test('connected sites read but do not write, public forms put messages aside', async () => {
     const k = await createSiteKeyFor(ctx, 'Sito')
     if (!k.ok) throw new Error(k.error)
     const f = await createFormFor(ctx, { name: 'Contatti', fields: ['name', 'email'] } as Parameters<typeof createFormFor>[1])
@@ -117,7 +117,12 @@ describe('read-only', () => {
     expect(await post.json()).toMatchObject({ code: 'account_read_only' })
     const get = await withSite(req('GET'), async () => ({ ok: true as const, data: 'read' }))
     expect(get.status).toBe(200)
-    expect(await submitForm(f.data.id, { name: 'Anna', email: 'anna@example.com' })).toMatchObject({ ok: false, error: expect.stringContaining('non riceve') })
+    // The visitor is thanked; the message waits for the owner and no person is created.
+    expect(await submitForm(f.data.id, { name: 'Anna', email: 'anna@example.com' })).toMatchObject({ ok: true })
+    expect(await adminDb.select().from(heldSiteRequests).where(eq(heldSiteRequests.accountId, ctx.accountId))).toMatchObject([
+      { kind: 'form', reason: 'read_only' },
+    ])
+    expect(await adminDb.select().from(contacts).where(eq(contacts.accountId, ctx.accountId))).toHaveLength(0)
   })
 
   test('the full export still works', async () => {

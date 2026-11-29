@@ -1,4 +1,5 @@
 import 'server-only'
+import { checkLimit, limitMessage, roomFor } from '@/features/billing/limits'
 import { createHash, createHmac, timingSafeEqual } from 'node:crypto'
 import { and, count, eq, inArray, isNull, sql } from 'drizzle-orm'
 import { adminDb } from '@/db/admin'
@@ -68,6 +69,9 @@ export type CampaignSummary = AudienceResult['excluded'] & {
   recipients: number
   /** Promotional emails that can still leave today because of the ramp-up of new accounts (null = no limit). */
   todayLimit: number | null
+  /** Emails of the month the plan still allows (null = no limit): "Questo mese puoi mandare ancora 1.400 email". */
+  monthLeft: number | null
+  monthMessage: string | null
   suspended: boolean
   /** Recipients who already got the advised number of promotional emails this week (advice, not a limit). */
   overAdvice: number
@@ -114,10 +118,13 @@ export async function summaryFor(ctx: ServiceCtx, campaignId: string, now = new 
             now,
           ),
         )
+    const room = await roomFor(ctx.accountId, 'emailsMonth')
     return ok({
       ...audience.excluded,
       recipients: audience.recipients.length,
       todayLimit,
+      monthLeft: room.left,
+      monthMessage: room.left === null ? null : limitMessage(room),
       suspended: !!settings?.suspendedAt,
       overAdvice: busy.length,
       weeklyAdvice: settings?.weeklyAdvice ?? DEFAULT_WEEKLY_ADVICE,
@@ -157,6 +164,8 @@ export async function sendCampaignFor(
     if (c.status !== 'draft') return fail('La campagna è già stata inviata o programmata', 'conflict')
     if (fingerprint(c) !== s.f) return fail('La campagna è cambiata dopo il riepilogo: rivedilo prima di inviare', 'invalid')
     if (s.n === 0) return fail('Nessuno riceverebbe questa campagna: cambia il pubblico', 'invalid')
+    const over = await checkLimit(ctx.accountId, 'emailsMonth', s.n)
+    if (over) return over
     const [settings] = await tx.select({ suspendedAt: emailSettings.suspendedAt }).from(emailSettings).where(eq(emailSettings.accountId, ctx.accountId))
     if (settings?.suspendedAt) return fail('Invii sospesi per troppe segnalazioni di spam: contatta l’assistenza', 'forbidden')
     await tx
@@ -197,6 +206,9 @@ async function materialize(d: { id: string; accountId: string; lists: string[] }
       .returning()
     if (!c) return
     const { recipients } = await resolveAudience(tx, d.accountId, c.audience, now)
+    // The plan limit counts when it leaves, also for a campaign scheduled before a change to Base (plan tappa 8, Task 6).
+    const room = await roomFor(d.accountId, 'emailsMonth')
+    if (room.left !== null && recipients.length > room.left) throw new Error(`Non è partita: ${limitMessage(room, recipients.length)}`)
     for (let i = 0; i < recipients.length; i += CHUNK) {
       await tx
         .insert(emailMessages)

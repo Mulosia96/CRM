@@ -1,4 +1,5 @@
 import 'server-only'
+import { assertRoom } from '@/features/billing/limits'
 import { and, asc, desc, eq, isNull } from 'drizzle-orm'
 import { withSiteDb, type Tx } from '@/db/client'
 import { consents, contacts } from '@/db/schema'
@@ -46,7 +47,12 @@ export async function findPerson(tx: Tx, accountId: string, q: { email?: string;
  * The person a site talks about: found by email or phone, otherwise created with source "site".
  * When found, only empty fields are filled in: what the business wrote is never overwritten.
  */
-export async function findOrCreatePerson(tx: Tx, site: Pick<Site, 'accountId'>, p: CleanPerson, source: 'site' | 'form' = 'site'): Promise<{ contactId: string; created: boolean }> {
+export async function findOrCreatePerson(
+  tx: Tx,
+  site: Pick<Site, 'accountId'>,
+  p: CleanPerson,
+  source: 'site' | 'form' = 'site',
+): Promise<{ contactId: string; created: boolean }> {
   const { firstName, lastName } = names(p)
   const found = await findPerson(tx, site.accountId, p)
   if (found) {
@@ -69,6 +75,8 @@ export async function findOrCreatePerson(tx: Tx, site: Pick<Site, 'accountId'>, 
     }
     return { contactId: found.id, created: false }
   }
+  // Over the plan limit the whole request is put aside (plan tappa 8, Task 6): nothing of it is written.
+  await assertRoom(site.accountId, 'contacts')
   const [row] = await tx
     .insert(contacts)
     .values({ accountId: site.accountId, firstName, lastName, email: p.email ?? null, phone: p.phone ?? null, source, createdBy: null })
@@ -78,7 +86,14 @@ export async function findOrCreatePerson(tx: Tx, site: Pick<Site, 'accountId'>, 
 }
 
 /** A consent given on the site is recorded once; a revocation already on file is never overwritten (as in the import). */
-export async function grantFromSite(tx: Tx, site: Pick<Site, 'accountId'>, contactId: string, purpose: ConsentPurpose, noticeText?: string, source = SITE_SOURCE) {
+export async function grantFromSite(
+  tx: Tx,
+  site: Pick<Site, 'accountId'>,
+  contactId: string,
+  purpose: ConsentPurpose,
+  noticeText?: string,
+  source = SITE_SOURCE,
+) {
   const [latest] = await tx
     .select({ status: consents.status })
     .from(consents)

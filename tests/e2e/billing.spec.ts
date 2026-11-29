@@ -48,3 +48,14 @@ test('after the trial the CRM is read-only: the band says so and the buttons tha
   await page.waitForURL('**/impostazioni/abbonamento')
   await expect(page.getByRole('button', { name: 'Scegli Base' })).toBeEnabled()
 })
+
+test('what a site sent while the CRM was full waits in Siti collegati and comes in with "Importa ora"', async ({ page, loggedInOwner }) => {
+  await db()`insert into public.held_site_requests (account_id, kind, body, reason) values (${loggedInOwner.accountId}, 'contact', ${db().json({ name: 'Carla Pinna', email: 'carla@example.com' })}, 'limit')`
+  await page.goto('/impostazioni/siti')
+  await expect(page.getByRole('heading', { name: 'Dati messi da parte (1)' })).toBeVisible()
+  await expect(page.getByText('Contatto: Carla Pinna, carla@example.com')).toBeVisible()
+  await page.getByRole('button', { name: 'Importa ora' }).click()
+  await expect(page.getByRole('status')).toHaveText(/Importati 1/)
+  const rows = await db()`select email from public.contacts where account_id = ${loggedInOwner.accountId}`
+  expect(rows.map(r => r.email)).toEqual(['carla@example.com'])
+})

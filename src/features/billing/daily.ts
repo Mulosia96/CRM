@@ -5,7 +5,11 @@ import { automationRunsState, subscriptions } from '@/db/schema'
 import { recordAudit } from '@/features/audit/record'
 import { addDays, romeDay, utcToRomeLocal } from '@/lib/rome-time'
 import { romeMidnightAfter } from './apply'
+import { purgeHeld } from './held'
 import { emailOwners } from './notify'
+import { roomFor, type LimitKind } from './limits'
+import { membersOf, notify, pickRecipients } from '@/features/notifications/service'
+import { withMailDb } from '@/db/client'
 
 // The daily work of the subscriptions (plan tappa 8, Task 5), once a day from 8:00 Rome time like the other daily
 // jobs: the owner is told 3 days and 1 day before the trial ends; a trial over without a plan becomes read-only.
@@ -70,5 +74,50 @@ export async function runBillingDaily(now: Date): Promise<{ warned: number; ende
       warned++
     }
   }
+  await purgeHeld(now)
+  await warnLimits(now)
   return { warned, ended: ended.length }
+}
+
+const LIMIT_LABEL: Record<LimitKind, string> = { users: 'utenti', contacts: 'contatti', emailsMonth: 'email del mese' }
+
+/** A notice to the owner at 80% and at 100% of each limit, once per month and level (plan tappa 8, Task 6, Step 5). */
+export async function warnLimits(now: Date): Promise<number> {
+  const month = romeDay(now).slice(0, 7)
+  const accounts = await adminDb
+    .select({ accountId: subscriptions.accountId })
+    .from(subscriptions)
+    .where(sql`public.account_writable(${subscriptions.accountId})`)
+  let sent = 0
+  for (const { accountId } of accounts) {
+    for (const kind of ['users', 'contacts', 'emailsMonth'] as const) {
+      const room = await roomFor(accountId, kind)
+      const limit = room.limit
+      if (limit === null || limit === 0) continue
+      const level = room.used >= limit ? 100 : room.used >= limit * 0.8 ? 80 : 0
+      if (!level) continue
+      // Once per month and level: the state row says which month it was last sent.
+      const claimed = await adminDb
+        .insert(automationRunsState)
+        .values({ key: `limit:${accountId}:${kind}:${level}`, value: month, updatedAt: now })
+        .onConflictDoUpdate({ target: automationRunsState.key, set: { value: month, updatedAt: now }, setWhere: sql`${automationRunsState.value} < ${month}` })
+        .returning({ key: automationRunsState.key })
+      if (claimed.length === 0) continue
+      const owners = pickRecipients(await membersOf(accountId), { role: 'owner' })
+      await withMailDb(accountId, tx =>
+        notify(tx, {
+          accountId,
+          recipients: owners,
+          title:
+            level === 100
+              ? `Hai raggiunto il limite di ${LIMIT_LABEL[kind]} del piano ${room.planName}`
+              : `Sei all’80% del limite di ${LIMIT_LABEL[kind]} del piano ${room.planName}`,
+          body: `${room.used.toLocaleString('it-IT')} di ${limit.toLocaleString('it-IT')}. ${room.planKey === 'base' ? 'Con il piano Pro hai più spazio.' : 'Per averne di più scrivi all’assistenza.'}`,
+          href: '/impostazioni/abbonamento',
+        }),
+      )
+      sent++
+    }
+  }
+  return sent
 }

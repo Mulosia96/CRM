@@ -1,4 +1,5 @@
 import 'server-only'
+import { roomFor } from '@/features/billing/limits'
 import { and, eq, inArray, sql } from 'drizzle-orm'
 import { adminDb } from '@/db/admin'
 import { withMailDb, type Tx } from '@/db/client'
@@ -249,6 +250,11 @@ async function prepare(tx: Tx, row: Claimed, now: Date): Promise<Prepared> {
     // Read-only (plan tappa 8, Task 5): no promotional email leaves; the system emails to the owner still do.
     const [w] = (await tx.execute<{ ok: boolean }>(sql`select public.account_writable(${row.account_id}::uuid) as ok`)) as unknown as { ok: boolean }[]
     if (!w?.ok) return skip('Il CRM è in sola lettura: le email promozionali non partono')
+  }
+  if (row.kind === 'automation') {
+    // The emails of the month include this one: past the plan limit it is skipped (campaigns are checked when they leave).
+    const room = await roomFor(row.account_id, 'emailsMonth')
+    if (room.limit !== null && room.used > room.limit) return skip('Limite di email del mese del piano raggiunto')
   }
   if ((row.kind === 'campaign' || row.kind === 'automation') && row.contact_id) {
     const reason = await stillReachable(tx, row)

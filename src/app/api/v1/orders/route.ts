@@ -7,5 +7,6 @@ export function POST(request: Request) {
     request,
     (site, body) => siteCreateOrder(site, body),
     data => (data.created ? 201 : 200),
+    { kind: 'order' },
   )
 }

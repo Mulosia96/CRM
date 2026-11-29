@@ -1,10 +1,12 @@
 import 'server-only'
-import { eq, or, type SQL } from 'drizzle-orm'
+import { and, eq, or, type SQL } from 'drizzle-orm'
 import { adminDb } from '@/db/admin'
-import { billingEvents, plans, subscriptions } from '@/db/schema'
+import type { Tx } from '@/db/client'
+import { automations, billingEvents, plans, subscriptions, type PlanKey, type PlanLimits } from '@/db/schema'
 import { recordAudit } from '@/features/audit/record'
 import { addDays, romeDay } from '@/lib/rome-time'
 import { eventSummary, type BillingChange } from './events'
+import { effectiveLimits } from './status'
 import { emailOwners } from './notify'
 
 export type ApplyResult = 'applied' | 'duplicate' | 'stale' | 'unknown_account'
@@ -78,6 +80,7 @@ export async function applyBillingChange(c: BillingChange): Promise<ApplyResult>
         await audit('plan_changed', { plan: s.plan ?? sub.planKey, period: s.period ?? sub.period })
         if (becameActive) notices.push({ accountId, kind: 'active' })
       }
+      if (s.plan && s.plan !== sub.planKey) await pauseAutomationsOutsidePlan(tx, accountId, s.plan, sub.customLimits)
       if (s.cancelAt && !sub.cancelAt) {
         await audit('subscription_cancelled', { until: s.cancelAt.toISOString() })
         notices.push({ accountId, kind: 'cancelled' })
@@ -138,4 +141,28 @@ async function notifyOwners(accountId: string, kind: 'failed' | 'cancelled' | 'a
       text: 'Le ricevute dei pagamenti sono nella pagina dell’abbonamento.',
       button,
     })
+}
+
+/**
+ * On a plan without automations (Base) the automations switched on go in pause: nothing is deleted, and who is
+ * inside waits where they are until the account goes back to Pro and someone resumes them (plan tappa 8, Task 6).
+ */
+export async function pauseAutomationsOutsidePlan(tx: Tx, accountId: string, plan: PlanKey, custom: Partial<PlanLimits> | null) {
+  const [p] = await tx.select({ limits: plans.limits }).from(plans).where(eq(plans.key, plan))
+  if (!p || effectiveLimits(p.limits, custom).automations) return 0
+  const paused = await tx
+    .update(automations)
+    .set({ status: 'paused', updatedAt: new Date() })
+    .where(and(eq(automations.accountId, accountId), eq(automations.status, 'active')))
+    .returning({ id: automations.id, name: automations.name })
+  for (const a of paused)
+    await recordAudit(tx, {
+      accountId,
+      actorUserId: null,
+      action: 'automation_paused',
+      entityType: 'automation',
+      entityId: a.id,
+      details: { name: a.name, reason: 'plan' },
+    })
+  return paused.length
 }

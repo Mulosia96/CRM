@@ -1,4 +1,5 @@
 import 'server-only'
+import { checkLimit } from '@/features/billing/limits'
 import { and, asc, count, desc, eq, isNull, ne, sql, type SQL } from 'drizzle-orm'
 import { withUserDb, type Tx } from '@/db/client'
 import { companies, contactCompanies, contacts, type Address, type CustomValues } from '@/db/schema'
@@ -84,6 +85,8 @@ export async function createCompanyFor(ctx: ServiceCtx, input: CompanyInput): Pr
   if (!parsed.success) return fail(parsed.error.issues[0]?.message ?? 'Dati non validi', 'invalid')
   const { custom, annualRevenue, ...rest } = parsed.data
   const data = annualRevenue === undefined ? rest : { ...rest, annualRevenueCents: annualRevenue }
+  const over = await checkLimit(ctx.accountId, 'contacts')
+  if (over) return over
   return withUserDb(ctx.userId, async tx => {
     const checked = await checkCustomValues(tx, ctx.accountId, 'company', custom)
     if (!checked.ok) return fail(checked.error, 'invalid')
@@ -170,13 +173,7 @@ export async function unlinkContactCompanyFor(ctx: ServiceCtx, contactId: string
   await withUserDb(ctx.userId, tx =>
     tx
       .delete(contactCompanies)
-      .where(
-        and(
-          eq(contactCompanies.accountId, ctx.accountId),
-          eq(contactCompanies.contactId, contactId),
-          eq(contactCompanies.companyId, companyId),
-        ),
-      ),
+      .where(and(eq(contactCompanies.accountId, ctx.accountId), eq(contactCompanies.contactId, contactId), eq(contactCompanies.companyId, companyId))),
   )
   return ok(null)
 }
