@@ -50,7 +50,7 @@ export async function memberWithRole(accountId: string, userId: string, preset: 
 
 /** Empties every application table (not the fixed list of Italian provinces) and removes test users. */
 export async function resetDb(): Promise<void> {
-  const tables = await adminDb.execute<{ tablename: string }>(sql`select tablename from pg_tables where schemaname = 'public' and tablename not like 'italy_%'`)
+  const tables = await adminDb.execute<{ tablename: string }>(sql`select tablename from pg_tables where schemaname = 'public' and tablename not like 'italy_%' and tablename <> 'plans'`)
   if (tables.length > 0) {
     const list = tables.map(t => `public."${t.tablename}"`).join(', ')
     await adminDb.execute(sql.raw(`truncate ${list} cascade`))

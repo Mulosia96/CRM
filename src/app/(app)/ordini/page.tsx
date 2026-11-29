@@ -38,9 +38,10 @@ export default async function OrdersPage({ searchParams }: PageProps<'/ordini'>)
 
   return (
     <ListPage
+      help="/guida/contatti#ordini"
       title="Ordini"
       description="Gli acquisti dei clienti, dal banco o dal sito."
-      newHref="/ordini/nuovo"
+      newHref={can(ctx.role, 'orders', 'edit') ? '/ordini/nuovo' : undefined}
       canExport={can(ctx.role, 'orders', 'export')}
       filters={
         <form className="flex flex-wrap items-end gap-2" method="get">

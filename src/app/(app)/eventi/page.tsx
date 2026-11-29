@@ -42,11 +42,15 @@ function EventList({ rows }: { rows: EventRow[] }) {
 export default async function EventsPage() {
   const ctx = await getAppContext()
   guard(ctx, 'campaigns')
-  const { next, past, own } = await withUserDb(ctx.userId, async tx => ({ ...(await listEvents(tx, ctx.account.id)), own: await listOccasions(tx, ctx.account.id) }))
+  const { next, past, own } = await withUserDb(ctx.userId, async tx => ({
+    ...(await listEvents(tx, ctx.account.id)),
+    own: await listOccasions(tx, ctx.account.id),
+  }))
   const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Rome' }).format(new Date())
   return (
     <div className="mx-auto max-w-5xl space-y-4 p-4 md:p-6">
       <PageHeader
+        help="/guida/eventi"
         title="Eventi"
         description="Promozioni e eventi dal vivo, con le persone che partecipano e le campagne che li annunciano."
         actions={
@@ -60,13 +64,19 @@ export default async function EventsPage() {
       />
       <Panel title="Prossimi" className="p-0 [&>div]:px-4 [&>div]:pt-4">
         {next.length === 0 ? (
-          <EmptyState title="Nessun evento in programma." text="Crea un evento per una fiera, una serata o una promozione: ci colleghi le persone e le campagne." />
+          <EmptyState
+            title="Nessun evento in programma."
+            text="Crea un evento per una fiera, una serata o una promozione: ci colleghi le persone e le campagne."
+          />
         ) : (
           <EventList rows={next} />
         )}
       </Panel>
       <Panel id="occasioni" title="Occasioni dei prossimi tre mesi" className="scroll-mt-20">
-        <OccasionsCalendar occasions={upcomingOccasions(own, today, 90)} settingsHref={can(ctx.role, 'campaigns', 'edit') ? '/impostazioni/occasioni' : undefined} />
+        <OccasionsCalendar
+          occasions={upcomingOccasions(own, today, 90)}
+          settingsHref={can(ctx.role, 'campaigns', 'edit') ? '/impostazioni/occasioni' : undefined}
+        />
       </Panel>
       {past.length > 0 && (
         <Panel title="Passati" className="p-0 [&>div]:px-4 [&>div]:pt-4">

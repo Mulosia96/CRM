@@ -54,6 +54,7 @@ export default async function DealsPage({ searchParams }: PageProps<'/trattative
   return (
     <div className="mx-auto max-w-[96rem] space-y-4 p-4 md:p-6">
       <PageHeader
+        help="/guida/vendite"
         title="Trattative"
         description="Le vendite da seguire passo passo, dal primo contatto al sì."
         actions={

@@ -16,6 +16,8 @@ import { reminderItems } from '@/features/sales/reminder-view'
 import { romeDay } from '@/lib/rome-time'
 import { getAppContext } from '@/lib/context'
 import { SOURCE_LABEL } from '@/lib/format'
+import { describeStatus } from '@/features/billing/status'
+import { getSubscription } from '@/features/billing/subscription'
 
 export const metadata = { title: 'Inizio' }
 
@@ -31,16 +33,28 @@ export default async function HomePage({ searchParams }: PageProps<'/inizio'>) {
   const period: Period = PERIODS.includes(sp.periodo as Period) ? (sp.periodo as Period) : '30g'
   const seesReports = can(ctx.role, 'reports', 'view')
   const today = romeDay(new Date())
-  const { s, notices, home, due } = await withUserDb(ctx.userId, async tx => ({
+  const { s, notices, home, due, subscription } = await withUserDb(ctx.userId, async tx => ({
     s: await homeStats(tx, ctx.account.id, ctx.role, period, new Date(), ctx.account.modules),
     notices: await listNotifications(tx, ctx.account.id, { unreadOnly: true, limit: 5 }),
     // The personal start page (Task 11): only who can see reports can make one.
     home: seesReports ? await getHome(tx, ctx.account.id, ctx.userId) : null,
     due: ctx.account.modules.sales ? await remindersDue(tx, ctx.account.id, ctx.userId, today) : [],
+    subscription: ctx.role.owner ? await getSubscription(tx, ctx.account.id) : null,
   }))
   const reminders = reminderItems(due, { userId: ctx.userId, isOwner: ctx.role.owner }, [])
   const empty = s.contacts === 0 && s.companies === 0
   const todo = homeTodo(s, notices)
+  // A quiet line during the trial for the owner; in the last days the band at the top says it louder.
+  const status = subscription?.status === 'trialing' ? describeStatus(subscription) : null
+  const trial =
+    status && status.writable && !status.warning ? (
+      <p className="text-sm text-muted-foreground">
+        {status.label} ·{' '}
+        <Link href="/impostazioni/abbonamento" className="font-medium text-primary underline-offset-4 hover:underline">
+          Scegli un piano
+        </Link>
+      </p>
+    ) : null
 
   if (home && !empty)
     return (
@@ -49,6 +63,7 @@ export default async function HomePage({ searchParams }: PageProps<'/inizio'>) {
           <div>
             <h1 className="text-2xl font-semibold tracking-tight">{greeting()}</h1>
             <p className="text-muted-foreground">Ecco com’è messo il CRM di {ctx.account.name}.</p>
+            {trial}
           </div>
           <PeriodSwitch current={period} basePath="/inizio" />
         </div>
@@ -62,6 +77,7 @@ export default async function HomePage({ searchParams }: PageProps<'/inizio'>) {
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">{greeting()}</h1>
           <p className="text-muted-foreground">Ecco com’è messo il CRM di {ctx.account.name}.</p>
+          {trial}
         </div>
         {!empty && (
           <div className="flex flex-wrap items-center gap-2">

@@ -21,6 +21,7 @@ export default async function LoyaltyPage() {
   return (
     <div className="mx-auto max-w-6xl space-y-6 p-4 md:p-6">
       <PageHeader
+        help="/guida/fedelta"
         title="Fedeltà"
         description="Raccolta punti, premi e livelli dei tuoi clienti."
         actions={

@@ -7,6 +7,7 @@ import { Panel } from '@/components/layout/panel'
 import { Button } from '@/components/ui/button'
 import { withUserDb } from '@/db/client'
 import { listAutomations } from '@/features/automations/service'
+import { planHasAutomations } from '@/features/billing/limits'
 import { can } from '@/features/members/permissions'
 import { getAppContext } from '@/lib/context'
 import { formatDateTime } from '@/lib/format'
@@ -22,9 +23,11 @@ export default async function AutomationsPage() {
   guard(ctx, 'automations')
   const rows = await withUserDb(ctx.userId, tx => listAutomations(tx, ctx.account.id))
   const canEdit = can(ctx.role, 'automations', 'edit')
+  const included = await planHasAutomations(ctx.account.id)
   return (
     <div className="mx-auto max-w-5xl space-y-4 p-4 md:p-6">
       <PageHeader
+        help="/guida/automazioni"
         title="Automazioni"
         description="Le email che partono da sole: un benvenuto a chi si iscrive, gli auguri di compleanno, un invito a chi non torna da un po’."
         actions={
@@ -36,6 +39,11 @@ export default async function AutomationsPage() {
           )
         }
       />
+      {!included && (
+        <p className="rounded-xl border border-warning/40 bg-warning/10 p-3 text-sm">
+          Le automazioni sono nel piano Pro. Con il piano Base puoi prepararle, ma restano spente; quelle già accese sono in pausa e ripartono passando al Pro.
+        </p>
+      )}
       <Panel className="p-0">
         {rows.length === 0 ? (
           <EmptyState

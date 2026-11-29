@@ -463,6 +463,90 @@
       "when": 1795944268068,
       "tag": "0065_member_email",
       "breakpoints": true
+    },
+    {
+      "idx": 66,
+      "version": "7",
+      "when": 1795949498451,
+      "tag": "0066_billing",
+      "breakpoints": true
+    },
+    {
+      "idx": 67,
+      "version": "7",
+      "when": 1795949509447,
+      "tag": "0067_billing_functions",
+      "breakpoints": true
+    },
+    {
+      "idx": 68,
+      "version": "7",
+      "when": 1795949626225,
+      "tag": "0068_writable_members",
+      "breakpoints": true
+    },
+    {
+      "idx": 69,
+      "version": "7",
+      "when": 1795949631982,
+      "tag": "0069_writable_policies",
+      "breakpoints": true
+    },
+    {
+      "idx": 70,
+      "version": "7",
+      "when": 1795950109429,
+      "tag": "0070_legal_acceptances",
+      "breakpoints": true
+    },
+    {
+      "idx": 71,
+      "version": "7",
+      "when": 1795950574232,
+      "tag": "0071_payment_pending",
+      "breakpoints": true
+    },
+    {
+      "idx": 72,
+      "version": "7",
+      "when": 1795952340952,
+      "tag": "0072_held_site_requests",
+      "breakpoints": true
+    },
+    {
+      "idx": 73,
+      "version": "7",
+      "when": 1795953677075,
+      "tag": "0073_deleted_accounts",
+      "breakpoints": true
+    },
+    {
+      "idx": 74,
+      "version": "7",
+      "when": 1795954225178,
+      "tag": "0074_support_access",
+      "breakpoints": true
+    },
+    {
+      "idx": 75,
+      "version": "7",
+      "when": 1795954226702,
+      "tag": "0075_support_functions",
+      "breakpoints": true
+    },
+    {
+      "idx": 76,
+      "version": "7",
+      "when": 1795954811201,
+      "tag": "0076_suspended_from",
+      "breakpoints": true
+    },
+    {
+      "idx": 77,
+      "version": "7",
+      "when": 1795955179477,
+      "tag": "0077_support_tickets",
+      "breakpoints": true
     }
   ]
 }

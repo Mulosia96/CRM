@@ -3,6 +3,9 @@ import { and, asc, eq } from 'drizzle-orm'
 import { z } from 'zod'
 import { adminDb } from '@/db/admin'
 import { withSiteDb, withUserDb, type Tx } from '@/db/client'
+import { holdRequest } from '@/features/billing/held'
+import { LimitReached } from '@/features/billing/limits'
+import { accountWritable } from '@/features/billing/writable'
 import { emailMessages, entityTags, forms, listSubscriptions, mailingLists, tags, type FormField } from '@/db/schema'
 import { confirmSubscriptionEmail } from '@/features/email/system-emails'
 import { mailBaseUrl } from '@/features/email/tokens'
@@ -160,9 +163,35 @@ const submission = sitePerson.extend({
  * is recorded when ticked, the form's tag is added, and the message goes in the timeline.
  * A filled hidden "website" field means a bot: answered ok, nothing saved.
  */
-export async function submitForm(formId: string, body: unknown): Promise<ActionResult<{ message: string }>> {
+export async function submitForm(formId: string, body: unknown, opts: { replay?: boolean } = {}): Promise<ActionResult<{ message: string }>> {
   const accountId = await formAccount(formId)
   if (!accountId) return fail('Modulo non trovato', 'not_found')
+  // Read-only or over the contacts limit (plan tappa 8): the message is put aside for the owner, the visitor is thanked.
+  if (!opts.replay && !(await accountWritable(accountId))) return holdForm(accountId, formId, body, 'read_only')
+  try {
+    return await saveSubmission(accountId, formId, body)
+  } catch (e) {
+    if (e instanceof LimitReached && !opts.replay) return holdForm(accountId, formId, body, 'limit')
+    throw e
+  }
+}
+
+async function holdForm(accountId: string, formId: string, body: unknown, reason: 'read_only' | 'limit'): Promise<ActionResult<{ message: string }>> {
+  const [form] = await withSiteDb(accountId, tx =>
+    tx
+      .select({ successMessage: forms.successMessage })
+      .from(forms)
+      .where(and(eq(forms.accountId, accountId), eq(forms.id, formId))),
+  )
+  if (!form) return fail('Modulo non trovato', 'not_found')
+  const parsed = submission.safeParse(body)
+  if (!parsed.success) return fail(firstIssue(parsed.error), 'invalid')
+  if (parsed.data.website?.trim()) return ok({ message: form.successMessage })
+  await holdRequest({ accountId, kind: 'form', target: formId, siteKeyId: null, body, reason })
+  return ok({ message: form.successMessage })
+}
+
+async function saveSubmission(accountId: string, formId: string, body: unknown): Promise<ActionResult<{ message: string }>> {
   const parsed = submission.safeParse(body)
   if (!parsed.success) return fail(firstIssue(parsed.error), 'invalid')
   const { message, consentEmail, website, ...person } = parsed.data

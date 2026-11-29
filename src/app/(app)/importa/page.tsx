@@ -22,7 +22,11 @@ export default async function ImportPage({ searchParams }: PageProps<'/importa'>
   }))
   return (
     <div className="mx-auto max-w-4xl space-y-4 p-4 md:p-6">
-      <PageHeader title="Importa" description="Porta nel CRM i clienti che hai in Excel o in un altro programma. Potrai annullare l’import per 30 giorni." />
+      <PageHeader
+        help="/guida/import-export"
+        title="Importa"
+        description="Porta nel CRM i clienti che hai in Excel o in un altro programma. Potrai annullare l’import per 30 giorni."
+      />
       <ImportWizard
         initialKind={tipo === 'aziende' ? 'company' : 'contact'}
         defs={{ contact: data.contactDefs, company: data.companyDefs }}

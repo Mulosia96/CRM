@@ -23,6 +23,7 @@ export default async function CampaignsPage({ searchParams }: PageProps<'/campag
   return (
     <div className="mx-auto max-w-5xl space-y-4 p-4 md:p-6">
       <PageHeader
+        help="/guida/email"
         title="Email e campagne"
         description="Le email a molte persone: una lista, un segmento o tutti e due. Prima di ogni invio vedi a chi parte."
         actions={

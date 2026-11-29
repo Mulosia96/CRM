@@ -1,4 +1,5 @@
 import 'server-only'
+import { checkLimit } from '@/features/billing/limits'
 import { and, asc, count, desc, eq, isNull, sql, type SQL } from 'drizzle-orm'
 import { withUserDb, type Tx } from '@/db/client'
 import { contacts, type Address, type CustomValues } from '@/db/schema'
@@ -97,15 +98,14 @@ export async function getContact(tx: Tx, accountId: string, id: string): Promise
 
 const DUPLICATE_MESSAGE = 'Esiste già un contatto con questa email o questo telefono'
 
-export async function createContactFor(
-  ctx: ServiceCtx,
-  input: ContactInput,
-): Promise<ActionResult<{ id: string; duplicates: DuplicateMatch[] }>> {
+export async function createContactFor(ctx: ServiceCtx, input: ContactInput): Promise<ActionResult<{ id: string; duplicates: DuplicateMatch[] }>> {
   const denied = requirePermission(ctx, 'contacts', 'edit')
   if (denied) return denied
   const parsed = contactInput.safeParse(input)
   if (!parsed.success) return fail(parsed.error.issues[0]?.message ?? 'Dati non validi', 'invalid')
   const { force, custom, consentEmail, ...data } = parsed.data
+  const over = await checkLimit(ctx.accountId, 'contacts')
+  if (over) return over
   return withUserDb(ctx.userId, async tx => {
     const checked = await checkCustomValues(tx, ctx.accountId, 'contact', custom)
     if (!checked.ok) return fail(checked.error, 'invalid')

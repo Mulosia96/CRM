@@ -99,6 +99,13 @@ export default async function SummaryPage({ params }: PageProps<'/campagne/[id]/
                 Il tuo account è nuovo: oggi partono al massimo {summary.todayLimit.toLocaleString('it-IT')} email, le altre nei giorni seguenti.
               </p>
             )}
+            {summary.monthMessage && (
+              <p
+                className={`mt-3 rounded-lg p-2 text-sm ${summary.monthLeft !== null && summary.recipients > summary.monthLeft ? 'border border-destructive/60 bg-destructive/10' : 'text-muted-foreground'}`}
+              >
+                {summary.monthMessage}
+              </p>
+            )}
             {summary.overAdvice > 0 && (
               <div className="mt-3 rounded-lg border border-warning/60 bg-warning/10 p-2 text-sm">
                 <p>

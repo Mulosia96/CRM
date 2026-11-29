@@ -1,7 +1,7 @@
 import { sql } from 'drizzle-orm'
 import { check, index, pgPolicy, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core'
 import { authenticatedRole, authUsers } from 'drizzle-orm/supabase'
-import { isMemberOf, isOwnerOf, mailPolicies, sitePolicies } from './_policies'
+import { isMemberOf, isOwnerOf, isWritableMemberOf, mailPolicies, sitePolicies } from './_policies'
 import { accounts } from './accounts'
 import { contacts } from './contacts'
 
@@ -34,8 +34,13 @@ export const consents = pgTable(
     check('consents_status_check', sql`${t.status} in ('granted','revoked')`),
     index('consents_contact_idx').on(t.accountId, t.contactId, t.purpose, t.recordedAt.desc()),
     pgPolicy('consents_select', { for: 'select', to: authenticatedRole, using: isMemberOf(t.accountId) }),
-    pgPolicy('consents_insert', { for: 'insert', to: authenticatedRole, withCheck: isMemberOf(t.accountId) }),
-    pgPolicy('consents_update', { for: 'update', to: authenticatedRole, using: isMemberOf(t.accountId), withCheck: isMemberOf(t.accountId) }),
+    pgPolicy('consents_insert', { for: 'insert', to: authenticatedRole, withCheck: isWritableMemberOf(t.accountId) }),
+    pgPolicy('consents_update', {
+      for: 'update',
+      to: authenticatedRole,
+      using: isWritableMemberOf(t.accountId),
+      withCheck: isWritableMemberOf(t.accountId),
+    }),
     ...sitePolicies('consents', t.accountId, ['select', 'insert']),
     ...mailPolicies('consents', t.accountId, ['select', 'insert']),
   ],

@@ -1,4 +1,5 @@
 import 'server-only'
+import { checkLimit } from '@/features/billing/limits'
 import { and, eq, sql } from 'drizzle-orm'
 import { authUsers } from 'drizzle-orm/supabase'
 import { createClient } from '@supabase/supabase-js'
@@ -55,6 +56,8 @@ export async function addMember(ctx: MemberCtx, email: string, roleId: string): 
       .where(and(eq(roles.accountId, ctx.accountId), eq(roles.id, roleId))),
   )
   if (!role) return fail('Ruolo non trovato', 'not_found')
+  const over = await checkLimit(ctx.accountId, 'users')
+  if (over) return over
 
   let [user] = await adminDb.select({ id: authUsers.id }).from(authUsers).where(eq(authUsers.email, address))
   if (!user) {

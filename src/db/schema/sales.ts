@@ -16,7 +16,7 @@ import {
   type AnyPgColumn,
 } from 'drizzle-orm/pg-core'
 import { authenticatedRole, authUsers } from 'drizzle-orm/supabase'
-import { isMemberOf, isOwnerOf, mailPolicies, permissionPolicies, permittedTo } from './_policies'
+import { isMemberOf, isOwnerOf, isWritableMemberOf, mailPolicies, permissionPolicies, permittedTo } from './_policies'
 import { accounts } from './accounts'
 import { companies, contacts, type CustomValues } from './contacts'
 
@@ -311,18 +311,18 @@ export const reminders = pgTable(
     pgPolicy('reminders_insert', {
       for: 'insert',
       to: authenticatedRole,
-      withCheck: sql`${t.createdBy} = (select auth.uid()) and ${isMemberOf(t.accountId)} and ${reminderLinksAllowed(t)}`,
+      withCheck: sql`${t.createdBy} = (select auth.uid()) and ${isWritableMemberOf(t.accountId)} and ${reminderLinksAllowed(t)}`,
     }),
     pgPolicy('reminders_update', {
       for: 'update',
       to: authenticatedRole,
-      using: reminderVisible(t),
+      using: sql`${reminderVisible(t)} and ${isWritableMemberOf(t.accountId)}`,
       withCheck: sql`${reminderVisible(t)} and ${reminderLinksAllowed(t)}`,
     }),
     pgPolicy('reminders_delete', {
       for: 'delete',
       to: authenticatedRole,
-      using: sql`${isMemberOf(t.accountId)} and (${isOwnerOf(t.accountId)} or ${t.createdBy} = (select auth.uid()))`,
+      using: sql`${isWritableMemberOf(t.accountId)} and (${isOwnerOf(t.accountId)} or ${t.createdBy} = (select auth.uid()))`,
     }),
     ...mailPolicies('reminders', t.accountId, ['select', 'insert']),
   ],

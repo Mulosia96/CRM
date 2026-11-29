@@ -12,6 +12,7 @@ import type { ServiceCtx } from '@/lib/service-ctx'
 import { analyzeRows, type Analysis, type CompanyData, type ContactData, type FileDuplicate, type ImportRow, type RowError } from './analyze'
 import { suggestColumnMapping, type ImportKind, type Mapping } from './mapping'
 import { ImportFileError, parseFile } from './parse'
+import { checkLimit, roomFor } from '@/features/billing/limits'
 import { requirePermission } from '@/features/members/permissions'
 import { addSubscriptions } from '@/features/mailing-lists/service'
 
@@ -28,14 +29,13 @@ export type Preview = {
   duplicateCount: number
   duplicates: CrmDuplicate[]
   duplicatesInFile: FileDuplicate[]
+  /** Contacts that still fit in the plan (null = no limit): "Puoi importare ancora 312 contatti". */
+  room: number | null
 }
 
 const SHOWN = 100
 
-export async function createUploadFor(
-  ctx: ServiceCtx,
-  file: { fileName: string; kind: ImportKind; bytes: Uint8Array },
-): Promise<ActionResult<UploadInfo>> {
+export async function createUploadFor(ctx: ServiceCtx, file: { fileName: string; kind: ImportKind; bytes: Uint8Array }): Promise<ActionResult<UploadInfo>> {
   const denied = requirePermission(ctx, 'contacts', 'edit')
   if (denied) return denied
   let parsed
@@ -160,6 +160,7 @@ export async function previewImportFor(ctx: ServiceCtx, uploadId: string, mappin
       duplicateCount: duplicates.length,
       duplicates: duplicates.slice(0, SHOWN),
       duplicatesInFile: analysis.duplicatesInFile.slice(0, SHOWN),
+      room: (await roomFor(ctx.accountId, 'contacts')).left,
     })
   })
 }
@@ -242,10 +243,17 @@ export async function runImportFor(
     const { upload, analysis } = loaded
     if (analysis.valid.length === 0) return fail('Nessuna riga valida da importare.', 'invalid')
     if (extraTagId) {
-      const [t] = await tx.select({ id: tags.id }).from(tags).where(and(eq(tags.accountId, ctx.accountId), eq(tags.id, extraTagId)))
+      const [t] = await tx
+        .select({ id: tags.id })
+        .from(tags)
+        .where(and(eq(tags.accountId, ctx.accountId), eq(tags.id, extraTagId)))
       if (!t) return fail('Etichetta non trovata', 'not_found')
     }
     const existing = await existingMatches(tx, ctx.accountId, analysis)
+    // The plan limit is checked before starting: never half an import (plan tappa 8, Task 6).
+    const fresh = analysis.valid.filter(r => strategy === 'create' || !matchKeys(r).some(k => existing.has(k.key))).length
+    const over = await checkLimit(ctx.accountId, 'contacts', fresh)
+    if (over) return over
     const kind = upload.kind
     const table = kind === 'contact' ? contacts : companies
     const counts = { created: 0, updated: 0, skipped: 0 }
@@ -281,7 +289,10 @@ export async function runImportFor(
             ? { ...r.contact, accountId: ctx.accountId, source: 'import' as const, createdBy: ctx.userId }
             : { ...r.company, accountId: ctx.accountId, createdBy: ctx.userId },
         )
-        const inserted = (await tx.insert(table).values(values as never).returning()) as { id: string }[]
+        const inserted = (await tx
+          .insert(table)
+          .values(values as never)
+          .returning()) as { id: string }[]
         inserted.forEach((row, j) => {
           createdIds.set(batch[j], row.id)
           rec.created(kind, row.id, row)
@@ -306,7 +317,11 @@ export async function runImportFor(
       if (kind === 'contact') await linkCompanies(tx, ctx, touched, rec)
 
       // 5. Tags from the file, plus the optional tag for everything imported.
-      const tagIds = await ensureTags(tx, ctx.accountId, touched.flatMap(t => t.row.tags))
+      const tagIds = await ensureTags(
+        tx,
+        ctx.accountId,
+        touched.flatMap(t => t.row.tags),
+      )
       const links: { entityId: string; tagId: string }[] = []
       for (const t of touched) {
         for (const name of t.row.tags) links.push({ entityId: t.id, tagId: tagIds.get(name.toLowerCase())! })
@@ -351,7 +366,15 @@ export async function runImportFor(
 
       // 6b. Optional mailing list for the imported people: only who has the consent (the one just recorded from
       //     the file counts), never who left that list before.
-      if (listId && kind === 'contact') await addSubscriptions(tx, ctx.accountId, listId, touched.map(t => t.id), 'import', ctx.userId)
+      if (listId && kind === 'contact')
+        await addSubscriptions(
+          tx,
+          ctx.accountId,
+          listId,
+          touched.map(t => t.id),
+          'import',
+          ctx.userId,
+        )
 
       // 7. Timeline: "Arrivato da un import".
       for (let i = 0; i < touched.length; i += CHUNK) {
@@ -396,7 +419,14 @@ async function linkCompanies(tx: Tx, ctx: ServiceCtx, touched: { id: string; row
         isNull(companies.deletedAt),
         or(
           inArray(sql`lower(${companies.name})`, [...new Set(wanted.map(w => w.row.companyName!.toLowerCase()))]),
-          ...(wanted.some(w => w.row.vatNumber) ? [inArray(companies.vatNumber, wanted.map(w => w.row.vatNumber).filter((v): v is string => !!v))] : []),
+          ...(wanted.some(w => w.row.vatNumber)
+            ? [
+                inArray(
+                  companies.vatNumber,
+                  wanted.map(w => w.row.vatNumber).filter((v): v is string => !!v),
+                ),
+              ]
+            : []),
         ),
       ),
     )
@@ -418,12 +448,13 @@ async function linkCompanies(tx: Tx, ctx: ServiceCtx, touched: { id: string; row
       byKey.set(nameKey, companyId)
       if (vatKey) byKey.set(vatKey, companyId)
     }
-    const hasPrimary = (
-      await tx
-        .select({ p: contactCompanies.isPrimary })
-        .from(contactCompanies)
-        .where(and(eq(contactCompanies.contactId, w.id), eq(contactCompanies.isPrimary, true)))
-    ).length > 0
+    const hasPrimary =
+      (
+        await tx
+          .select({ p: contactCompanies.isPrimary })
+          .from(contactCompanies)
+          .where(and(eq(contactCompanies.contactId, w.id), eq(contactCompanies.isPrimary, true)))
+      ).length > 0
     const linked = await tx
       .insert(contactCompanies)
       .values({ accountId: ctx.accountId, contactId: w.id, companyId, isPrimary: !hasPrimary })

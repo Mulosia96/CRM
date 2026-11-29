@@ -9,7 +9,7 @@ export async function recordAudit(
   tx: Tx,
   e: {
     accountId: string
-    actorUserId: string
+    actorUserId: string | null
     action: AuditAction
     entityType?: string
     entityId?: string

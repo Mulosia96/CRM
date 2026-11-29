@@ -12,6 +12,7 @@ import { listCustomFields } from '@/features/custom-fields/service'
 import { listRewards } from '@/features/loyalty/service'
 import { LEVEL_LABEL, LEVEL_ORDER } from '@/features/loyalty/rules'
 import { listMailingLists } from '@/features/mailing-lists/service'
+import { planHasAutomations } from '@/features/billing/limits'
 import { can } from '@/features/members/permissions'
 import { listMembers } from '@/features/members/service'
 import { listSegments } from '@/features/segments/service'
@@ -84,6 +85,11 @@ export default async function AutomationPage({ params }: PageProps<'/automazioni
         }
       />
       <AutomationTabs id={a.id} current="schema" />
+      {!(await planHasAutomations(ctx.account.id)) && (
+        <p className="rounded-xl border border-warning/40 bg-warning/10 p-3 text-sm">
+          Le automazioni sono nel piano Pro: puoi modificarla, ma si accende solo con il Pro.
+        </p>
+      )}
       <AutomationEditor
         id={a.id}
         kind={a.kind}

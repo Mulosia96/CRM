@@ -59,7 +59,23 @@ for (const theme of ['dark', 'light'] as const) {
     await addOrder(accountId, { contactId: anna, totalCents: 2500 })
     await addOrder(accountId, { contactId: anna, totalCents: 1200, status: 'pending' })
 
-    for (const path of ['/inizio', '/contatti', `/contatti/${anna}`, '/ordini', '/fedelta/cassa', '/impostazioni', '/impostazioni/ruoli']) {
+    for (const path of [
+      '/inizio',
+      '/contatti',
+      `/contatti/${anna}`,
+      '/ordini',
+      '/fedelta/cassa',
+      '/impostazioni',
+      '/impostazioni/ruoli',
+      '/impostazioni/abbonamento',
+      '/impostazioni/abbonamento/prova-portale',
+      '/impostazioni/abbonamento/prova-pagamento?piano=pro&periodo=month',
+      '/assistenza',
+      '/assistenza/nuova',
+      '/guida',
+      '/guida?q=come%20esporto',
+      '/guida/import-export',
+    ]) {
       await page.goto(path)
       await expect(page.locator('html')).toHaveClass(new RegExp(`\\b${theme}\\b`))
       await expect(page.getByRole('heading', { level: 1 })).toBeVisible()

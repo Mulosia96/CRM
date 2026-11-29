@@ -28,6 +28,7 @@ Simone ha deciso il 2026-11-27 di rimandare il Task 0 (nome, dominio, Amazon SES
 
 - [ ] Rilettura dei documenti legali da un professionista.
 - [ ] Partita IVA e fatturazione elettronica (rimandato per ora).
-- [ ] Account Stripe (tappa 8: abbonamenti).
+- [ ] Stripe in prova: account, prodotti e prezzi, carta + PayPal + SEPA, portale clienti, webhook, chiavi; poi `npm run stripe:check` e la prova completa (con il CRM online in prova). Guida: [`stripe.md`](stripe.md).
+- [ ] Stripe vero: attivazione dell'account e stesse impostazioni nell'ambiente reale (`stripe.md`, sezione 10).
 - [ ] Supabase Pro e Render a pagamento per backup e server sempre acceso (`messa-online.md`, ultima sezione).
 - [ ] Togliere `EMAIL_TEST_ALLOWLIST`.

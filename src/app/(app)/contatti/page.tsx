@@ -24,10 +24,11 @@ export default async function ContactsPage({ searchParams }: PageProps<'/contatt
 
   return (
     <ListPage
+      help="/guida/contatti"
       title={data.segment ? `Contatti · ${data.segment.name}` : 'Contatti'}
       description="Le persone che comprano da te o con cui lavori."
-      newHref="/contatti/nuovo"
-      importHref="/importa?tipo=persone"
+      newHref={can(ctx.role, 'contacts', 'edit') ? '/contatti/nuovo' : undefined}
+      importHref={can(ctx.role, 'contacts', 'edit') ? '/importa?tipo=persone' : undefined}
       canExport={can(ctx.role, 'contacts', 'export')}
       exportControl={<ExportMenu object="contact" />}
       filters={

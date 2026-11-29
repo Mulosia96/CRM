@@ -80,7 +80,13 @@ export async function syncAutomationSegments(now: Date): Promise<number> {
   const active = await adminDb
     .select()
     .from(automations)
-    .where(and(eq(automations.status, 'active'), sql`${automations.trigger}->>'type' in ('segment_entered', 'audience')`))
+    .where(
+      and(
+        eq(automations.status, 'active'),
+        sql`${automations.trigger}->>'type' in ('segment_entered', 'audience')`,
+        sql`public.account_writable(${automations.accountId})`,
+      ),
+    )
   let entered = 0
   for (const a of active) {
     try {

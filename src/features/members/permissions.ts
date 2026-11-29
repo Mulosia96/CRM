@@ -92,7 +92,17 @@ export const PRESETS: Record<PresetKey, { name: string; permissions: PermissionS
 }
 
 /** The role of the signed-in person in the account they are working in, read from the database at every request. */
-export type RoleGrant = { roleId: string | null; name: string; preset: PresetKey | null; owner: boolean; permissions: PermissionSet }
+/** `readOnly`: the account does not pay or its trial ended (plan tappa 8): only "view" and "export", also for the owner. */
+/** `support`: a platform admin let in by the owner (plan tappa 8, Task 8), until that moment (ISO). */
+export type RoleGrant = {
+  roleId: string | null
+  name: string
+  preset: PresetKey | null
+  owner: boolean
+  permissions: PermissionSet
+  readOnly?: boolean
+  support?: { until: string }
+}
 
 /** Permissions as they may be saved: only allowed actions, always with "view" when anything else is there. */
 export function cleanPermissions(p: unknown): PermissionSet {
@@ -108,17 +118,28 @@ export function cleanPermissions(p: unknown): PermissionSet {
   return out
 }
 
+/** The support sees and changes everything, but does not export and does not delete (same rule as the database). */
+export const SUPPORT_PERMISSIONS: PermissionSet = Object.fromEntries(AREAS.map(a => [a, ALLOWED[a].filter(x => x !== 'export' && x !== 'delete')]))
+
+export function supportGrant(until: Date, readOnly: boolean): RoleGrant {
+  return { roleId: null, name: 'Assistenza', preset: null, owner: false, permissions: SUPPORT_PERMISSIONS, readOnly, support: { until: until.toISOString() } }
+}
+
 export function grantFor(preset: PresetKey, roleId: string | null = null): RoleGrant {
   return { roleId, name: PRESETS[preset].name, preset, owner: preset === 'titolare', permissions: PRESETS[preset].permissions }
 }
 
 export function can(role: RoleGrant, area: Area, action: Action): boolean {
+  if (role.readOnly && action !== 'view' && action !== 'export') return false
   return role.owner || (role.permissions[area]?.includes(action) ?? false)
 }
 
 export function requirePermission(ctx: { role: RoleGrant }, area: Area, action: Action): ActionResult<never> | null {
+  if (ctx.role.readOnly && action !== 'view' && action !== 'export') return fail(READ_ONLY_MESSAGE, 'forbidden')
   return can(ctx.role, area, action) ? null : fail('Il tuo ruolo non permette questa azione', 'forbidden')
 }
+
+export const READ_ONLY_MESSAGE = 'Il CRM è in sola lettura: puoi vedere ed esportare, ma non cambiare niente finché non si sceglie un piano'
 
 /** Allowed when the role can do at least one of the pairs (e.g. an order from the orders page or from the cash desk). */
 export function requireAnyPermission(ctx: { role: RoleGrant }, ...pairs: [Area, Action][]): ActionResult<never> | null {

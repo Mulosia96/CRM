@@ -1,4 +1,5 @@
 import 'server-only'
+import { requireAutomationsPlan } from '@/features/billing/limits'
 import { createHash } from 'node:crypto'
 import { and, eq, inArray, ne, sql } from 'drizzle-orm'
 import { adminDb } from '@/db/admin'
@@ -184,7 +185,7 @@ async function wouldEnterToday(tx: Tx, a: AutomationRow, t: Trigger, now: Date):
 }
 
 export async function activationSummaryFor(ctx: ServiceCtx, id: string, now = new Date()): Promise<ActionResult<ActivationSummary>> {
-  const denied = requirePermission(ctx, 'automations', 'send')
+  const denied = requirePermission(ctx, 'automations', 'send') ?? (await requireAutomationsPlan(ctx.accountId))
   if (denied) return denied
   return withUserDb(ctx.userId, async tx => {
     const found = await getAutomation(tx, ctx.accountId, id)
@@ -246,7 +247,7 @@ export async function activationSummaryFor(ctx: ServiceCtx, id: string, now = ne
 
 /** Switches on (or on again, after it was switched off) only what the summary showed. */
 export async function activateFor(ctx: ServiceCtx, id: string, token: string, now = new Date()): Promise<ActionResult<null>> {
-  const denied = requirePermission(ctx, 'automations', 'send')
+  const denied = requirePermission(ctx, 'automations', 'send') ?? (await requireAutomationsPlan(ctx.accountId))
   if (denied) return denied
   return withUserDb(ctx.userId, async tx => {
     const found = await getAutomation(tx, ctx.accountId, id)
@@ -288,7 +289,7 @@ async function changeStatus(
   action: 'automation_paused' | 'automation_resumed' | 'automation_off',
   now: Date,
 ): Promise<ActionResult<{ exited: number }>> {
-  const denied = requirePermission(ctx, 'automations', 'send')
+  const denied = requirePermission(ctx, 'automations', 'send') ?? (to === 'active' ? await requireAutomationsPlan(ctx.accountId) : null)
   if (denied) return denied
   return withUserDb(ctx.userId, async tx => {
     const found = await getAutomation(tx, ctx.accountId, id)

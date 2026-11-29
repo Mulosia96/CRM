@@ -7,6 +7,7 @@ test('1. sign up, answer the three questions, land on the home page', async ({ p
   await page.goto('/registrati')
   await page.getByLabel('Email').fill(`nuovo-${randomUUID()}@test.local`)
   await page.getByLabel(/Password/).fill(TEST_PASSWORD)
+  await page.getByLabel(/Accetto le condizioni/).check()
   await page.getByRole('button', { name: 'Crea account' }).click()
   await page.waitForURL('**/benvenuto')
   await page.getByLabel(/Nome dell/).fill('Pizzeria Prova')

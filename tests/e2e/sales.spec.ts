@@ -201,9 +201,9 @@ test('the menu opens Preventivi and Catalogo under Trattative, and Ctrl+K offers
   await page.waitForLoadState('networkidle')
   await page.keyboard.press('Control+k')
   await page.getByLabel('Cerca persone, aziende, segmenti o azioni').fill('preventivo')
-  await expect(page.getByRole('option', { name: 'Nuovo preventivo' })).toBeVisible()
+  await expect(page.getByRole('option', { name: 'Nuovo preventivo', exact: true })).toBeVisible()
   await page.getByLabel('Cerca persone, aziende, segmenti o azioni').fill('nuova trattativa')
-  await page.getByRole('option', { name: 'Nuova trattativa' }).click()
+  await page.getByRole('option', { name: 'Nuova trattativa', exact: true }).click()
   await page.waitForURL('**/trattative/nuova')
 })
 

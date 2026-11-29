@@ -1,7 +1,7 @@
 import { sql } from 'drizzle-orm'
 import { check, index, jsonb, pgPolicy, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core'
 import { authenticatedRole, authUsers } from 'drizzle-orm/supabase'
-import { isMemberOf, mailPolicies, permittedTo, sitePolicies } from './_policies'
+import { isMemberOf, isWritableMemberOf, mailPolicies, permittedTo, sitePolicies } from './_policies'
 import { accounts } from './accounts'
 
 export type TimelineEntityType = 'contact' | 'company' | 'deal'
@@ -53,9 +53,14 @@ export const timelineEvents = pgTable(
       to: authenticatedRole,
       using: sql`${isMemberOf(t.accountId)} and (${t.entityType} <> 'deal' or ${permittedTo(t.accountId, ['sales', 'view'])}) and (${t.kind} not in ('order', 'points', 'loyalty_joined', 'email_sent', 'email_single', 'deal', 'quote') or (${t.kind} in ('deal', 'quote') and ${permittedTo(t.accountId, ['sales', 'view'])}) or (${t.kind} = 'order' and ${permittedTo(t.accountId, ['orders', 'view'])}) or (${t.kind} in ('points', 'loyalty_joined') and ${permittedTo(t.accountId, ['loyalty_desk', 'view'])}) or (${t.kind} in ('email_sent', 'email_single') and ${permittedTo(t.accountId, ['campaigns', 'view'])}))`,
     }),
-    pgPolicy('timeline_events_insert', { for: 'insert', to: authenticatedRole, withCheck: isMemberOf(t.accountId) }),
-    pgPolicy('timeline_events_update', { for: 'update', to: authenticatedRole, using: isMemberOf(t.accountId), withCheck: isMemberOf(t.accountId) }),
-    pgPolicy('timeline_events_delete', { for: 'delete', to: authenticatedRole, using: isMemberOf(t.accountId) }),
+    pgPolicy('timeline_events_insert', { for: 'insert', to: authenticatedRole, withCheck: isWritableMemberOf(t.accountId) }),
+    pgPolicy('timeline_events_update', {
+      for: 'update',
+      to: authenticatedRole,
+      using: isWritableMemberOf(t.accountId),
+      withCheck: isWritableMemberOf(t.accountId),
+    }),
+    pgPolicy('timeline_events_delete', { for: 'delete', to: authenticatedRole, using: isWritableMemberOf(t.accountId) }),
     ...sitePolicies('timeline_events', t.accountId, ['insert']),
     ...mailPolicies('timeline_events', t.accountId, ['insert']),
   ],
@@ -101,6 +106,15 @@ export type AuditAction =
   | 'catalog_changed'
   | 'business_changed'
   | 'pipeline_changed'
+  | 'legal_accepted'
+  | 'plan_changed'
+  | 'payment_failed'
+  | 'subscription_cancelled'
+  | 'subscription_resumed'
+  | 'support_access_granted'
+  | 'support_access_revoked'
+  | 'support_access_used'
+  | 'account_changed_by_admin'
 
 /** Sensitive operations. Owners read it; members can only append; nobody edits or deletes. */
 export const auditLog = pgTable(

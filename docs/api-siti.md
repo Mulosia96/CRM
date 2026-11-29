@@ -180,15 +180,16 @@ Ogni errore risponde in JSON con un messaggio in italiano e un codice:
 { "error": "L’ordine ha bisogno di almeno una riga", "code": "invalid" }
 ```
 
-| Stato | `code` | Quando |
-|---|---|---|
-| 400 | `invalid` | Dati mancanti o sbagliati, JSON non valido |
-| 401 | `unauthorized` | Chiave mancante, sbagliata o revocata |
-| 403 | `forbidden` | Operazione non permessa |
-| 404 | `not_found` | Ordine o premio inesistente (o di un'altra attività) |
-| 409 | `conflict` | Operazione in conflitto con lo stato attuale (es. annullare un ordine completato) |
-| 413 | `invalid` | Corpo della richiesta oltre 100 KB |
-| 429 | `rate_limited` | Più di 120 richieste in un minuto con la stessa chiave |
-| 500 | `internal` | Errore del CRM: riprovare più tardi |
+| Stato | `code`              | Quando                                                                                                                 |
+| ----- | ------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| 400   | `invalid`           | Dati mancanti o sbagliati, JSON non valido                                                                             |
+| 401   | `unauthorized`      | Chiave mancante, sbagliata o revocata                                                                                  |
+| 403   | `forbidden`         | Operazione non permessa                                                                                                |
+| 403   | `account_read_only` | Il CRM dell'attività è in sola lettura (prova finita o abbonamento non pagato): le letture funzionano, le scritture no |
+| 404   | `not_found`         | Ordine o premio inesistente (o di un'altra attività)                                                                   |
+| 409   | `conflict`          | Operazione in conflitto con lo stato attuale (es. annullare un ordine completato)                                      |
+| 413   | `invalid`           | Corpo della richiesta oltre 100 KB                                                                                     |
+| 429   | `rate_limited`      | Più di 120 richieste in un minuto con la stessa chiave                                                                 |
+| 500   | `internal`          | Errore del CRM: riprovare più tardi                                                                                    |
 
 Con `429` e `500` conviene riprovare dopo qualche secondo: grazie a `externalId` ripetere un ordine non lo duplica.
