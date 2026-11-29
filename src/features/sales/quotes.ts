@@ -505,7 +505,7 @@ export async function issueQuoteTx(
   return ok({ number: label, snapshot })
 }
 
-async function tellQuote(
+export async function tellQuote(
   tx: Tx,
   ctx: ServiceCtx,
   q: { id: string; dealId: string | null; contactId: string | null; companyId: string | null },

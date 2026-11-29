@@ -96,6 +96,7 @@ export default async function QuotePage({ params }: PageProps<'/trattative/preve
         isDraft={isDraft}
         canEdit={canEdit}
         canDelete={can(ctx.role, 'sales', 'delete')}
+        canSend={can(ctx.role, 'sales', 'send')}
         wonStage={deal && won ? { dealId: deal.id, stageId: won.id, dealTitle: deal.title } : null}
       />
 

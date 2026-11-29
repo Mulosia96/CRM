@@ -2,7 +2,7 @@
 
 import { useRouter } from 'next/navigation'
 import { useEffect, useId, useMemo, useRef, useState, useTransition } from 'react'
-import { ArrowDown, ArrowUp, FileText, Plus, Trash2 } from 'lucide-react'
+import { ArrowDown, ArrowUp, FileText, Plus, Send, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -13,6 +13,7 @@ import { markQuoteGiven, saveQuote } from '@/features/sales/quote-actions'
 import { quoteTotals, VAT_RATES, type VatRate } from '@/features/sales/totals'
 import { formatEuro, parseEuroToCents } from '@/lib/money'
 import { vatLabel } from './catalog-manager'
+import { SendQuoteDialog } from './send-quote-dialog'
 
 // The editor of a draft quote (plan tappa 7, Task 5): lines typed or taken from the catalogue, totals as you type.
 
@@ -114,6 +115,7 @@ export function QuoteEditor({
   const [rows, setRows] = useState<Row[]>(() => (initial.lines.length ? initial.lines.map(toRow) : [blank()]))
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null)
   const [dirty, setDirty] = useState(false)
+  const [sending, setSending] = useState(false)
   const [pending, startTransition] = useTransition()
   const lastName = useRef<HTMLInputElement>(null)
 
@@ -431,7 +433,7 @@ export function QuoteEditor({
         </p>
       )}
       <div className="flex flex-wrap gap-2">
-        <Button type="submit" disabled={pending}>
+        <Button type="submit" variant="outline" disabled={pending}>
           Salva la bozza
         </Button>
         <Button
@@ -451,6 +453,20 @@ export function QuoteEditor({
         {canSend && (
           <Button
             type="button"
+            disabled={pending}
+            onClick={() =>
+              startTransition(async () => {
+                if (await save()) setSending(true)
+              })
+            }
+          >
+            <Send aria-hidden />
+            Invia al cliente
+          </Button>
+        )}
+        {canSend && (
+          <Button
+            type="button"
             variant="outline"
             disabled={pending}
             onClick={() =>
@@ -467,6 +483,7 @@ export function QuoteEditor({
           </Button>
         )}
       </div>
+      {sending && <SendQuoteDialog quoteId={quoteId} isDraft onClose={() => setSending(false)} />}
     </form>
   )
 }

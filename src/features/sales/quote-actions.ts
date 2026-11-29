@@ -1,9 +1,12 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
-import type { ActionResult } from '@/lib/action-result'
+import { withUserDb } from '@/db/client'
+import { requirePermission } from '@/features/members/permissions'
+import { fail, ok, type ActionResult } from '@/lib/action-result'
 import { currentServiceCtx } from '@/lib/service-ctx'
-import { answerQuoteFor, cancelQuoteFor, createQuoteFor, markQuoteGivenFor, newVersionFor, saveQuoteFor, type QuoteInput } from './quotes'
+import { quoteEmailDraft, sendQuoteFor } from './quote-email'
+import { answerQuoteFor, cancelQuoteFor, createQuoteFor, getQuote, markQuoteGivenFor, newVersionFor, saveQuoteFor, type QuoteInput } from './quotes'
 
 function refresh(id?: string, dealId?: string | null) {
   revalidatePath('/trattative/preventivi')
@@ -49,4 +52,21 @@ export async function cancelQuote(id: string) {
   const r = await cancelQuoteFor(await currentServiceCtx(), id)
   refresh(id)
   return r
+}
+
+export async function sendQuote(id: string, input: { text: string }) {
+  const r = await sendQuoteFor(await currentServiceCtx(), id, input)
+  refresh(id)
+  return r
+}
+
+/** Address, subject and message proposed by the "Invia al cliente" dialog. */
+export async function quoteEmailDefaults(id: string): Promise<ActionResult<{ to: string | null; subject: string; text: string }>> {
+  const ctx = await currentServiceCtx()
+  const denied = requirePermission(ctx, 'sales', 'send')
+  if (denied) return denied
+  return withUserDb(ctx.userId, async tx => {
+    const q = await getQuote(tx, ctx.accountId, id)
+    return q ? ok(await quoteEmailDraft(tx, ctx.accountId, q)) : fail('Preventivo non trovato', 'not_found')
+  })
 }

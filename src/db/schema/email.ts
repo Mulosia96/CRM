@@ -8,6 +8,7 @@ import { segments } from './segments'
 import { events } from './events'
 import { forms } from './sites'
 import { automationEnrollments, automations } from './automations'
+import { quotes } from './sales'
 
 /** Brand of the business applied to every email; one row per account (defaults apply when missing). */
 export const emailSettings = pgTable(
@@ -196,7 +197,7 @@ export const campaigns = pgTable(
   ],
 ).enableRLS()
 
-export type MessageKind = 'campaign' | 'single' | 'confirm' | 'test' | 'system' | 'automation'
+export type MessageKind = 'campaign' | 'single' | 'confirm' | 'test' | 'system' | 'automation' | 'quote'
 export type MessageStatus = 'queued' | 'sending' | 'sent' | 'delivered' | 'bounced' | 'complained' | 'failed' | 'interrupted' | 'skipped'
 
 /** Every email to send or sent: the queue (status) and the tracking of opens, clicks and unsubscriptions. */
@@ -213,6 +214,8 @@ export const emailMessages = pgTable(
     automationId: uuid('automation_id').references(() => automations.id, { onDelete: 'set null' }),
     enrollmentId: uuid('enrollment_id').references(() => automationEnrollments.id, { onDelete: 'set null' }),
     stepId: text('step_id'),
+    /** A quote sent to the customer: the PDF is attached when the email leaves, from the quote's snapshot. */
+    quoteId: uuid('quote_id').references(() => quotes.id, { onDelete: 'set null' }),
     /** An email tied to a date (birthday...) does not leave after this moment. */
     notAfter: timestamp('not_after', { withTimezone: true }),
     toEmail: text('to_email').notNull(),
@@ -241,11 +244,14 @@ export const emailMessages = pgTable(
     createdBy: uuid('created_by').references(() => authUsers.id, { onDelete: 'set null' }),
   },
   t => [
-    check('email_messages_kind_check', sql`${t.kind} in ('campaign','single','confirm','test','system','automation')`),
+    check('email_messages_kind_check', sql`${t.kind} in ('campaign','single','confirm','test','system','automation','quote')`),
     uniqueIndex('email_messages_enrollment_step_idx')
       .on(t.enrollmentId, t.stepId)
       .where(sql`${t.enrollmentId} is not null`),
     index('email_messages_automation_idx').on(t.automationId, t.status),
+    index('email_messages_quote_idx')
+      .on(t.quoteId)
+      .where(sql`${t.quoteId} is not null`),
     check('email_messages_status_check', sql`${t.status} in ('queued','sending','sent','delivered','bounced','complained','failed','interrupted','skipped')`),
     uniqueIndex('email_messages_campaign_contact_idx')
       .on(t.campaignId, t.contactId)

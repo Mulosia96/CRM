@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button'
 import { moveDeal } from '@/features/sales/deal-actions'
 import { answerQuote, cancelQuote, createQuote, newQuoteVersion } from '@/features/sales/quote-actions'
 import type { QuoteStatus } from '@/db/schema'
+import { SendQuoteDialog } from './send-quote-dialog'
 
 /** What can be done with an issued quote: the customer's answer, a new version, cancel. */
 export function QuoteControls({
@@ -14,6 +15,7 @@ export function QuoteControls({
   isDraft,
   canEdit,
   canDelete,
+  canSend,
   wonStage,
 }: {
   quoteId: string
@@ -21,11 +23,13 @@ export function QuoteControls({
   isDraft: boolean
   canEdit: boolean
   canDelete: boolean
+  canSend: boolean
   /** When the quote is accepted and its deal is still open: the stage "won" to offer. */
   wonStage: { dealId: string; stageId: string; dealTitle: string } | null
 }) {
   const router = useRouter()
   const [error, setError] = useState<string | null>(null)
+  const [sending, setSending] = useState(false)
   const [pending, startTransition] = useTransition()
   const run = (fn: () => Promise<{ ok: boolean; error?: string } | void>) =>
     startTransition(async () => {
@@ -48,6 +52,11 @@ export function QuoteControls({
         {canEdit && answerable && status !== 'rejected' && (
           <Button type="button" size="sm" variant="outline" disabled={pending} onClick={() => run(() => answerQuote(quoteId, 'rejected'))}>
             Il cliente ha rifiutato
+          </Button>
+        )}
+        {canSend && ['sent', 'expired', 'accepted', 'rejected'].includes(status) && (
+          <Button type="button" size="sm" variant="outline" disabled={pending} onClick={() => setSending(true)}>
+            Invia di nuovo per email
           </Button>
         )}
         {canEdit && versionable && (
@@ -100,6 +109,7 @@ export function QuoteControls({
           {error}
         </p>
       )}
+      {sending && <SendQuoteDialog quoteId={quoteId} isDraft={false} onClose={() => setSending(false)} />}
     </div>
   )
 }

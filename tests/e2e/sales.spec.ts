@@ -1,5 +1,7 @@
 import { expect, test } from './fixtures'
-import { addContact, setModules } from './seed'
+import { addContact, addContactWithEmail, setModules } from './seed'
+
+const MAILPIT = 'http://127.0.0.1:54324'
 
 test('a deal for a person: created, moved on the board from the menu, lost with a reason', async ({ page, loggedInOwner }, info) => {
   const { accountId } = loggedInOwner
@@ -83,4 +85,47 @@ test('a quote from a deal: lines by hand, totals as you type, given by hand, acc
   await page.getByRole('link', { name: 'Bagno Bruno' }).first().click()
   await expect(page.getByRole('combobox', { name: 'Fase' }).locator('option:checked')).toHaveText('Vinta')
   await expect(page.getByRole('link', { name: `N. ${year}-001 · Bagno Bruno` })).toContainText('Accettato')
+})
+
+test('a quote sent by email arrives with its PDF and answers to the business', async ({ page, loggedInOwner }, info) => {
+  test.skip(info.project.name === 'mobile', 'one run is enough for the sending')
+  test.setTimeout(90_000)
+  const { accountId } = loggedInOwner
+  const run = Date.now()
+  await setModules(accountId, { sales: true })
+  await addContactWithEmail(accountId, 'Carla', `carla-${run}@example.com`)
+
+  await page.goto('/impostazioni/attivita')
+  await page.getByLabel('Ragione sociale').fill(`Bianchi ${run}`)
+  await page.getByLabel('Email').fill('ufficio@bianchi.example.it')
+  await page.getByRole('button', { name: 'Salva' }).click()
+  await expect(page.getByRole('status').filter({ hasText: 'Dati salvati' })).toBeVisible()
+
+  await page.goto('/trattative/preventivi/nuovo')
+  await page.getByLabel('Persona').fill('Carl')
+  await page.getByRole('button', { name: /^Carla/ }).click()
+  await page.getByRole('button', { name: 'Crea la bozza' }).click()
+  await page.waitForURL(/\/preventivi\/[0-9a-f-]{36}$/)
+  const row = page.getByRole('listitem', { name: 'Riga 1' })
+  await row.getByLabel('Descrizione').fill('Sopralluogo')
+  await row.getByLabel('Prezzo (€)').fill('50')
+  await page.getByRole('button', { name: 'Invia al cliente' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Invia il preventivo al cliente' })
+  await expect(dialog.getByText(`carla-${run}@example.com`)).toBeVisible()
+  await expect(dialog.getByLabel('Messaggio')).toHaveValue(/^Buongiorno Carla,/)
+  await dialog.getByRole('button', { name: 'Invia' }).click()
+  const year = new Date().getFullYear()
+  await expect(page.getByRole('heading', { name: `Preventivo ${year}-001` })).toBeVisible()
+
+  const subject = `Preventivo ${year}-001 – Bianchi ${run}`
+  const find = async () => {
+    const r = await fetch(`${MAILPIT}/api/v1/search?query=${encodeURIComponent(`subject:"${subject}"`)}`).then(x => x.json())
+    return (r.messages ?? [])[0] as { ID: string } | undefined
+  }
+  await expect.poll(find, { timeout: 40_000 }).toBeTruthy()
+  const full = await fetch(`${MAILPIT}/api/v1/message/${(await find())!.ID}`).then(x => x.json())
+  expect(full.ReplyTo.map((a: { Address: string }) => a.Address)).toEqual(['ufficio@bianchi.example.it'])
+  expect(full.Attachments.map((a: { FileName: string; ContentType: string }) => [a.FileName, a.ContentType])).toEqual([
+    [`preventivo-${year}-001.pdf`, 'application/pdf'],
+  ])
 })
