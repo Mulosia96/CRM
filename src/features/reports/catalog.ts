@@ -6,7 +6,19 @@ import { SOURCE_LABEL } from '@/lib/format'
 // What a report can analyse (design 2026-11-02 §7.1): the sources, and for each the fields it can be divided by
 // or measured on. Anything not here is refused by validateSpec; the SQL of each field is in compile.ts.
 
-export const SOURCE_KEYS = ['contacts', 'companies', 'orders', 'order_lines', 'loyalty', 'emails', 'automations', 'lists'] as const
+export const SOURCE_KEYS = [
+  'contacts',
+  'companies',
+  'orders',
+  'order_lines',
+  'loyalty',
+  'emails',
+  'automations',
+  'lists',
+  'deals',
+  'quotes',
+  'quote_lines',
+] as const
 export type SourceKey = (typeof SOURCE_KEYS)[number]
 
 export type ReportFieldType = 'text' | 'select' | 'bool' | 'date' | 'number' | 'money'
@@ -34,7 +46,7 @@ export type SourceSpec = {
   /** The part of the CRM the role must see. */
   area: Area
   /** The module that must be on, if any. */
-  module?: 'orders' | 'loyalty' | 'campaigns'
+  module?: 'orders' | 'loyalty' | 'campaigns' | 'sales'
   /** What "how many" counts. */
   countLabel: string
   /** The people (or companies) the filters, segments and lists apply to. */
@@ -77,6 +89,16 @@ const SUB_SOURCE: Record<string, string> = {
   automation: 'Da un’automazione',
 }
 const SUB_STATUS: Record<string, string> = { pending: 'Da confermare', subscribed: 'Iscritta', unsubscribed: 'Disiscritta' }
+const DEAL_OUTCOME: Record<string, string> = { open: 'Aperta', won: 'Vinta', lost: 'Persa' }
+const QUOTE_STATUS: Record<string, string> = {
+  draft: 'Bozza',
+  sent: 'Inviato',
+  accepted: 'Accettato',
+  rejected: 'Rifiutato',
+  expired: 'Scaduto',
+  cancelled: 'Annullato',
+  replaced: 'Sostituito',
+}
 
 /** Where the person lives and where they come from: the same for every source about people. */
 const personFields = (prefix: string): ReportField[] => [
@@ -270,6 +292,83 @@ export function sourceCatalog(defs: { contact: CustomFieldDef[]; company: Custom
         { key: 'subscribed', label: 'Iscritte ora', unit: 'count' },
         { key: 'unsubscribed', label: 'Disiscritte', unit: 'count' },
       ],
+    },
+    {
+      key: 'deals',
+      label: 'Trattative',
+      example: 'Valore aperto per fase, trattative vinte ogni mese, motivi per cui si perdono.',
+      area: 'sales',
+      module: 'sales',
+      countLabel: 'Trattative',
+      entity: 'contact',
+      dateField: 'created_at',
+      fields: [
+        { key: 'created_at', label: 'Data di creazione', type: 'date' },
+        { key: 'expected_close_on', label: 'Chiusura prevista', type: 'date' },
+        { key: 'closed_at', label: 'Data di chiusura (vinta o persa)', type: 'date' },
+        { key: 'pipeline', label: 'Percorso', type: 'text' },
+        { key: 'stage', label: 'Fase', type: 'text' },
+        { key: 'outcome', label: 'Esito', type: 'select', options: DEAL_OUTCOME },
+        { key: 'owner', label: 'Responsabile', type: 'text' },
+        { key: 'lost_reason', label: 'Motivo della perdita', type: 'text' },
+        { key: 'value', label: 'Valore', type: 'money' },
+        { key: 'weighted', label: 'Valore pesato (per la probabilità della fase)', type: 'money' },
+        { key: 'days_to_close', label: 'Giorni per chiudere', type: 'number' },
+        ...personFields('person.'),
+        { key: 'company.industry', label: 'Settore dell’azienda', type: 'text' },
+        { key: 'company.revenue', label: 'Fatturato dell’azienda', type: 'money' },
+      ],
+      ready: [
+        { key: 'open_value', label: 'Valore aperto', unit: 'euro' },
+        { key: 'weighted_value', label: 'Valore pesato', unit: 'euro' },
+        { key: 'won_value', label: 'Valore vinto', unit: 'euro' },
+        { key: 'win_rate', label: 'Tasso di vittoria', unit: 'percent' },
+        { key: 'avg_days_to_close', label: 'Tempo medio per chiudere (giorni)', unit: 'number' },
+        { key: 'open', label: 'Trattative aperte', unit: 'count' },
+        { key: 'won', label: 'Trattative vinte', unit: 'count' },
+        { key: 'lost', label: 'Trattative perse', unit: 'count' },
+      ],
+    },
+    {
+      key: 'quotes',
+      label: 'Preventivi',
+      example: 'Preventivi inviati ogni mese, quanti accettati, in quanti giorni rispondono i clienti.',
+      area: 'sales',
+      module: 'sales',
+      countLabel: 'Preventivi',
+      entity: 'contact',
+      dateField: 'sent_at',
+      fields: [
+        { key: 'sent_at', label: 'Data di invio', type: 'date' },
+        { key: 'status', label: 'Stato', type: 'select', options: QUOTE_STATUS },
+        { key: 'taxable', label: 'Totale imponibile', type: 'money' },
+        { key: 'total', label: 'Totale con IVA', type: 'money' },
+        { key: 'days_to_answer', label: 'Giorni per la risposta', type: 'number' },
+        ...personFields('person.'),
+      ],
+      ready: [
+        { key: 'accepted', label: 'Preventivi accettati', unit: 'count' },
+        { key: 'acceptance_rate', label: 'Tasso di accettazione', unit: 'percent' },
+        { key: 'accepted_value', label: 'Imponibile accettato', unit: 'euro' },
+      ],
+    },
+    {
+      key: 'quote_lines',
+      label: 'Righe dei preventivi',
+      example: 'I prodotti e servizi più messi nei preventivi, per quantità o importo.',
+      area: 'sales',
+      module: 'sales',
+      countLabel: 'Righe',
+      entity: 'contact',
+      dateField: 'sent_at',
+      fields: [
+        { key: 'product', label: 'Prodotto o servizio', type: 'text' },
+        { key: 'sent_at', label: 'Data di invio', type: 'date' },
+        { key: 'status', label: 'Stato del preventivo', type: 'select', options: QUOTE_STATUS },
+        { key: 'quantity', label: 'Quantità', type: 'number' },
+        { key: 'amount', label: 'Importo (IVA esclusa)', type: 'money' },
+      ],
+      ready: [],
     },
   ]
 }

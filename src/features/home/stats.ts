@@ -4,17 +4,18 @@ import type { Tx } from '@/db/client'
 import { accountOccasions, campaigns, companies, consents, contacts, loyaltyCards, orders, type Modules } from '@/db/schema'
 import { upcomingOccasions } from '@/features/events/occasions'
 import { can, type RoleGrant } from '@/features/members/permissions'
+import { openDealsSummary } from '@/features/sales/deals'
 import { countSegment, listSegments, type SegmentCount } from '@/features/segments/service'
 
 export type Period = 'oggi' | '30g' | 'anno'
 export const PERIODS: Period[] = ['oggi', '30g', 'anno']
 
-export type KpiKey = 'sales' | 'newContacts' | 'members' | 'consenting'
+export type KpiKey = 'sales' | 'newContacts' | 'members' | 'consenting' | 'openDeals'
 export type TodoKey = 'pendingOrders' | 'birthdaysToday' | 'lapsed' | 'scheduledToday' | 'occasions'
 
 export type HomeStats = {
   /** Only the figures the role can see; `sales` in cents; `previous` is the same figure for the period before. */
-  kpis: { key: KpiKey; value: number; previous: number | null }[]
+  kpis: { key: KpiKey; value: number; previous: number | null; count?: number }[]
   /** What the chart shows: completed sales, or new contacts when the role does not see orders. */
   weeklyOf: 'sales' | 'newContacts'
   /** The last 8 weeks, Monday to Sunday in Rome, oldest first. */
@@ -70,7 +71,7 @@ export async function homeStats(
   role: RoleGrant,
   period: Period,
   now: Date = new Date(),
-  modules?: Partial<Pick<Modules, 'orders' | 'loyalty' | 'campaigns' | 'events'>>,
+  modules?: Partial<Pick<Modules, 'orders' | 'loyalty' | 'campaigns' | 'events' | 'sales'>>,
 ): Promise<HomeStats> {
   const n = sql`${now.toISOString()}::timestamptz`
   const { start, prevStart, prevEnd } = windows(period, n)
@@ -121,6 +122,11 @@ export async function homeStats(
   if (seesContacts) kpis.push({ key: 'newContacts', value: await newContacts(start, n), previous: await newContacts(prevStart, prevEnd) })
   if (seesLoyalty) kpis.push({ key: 'members', value: await members(n), previous: await members(sql`(${start} - interval '1 microsecond')`) })
   if (seesContacts) kpis.push({ key: 'consenting', value: await consenting(n), previous: await consenting(sql`(${start} - interval '1 microsecond')`) })
+  // Open deals now (plan tappa 7, Task 9): a figure of the moment, with no comparison.
+  if ((modules?.sales ?? true) && can(role, 'sales', 'view')) {
+    const open = await openDealsSummary(tx, accountId)
+    kpis.push({ key: 'openDeals', value: open.valueCents, previous: null, count: open.count })
+  }
 
   const weeklyOf = seesOrders ? 'sales' : 'newContacts'
   const weekFrom = sql.raw(`(w at time zone 'Europe/Rome')`)

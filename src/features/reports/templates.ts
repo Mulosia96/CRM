@@ -4,7 +4,7 @@ import { validateSpec, type ReportSpec } from './spec'
 import type { SourceSpec } from './catalog'
 
 // Ready-made dashboards (plan tappa 6, Task 10; design §7.3): made with one click, then changed like any other.
-// Each tile becomes a saved report of its own. "Trattative" comes with tappa 7.
+// Each tile becomes a saved report of its own. "Trattative" came with tappa 7.
 
 export type TemplateTile = {
   name: string
@@ -12,7 +12,7 @@ export type TemplateTile = {
   width: 3 | 6 | 9 | 12
   height: 1 | 2 | 3 | 4
   /** A module the tile needs beyond its source (e.g. the loyalty level of people). */
-  needs?: 'orders' | 'loyalty' | 'campaigns'
+  needs?: 'orders' | 'loyalty' | 'campaigns' | 'sales'
 }
 export type DashboardTemplate = { key: string; name: string; description: string; tiles: TemplateTile[] }
 
@@ -20,7 +20,70 @@ const year = { preset: '12m' } as const
 const month = { preset: '30g' } as const
 const quarter = { preset: '90g' } as const
 
+const always = { preset: 'tutto' } as const
+
 export const DASHBOARD_TEMPLATES: DashboardTemplate[] = [
+  {
+    key: 'trattative',
+    name: 'Trattative',
+    description: 'Quanto c’è in ballo e in quale fase, cosa si vince ogni mese, chi chiude di più, perché si perde.',
+    tiles: [
+      {
+        name: 'Valore aperto',
+        width: 6,
+        height: 1,
+        spec: { source: 'deals', measure: { ready: 'open_value' }, split: [], period: always, chart: { type: 'number' } },
+      },
+      {
+        name: 'Valore pesato',
+        width: 3,
+        height: 1,
+        spec: { source: 'deals', measure: { ready: 'weighted_value' }, split: [], period: always, chart: { type: 'number' } },
+      },
+      {
+        name: 'Tasso di vittoria',
+        width: 3,
+        height: 1,
+        spec: { source: 'deals', measure: { ready: 'win_rate' }, split: [], period: year, chart: { type: 'number' } },
+      },
+      {
+        name: 'Valore aperto per fase',
+        width: 12,
+        height: 2,
+        spec: { source: 'deals', measure: { ready: 'open_value' }, split: [{ field: 'stage' }], period: always, chart: { type: 'bar' } },
+      },
+      {
+        name: 'Vinte nel tempo',
+        width: 12,
+        height: 2,
+        spec: { source: 'deals', measure: { ready: 'won_value' }, split: [{ field: 'closed_at', grain: 'month' }], period: year, chart: { type: 'line' } },
+      },
+      {
+        name: 'Tasso di vittoria per responsabile',
+        width: 6,
+        height: 2,
+        spec: { source: 'deals', measure: { ready: 'win_rate' }, split: [{ field: 'owner' }], period: year, chart: { type: 'bar', horizontal: true } },
+      },
+      {
+        name: 'Motivi di perdita',
+        width: 6,
+        height: 2,
+        spec: { source: 'deals', measure: { ready: 'lost' }, split: [{ field: 'lost_reason' }], period: year, chart: { type: 'bar', horizontal: true } },
+      },
+      {
+        name: 'Preventivi per stato',
+        width: 6,
+        height: 2,
+        spec: { source: 'quotes', measure: { op: 'count' }, split: [{ field: 'status' }], period: year, chart: { type: 'pie', donut: true } },
+      },
+      {
+        name: 'Tasso di accettazione dei preventivi',
+        width: 6,
+        height: 2,
+        spec: { source: 'quotes', measure: { ready: 'acceptance_rate' }, split: [{ field: 'sent_at', grain: 'month' }], period: year, chart: { type: 'line' } },
+      },
+    ],
+  },
   {
     key: 'vendite',
     name: 'Vendite',

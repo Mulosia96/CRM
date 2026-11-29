@@ -456,6 +456,13 @@
       "when": 1795944065611,
       "tag": "0064_morning_email",
       "breakpoints": true
+    },
+    {
+      "idx": 65,
+      "version": "7",
+      "when": 1795944268068,
+      "tag": "0065_member_email",
+      "breakpoints": true
     }
   ]
 }

@@ -163,3 +163,25 @@ test('a reminder from a deal shows in "Da fare oggi", is postponed and done', as
   await page.getByRole('link', { name: 'Fatti' }).click()
   await expect(page.getByRole('button', { name: 'Segna da fare: Richiamare Dario' })).toBeVisible()
 })
+
+test('the ready-made dashboard "Trattative" and the open deals on the start page', async ({ page, loggedInOwner }, info) => {
+  test.setTimeout(90_000)
+  const { accountId } = loggedInOwner
+  await setModules(accountId, { sales: true })
+  await addContact(accountId, { firstName: 'Elena' })
+  await page.goto('/trattative/nuova')
+  await page.getByLabel('Titolo').fill('Tetto Elena')
+  await page.getByLabel('Valore (€, IVA esclusa)').fill('12.000')
+  await page.getByRole('button', { name: 'Crea la trattativa' }).click()
+  await page.waitForURL(/\/trattative\/[0-9a-f-]{36}$/)
+
+  await page.goto('/inizio')
+  await expect(page.getByRole('group', { name: 'Trattative aperte: 1' })).toContainText('12.000 €')
+
+  await page.goto('/report')
+  await page.getByRole('button', { name: 'Usa la dashboard pronta Trattative' }).click()
+  await page.waitForURL('**/report/dashboard/**')
+  await expect(page.getByText('Carico…')).toHaveCount(0)
+  await expect(page.getByRole('heading', { name: 'Valore aperto per fase' })).toBeVisible()
+  await page.screenshot({ path: `/tmp/claude-0/shots/sales-dashboard-${info.project.name}.png`, fullPage: true })
+})
