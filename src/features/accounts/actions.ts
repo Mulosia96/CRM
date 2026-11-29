@@ -9,6 +9,8 @@ import { fail, ok, type ActionResult } from '@/lib/action-result'
 import { checkSwitchAccount, getAppContext, getUserId, setAccountCookie } from '@/lib/context'
 import { type Modules, type OnboardingAnswers } from './modules'
 import { createOnboardedAccount } from './onboarding'
+import { acceptedAtSignUp } from '@/features/legal/acceptance'
+import { createSupabaseServerClient } from '@/lib/supabase/server'
 import { requirePermission } from '@/features/members/permissions'
 import { recordAudit } from '@/features/audit/record'
 
@@ -25,7 +27,9 @@ export async function switchAccount(accountId: string): Promise<ActionResult<nul
 export async function completeOnboarding(answers: OnboardingAnswers): Promise<ActionResult<{ accountId: string }>> {
   const userId = await getUserId()
   if (!userId) return fail('Devi entrare di nuovo', 'forbidden')
-  const result = await createOnboardedAccount(userId, answers)
+  const supabase = await createSupabaseServerClient()
+  const { data } = await supabase.auth.getUser()
+  const result = await createOnboardedAccount(userId, answers, acceptedAtSignUp(data.user?.user_metadata))
   if (result.ok) {
     await setAccountCookie(result.data.accountId)
     revalidatePath('/', 'layout')

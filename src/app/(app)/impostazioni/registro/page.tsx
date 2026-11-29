@@ -51,6 +51,15 @@ const ACTION_LABEL: Record<AuditAction, string> = {
   catalog_changed: 'Catalogo modificato',
   business_changed: 'Dati dell’attività modificati',
   pipeline_changed: 'Percorsi di vendita modificati',
+  legal_accepted: 'Condizioni e accordo sui dati accettati',
+  plan_changed: 'Piano cambiato',
+  payment_failed: 'Pagamento non riuscito',
+  subscription_cancelled: 'Abbonamento disdetto',
+  subscription_resumed: 'Abbonamento riattivato',
+  support_access_granted: 'Accesso dell’assistenza concesso',
+  support_access_revoked: 'Accesso dell’assistenza tolto',
+  support_access_used: 'L’assistenza è entrata nell’account',
+  account_changed_by_admin: 'Account cambiato dall’assistenza',
 }
 
 export default async function AuditPage({ searchParams }: PageProps<'/impostazioni/registro'>) {

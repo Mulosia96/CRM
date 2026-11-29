@@ -10,9 +10,13 @@ import { getPreferences } from '@/features/preferences/service'
 import { listNotifications, unreadCount } from '@/features/notifications/service'
 import { formatDateTime } from '@/lib/format'
 import { getAppContext } from '@/lib/context'
+import { missingAcceptances } from '@/features/legal/acceptance'
+import { redirect } from 'next/navigation'
 
 export default async function AppLayout({ children }: LayoutProps<'/'>) {
   const ctx = await getAppContext()
+  // The owner accepts the terms and the data agreement first (account created by Simone, or a new version).
+  if (ctx.role.owner && (await withUserDb(ctx.userId, tx => missingAcceptances(tx, ctx.account.id))).length > 0) redirect('/accetta')
   const items = navItems(ctx.account.modules, ctx.role)
   const { prefs, notices, unread } = await withUserDb(ctx.userId, async tx => ({
     prefs: await getPreferences(tx, ctx.userId),

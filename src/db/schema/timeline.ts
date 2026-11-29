@@ -106,6 +106,15 @@ export type AuditAction =
   | 'catalog_changed'
   | 'business_changed'
   | 'pipeline_changed'
+  | 'legal_accepted'
+  | 'plan_changed'
+  | 'payment_failed'
+  | 'subscription_cancelled'
+  | 'subscription_resumed'
+  | 'support_access_granted'
+  | 'support_access_revoked'
+  | 'support_access_used'
+  | 'account_changed_by_admin'
 
 /** Sensitive operations. Owners read it; members can only append; nobody edits or deletes. */
 export const auditLog = pgTable(

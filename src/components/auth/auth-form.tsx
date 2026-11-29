@@ -13,6 +13,8 @@ type Props = {
   withPassword?: boolean
   passwordLabel?: string
   idPrefix?: string
+  /** More fields under the password (the acceptance of the terms on sign up). */
+  children?: React.ReactNode
 }
 
 export function AuthForm({
@@ -22,6 +24,7 @@ export function AuthForm({
   withPassword = true,
   passwordLabel = 'Password',
   idPrefix = 'auth',
+  children,
 }: Props) {
   const [state, formAction, pending] = useActionState(action, {})
   return (
@@ -38,6 +41,7 @@ export function AuthForm({
           <Input id={`${idPrefix}-password`} name="password" type="password" autoComplete="current-password" minLength={8} required />
         </div>
       )}
+      {children}
       {state.error && (
         <p role="alert" className="text-sm text-destructive">
           {state.error}
