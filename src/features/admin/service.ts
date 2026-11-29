@@ -9,7 +9,7 @@ import { billingEvents, plans, subscriptions, supportGrants, type AccountPlanSta
 import { recordAudit } from '@/features/audit/record'
 import { pauseAutomationsOutsidePlan } from '@/features/billing/apply'
 import { effectiveLimits } from '@/features/billing/status'
-import { usageOf, type Usage } from '@/features/billing/usage'
+import { usageOf, usageOfMany, type Usage } from '@/features/billing/usage'
 import { fail, ok, type ActionResult } from '@/lib/action-result'
 
 // What Simone does from his panel (plan tappa 8, Task 9). Runs as the system: the caller checked requireAdmin.
@@ -54,10 +54,11 @@ export async function listAccounts(filter: { status?: string; near?: boolean } =
     from accounts a join subscriptions s on s.account_id = a.id join plans p on p.key = s.plan_key
     order by a.created_at desc`)) as unknown as RawRow[]
   const out: AdminAccountRow[] = []
-  for (const r of rows) {
-    if (filter.status && r.status !== filter.status) continue
+  const shown = filter.status ? rows.filter(r => r.status === filter.status) : rows
+  const usages = await usageOfMany(shown.map(r => r.id))
+  for (const r of shown) {
     const limits = effectiveLimits(r.plan_limits, r.custom_limits)
-    const usage: Usage = await usageOf(r.id)
+    const usage: Usage = usages.get(r.id)!
     const isNear = near(usage.users, limits.users) || near(usage.contacts, limits.contacts) || near(usage.emailsMonth, limits.emailsMonth)
     if (filter.near && !isNear) continue
     out.push({

@@ -1,5 +1,6 @@
 import 'server-only'
-import { and, count, eq, gte, inArray, isNull, notInArray } from 'drizzle-orm'
+import { and, count, eq, gte, inArray, isNull, notInArray, type SQL } from 'drizzle-orm'
+import type { PgColumn } from 'drizzle-orm/pg-core'
 import { adminDb } from '@/db/admin'
 import { companies, contacts, emailMessages, memberships } from '@/db/schema'
 import { romeDay, romeLocalToUtc } from '@/lib/rome-time'
@@ -39,4 +40,34 @@ export async function usageOf(accountId: string, now = new Date()): Promise<Usag
       ),
   ])
   return { users: u.n, contacts: c.n + co.n, emailsMonth: e.n }
+}
+
+/** The same numbers for many accounts at once (Simone's panel): four grouped queries instead of four per account. */
+export async function usageOfMany(accountIds: string[], now = new Date()): Promise<Map<string, Usage>> {
+  const out = new Map(accountIds.map(id => [id, { users: 0, contacts: 0, emailsMonth: 0 } as Usage]))
+  if (accountIds.length === 0) return out
+  const grouped = (table: Parameters<ReturnType<typeof adminDb.select>['from']>[0], col: PgColumn, where: SQL | undefined) =>
+    adminDb
+      .select({ id: col, n: count() })
+      .from(table)
+      .where(and(inArray(col, accountIds), where))
+      .groupBy(col) as Promise<{ id: string; n: number }[]>
+  const [u, c, co, e] = await Promise.all([
+    grouped(memberships, memberships.accountId, undefined),
+    grouped(contacts, contacts.accountId, isNull(contacts.deletedAt)),
+    grouped(companies, companies.accountId, isNull(companies.deletedAt)),
+    grouped(
+      emailMessages,
+      emailMessages.accountId,
+      and(
+        inArray(emailMessages.kind, ['campaign', 'automation']),
+        notInArray(emailMessages.status, ['skipped', 'failed']),
+        gte(emailMessages.queuedAt, romeMonthStart(now)),
+      ),
+    ),
+  ])
+  for (const r of u) out.get(r.id)!.users = r.n
+  for (const r of [...c, ...co]) out.get(r.id)!.contacts += r.n
+  for (const r of e) out.get(r.id)!.emailsMonth = r.n
+  return out
 }

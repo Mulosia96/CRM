@@ -1,14 +1,16 @@
 import 'server-only'
 import { and, eq, gte, isNull, lt, lte, or, sql } from 'drizzle-orm'
 import { adminDb } from '@/db/admin'
-import { automationRunsState, subscriptions } from '@/db/schema'
+import { automationRunsState, plans, subscriptions } from '@/db/schema'
 import { recordAudit } from '@/features/audit/record'
 import { addDays, romeDay, utcToRomeLocal } from '@/lib/rome-time'
 import { romeMidnightAfter } from './apply'
 import { deleteExpiredAccounts } from './deletion'
 import { purgeHeld } from './held'
 import { emailOwners } from './notify'
-import { roomFor, type LimitKind } from './limits'
+import type { LimitKind } from './limits'
+import { effectiveLimits } from './status'
+import { usageOfMany } from './usage'
 import { membersOf, notify, pickRecipients } from '@/features/notifications/service'
 import { withMailDb } from '@/db/client'
 
@@ -88,14 +90,27 @@ const LIMIT_LABEL: Record<LimitKind, string> = { users: 'utenti', contacts: 'con
 export async function warnLimits(now: Date): Promise<number> {
   const month = romeDay(now).slice(0, 7)
   const accounts = await adminDb
-    .select({ accountId: subscriptions.accountId })
+    .select({
+      accountId: subscriptions.accountId,
+      planKey: subscriptions.planKey,
+      planName: plans.name,
+      limits: plans.limits,
+      custom: subscriptions.customLimits,
+    })
     .from(subscriptions)
+    .innerJoin(plans, eq(plans.key, subscriptions.planKey))
     .where(sql`public.account_writable(${subscriptions.accountId})`)
+  // Counted for all accounts at once: the job stays quick with hundreds of accounts (Task 14).
+  const usages = await usageOfMany(
+    accounts.map(a => a.accountId),
+    now,
+  )
   let sent = 0
-  for (const { accountId } of accounts) {
+  for (const { accountId, planKey, planName, limits, custom } of accounts) {
+    const effective = effectiveLimits(limits, custom)
     for (const kind of ['users', 'contacts', 'emailsMonth'] as const) {
-      const room = await roomFor(accountId, kind)
-      const limit = room.limit
+      const room = { used: usages.get(accountId)![kind], planKey, planName }
+      const limit = effective[kind]
       if (limit === null || limit === 0) continue
       const level = room.used >= limit ? 100 : room.used >= limit * 0.8 ? 80 : 0
       if (!level) continue
