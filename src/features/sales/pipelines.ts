@@ -138,11 +138,7 @@ export async function addStageFor(ctx: ServiceCtx, pipelineId: string, input: { 
   })
 }
 
-export async function updateStageFor(
-  ctx: ServiceCtx,
-  stageId: string,
-  input: { name: string; probability: number | null },
-): Promise<ActionResult<null>> {
+export async function updateStageFor(ctx: ServiceCtx, stageId: string, input: { name: string; probability: number | null }): Promise<ActionResult<null>> {
   const denied = requirePermission(ctx, 'settings', 'edit')
   if (denied) return denied
   const name = cleanName(input.name, 60)
@@ -198,10 +194,7 @@ export async function deleteStageFor(ctx: ServiceCtx, stageId: string, moveTo: s
     const p = row && (await pipelineOf(tx, ctx, row.pipelineId))
     if (!p) return fail('Fase non trovata', 'not_found')
     if (p.stages.filter(s => s.kind === row.kind).length === 1)
-      return fail(
-        row.kind === 'open' ? 'Serve almeno una fase aperta' : row.kind === 'won' ? 'Serve una fase "Vinta"' : 'Serve una fase "Persa"',
-        'invalid',
-      )
+      return fail(row.kind === 'open' ? 'Serve almeno una fase aperta' : row.kind === 'won' ? 'Serve una fase "Vinta"' : 'Serve una fase "Persa"', 'invalid')
     const [{ n }] = await tx
       .select({ n: count() })
       .from(deals)

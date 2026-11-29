@@ -17,11 +17,7 @@ export default async function SalesSettingsPage() {
       <PageHeader
         back={{ href: '/impostazioni', label: 'Impostazioni' }}
         title={<>Percorsi di vendita</>}
-        description={
-          <>
-            Le fasi che una trattativa attraversa, dal primo contatto a “Vinta” o “Persa”. La probabilità serve al “valore pesato” dei report.
-          </>
-        }
+        description={<>Le fasi che una trattativa attraversa, dal primo contatto a “Vinta” o “Persa”. La probabilità serve al “valore pesato” dei report.</>}
       />
       <PipelinesManager pipelines={pipelines} canManage={can(ctx.role, 'settings', 'edit')} />
     </div>

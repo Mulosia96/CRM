@@ -421,6 +421,13 @@
       "when": 1795941535771,
       "tag": "0059_sales_data",
       "breakpoints": true
+    },
+    {
+      "idx": 60,
+      "version": "7",
+      "when": 1795941932831,
+      "tag": "0060_timeline_deals",
+      "breakpoints": true
     }
   ]
 }

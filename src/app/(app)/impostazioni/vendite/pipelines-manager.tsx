@@ -60,7 +60,19 @@ export function PipelinesManager({ pipelines, canManage }: { pipelines: Pipeline
   )
 }
 
-function PipelinePanel({ pipeline, canManage, canArchive, pending, run }: { pipeline: Pipeline; canManage: boolean; canArchive: boolean; pending: boolean; run: Run }) {
+function PipelinePanel({
+  pipeline,
+  canManage,
+  canArchive,
+  pending,
+  run,
+}: {
+  pipeline: Pipeline
+  canManage: boolean
+  canArchive: boolean
+  pending: boolean
+  run: Run
+}) {
   const [name, setName] = useState(pipeline.name)
   const [stageName, setStageName] = useState('')
   const open = pipeline.stages.filter(s => s.kind === 'open')
@@ -106,7 +118,16 @@ function PipelinePanel({ pipeline, canManage, canArchive, pending, run }: { pipe
     >
       <ol className="divide-y rounded-lg border">
         {pipeline.stages.map(s => (
-          <StageRow key={s.id} stage={s} others={pipeline.stages.filter(x => x.id !== s.id)} openIndex={open.findIndex(x => x.id === s.id)} openCount={open.length} canManage={canManage} pending={pending} run={run} />
+          <StageRow
+            key={s.id}
+            stage={s}
+            others={pipeline.stages.filter(x => x.id !== s.id)}
+            openIndex={open.findIndex(x => x.id === s.id)}
+            openCount={open.length}
+            canManage={canManage}
+            pending={pending}
+            run={run}
+          />
         ))}
       </ol>
       {canManage && (
@@ -122,7 +143,13 @@ function PipelinePanel({ pipeline, canManage, canArchive, pending, run }: { pipe
         >
           <div className="grid gap-1.5">
             <Label htmlFor={`stage-${pipeline.id}`}>Nuova fase</Label>
-            <Input id={`stage-${pipeline.id}`} value={stageName} onChange={e => setStageName(e.target.value)} placeholder="Per esempio “Sopralluogo”" className="w-60" />
+            <Input
+              id={`stage-${pipeline.id}`}
+              value={stageName}
+              onChange={e => setStageName(e.target.value)}
+              placeholder="Per esempio “Sopralluogo”"
+              className="w-60"
+            />
           </div>
           <Button type="submit" variant="outline" disabled={pending || !stageName.trim()}>
             Aggiungi la fase
@@ -192,7 +219,14 @@ function StageRow({
         <span className="ml-auto flex items-center gap-1">
           {stage.kind === 'open' && (
             <>
-              <Button type="button" size="icon-sm" variant="ghost" aria-label={`Sposta prima ${stage.name}`} disabled={pending || openIndex === 0} onClick={() => run(() => moveStage(stage.id, -1))}>
+              <Button
+                type="button"
+                size="icon-sm"
+                variant="ghost"
+                aria-label={`Sposta prima ${stage.name}`}
+                disabled={pending || openIndex === 0}
+                onClick={() => run(() => moveStage(stage.id, -1))}
+              >
                 <ArrowUp aria-hidden />
               </Button>
               <Button
@@ -207,7 +241,14 @@ function StageRow({
               </Button>
             </>
           )}
-          <Button type="button" size="icon-sm" variant="ghost" aria-label={`Elimina la fase ${stage.name}`} disabled={pending} onClick={() => setDeleting(d => !d)}>
+          <Button
+            type="button"
+            size="icon-sm"
+            variant="ghost"
+            aria-label={`Elimina la fase ${stage.name}`}
+            disabled={pending}
+            onClick={() => setDeleting(d => !d)}
+          >
             <Trash2 aria-hidden />
           </Button>
         </span>

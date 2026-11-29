@@ -1,5 +1,20 @@
 import { sql, type SQL } from 'drizzle-orm'
-import { check, date, index, integer, jsonb, numeric, pgPolicy, pgTable, primaryKey, text, timestamp, uniqueIndex, uuid, type AnyPgColumn } from 'drizzle-orm/pg-core'
+import {
+  check,
+  date,
+  index,
+  integer,
+  jsonb,
+  numeric,
+  pgPolicy,
+  pgTable,
+  primaryKey,
+  text,
+  timestamp,
+  uniqueIndex,
+  uuid,
+  type AnyPgColumn,
+} from 'drizzle-orm/pg-core'
 import { authenticatedRole, authUsers } from 'drizzle-orm/supabase'
 import { isMemberOf, isOwnerOf, mailPolicies, permissionPolicies, permittedTo } from './_policies'
 import { accounts } from './accounts'
@@ -97,7 +112,9 @@ export const deals = pgTable(
   t => [
     check('deals_title_check', sql`length(trim(${t.title})) between 1 and 160`),
     check('deals_value_check', sql`${t.valueCents} >= 0`),
-    index('deals_board_idx').on(t.accountId, t.pipelineId, t.stageId).where(sql`${t.deletedAt} is null`),
+    index('deals_board_idx')
+      .on(t.accountId, t.pipelineId, t.stageId)
+      .where(sql`${t.deletedAt} is null`),
     index('deals_contact_idx').on(t.accountId, t.contactId),
     index('deals_company_idx').on(t.accountId, t.companyId),
     ...permissionPolicies('deals', t.accountId, salesRead),
@@ -282,7 +299,9 @@ export const reminders = pgTable(
   t => [
     check('reminders_title_check', sql`length(trim(${t.title})) between 1 and 200`),
     check('reminders_time_check', sql`${t.dueTime} is null or ${t.dueTime} ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$'`),
-    index('reminders_due_idx').on(t.accountId, t.dueOn).where(sql`${t.doneAt} is null`),
+    index('reminders_due_idx')
+      .on(t.accountId, t.dueOn)
+      .where(sql`${t.doneAt} is null`),
     index('reminders_assigned_idx').on(t.accountId, t.assignedUserId, t.dueOn),
     index('reminders_links_idx').on(t.accountId, t.contactId, t.companyId, t.dealId),
     pgPolicy('reminders_select', { for: 'select', to: authenticatedRole, using: reminderVisible(t) }),

@@ -107,7 +107,9 @@ describe('reminders', () => {
       tx.insert(reminders).values({ accountId: a, title: 'Chiama Rossi', dueOn: '2026-12-01', createdBy: ownerA, assignedUserId: cassa, dealId: dealA }),
     )
     // Linked to a deal: the collaborator sees it (sales.view).
-    await withUserDb(ownerA, tx => tx.insert(reminders).values({ accountId: a, title: 'Preventivo Rossi', dueOn: '2026-12-02', createdBy: ownerA, dealId: dealA }))
+    await withUserDb(ownerA, tx =>
+      tx.insert(reminders).values({ accountId: a, title: 'Preventivo Rossi', dueOn: '2026-12-02', createdBy: ownerA, dealId: dealA }),
+    )
 
     const titles = async (u: string) => (await withUserDb(u, tx => tx.select({ t: reminders.title }).from(reminders))).map(r => r.t).sort()
     expect(await titles(ownerA)).toEqual(['Banca', 'Chiama Rossi', 'Preventivo Rossi'])
@@ -117,9 +119,7 @@ describe('reminders', () => {
   })
 
   test('nobody writes a reminder in the name of someone else, nor linked to what they cannot see', async () => {
-    await expect(
-      withUserDb(collab, tx => tx.insert(reminders).values({ accountId: a, title: 'x', dueOn: '2026-12-01', createdBy: ownerA })),
-    ).rejects.toThrow()
+    await expect(withUserDb(collab, tx => tx.insert(reminders).values({ accountId: a, title: 'x', dueOn: '2026-12-01', createdBy: ownerA }))).rejects.toThrow()
     await expect(
       withUserDb(cassa, tx => tx.insert(reminders).values({ accountId: a, title: 'x', dueOn: '2026-12-01', createdBy: cassa, dealId: dealA })),
     ).rejects.toThrow()
@@ -127,9 +127,19 @@ describe('reminders', () => {
 
   test('only the owner of the account or who made it deletes a reminder', async () => {
     const [r] = await withUserDb(ownerA, tx =>
-      tx.insert(reminders).values({ accountId: a, title: 'Chiama', dueOn: '2026-12-01', createdBy: ownerA, contactId: contactA }).returning({ id: reminders.id }),
+      tx
+        .insert(reminders)
+        .values({ accountId: a, title: 'Chiama', dueOn: '2026-12-01', createdBy: ownerA, contactId: contactA })
+        .returning({ id: reminders.id }),
     )
     expect(await withUserDb(collab, tx => tx.delete(reminders).where(eq(reminders.id, r.id)).returning())).toEqual([])
-    expect(await withUserDb(ownerA, tx => tx.delete(reminders).where(and(eq(reminders.id, r.id))).returning())).toHaveLength(1)
+    expect(
+      await withUserDb(ownerA, tx =>
+        tx
+          .delete(reminders)
+          .where(and(eq(reminders.id, r.id)))
+          .returning(),
+      ),
+    ).toHaveLength(1)
   })
 })
