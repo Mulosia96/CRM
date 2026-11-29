@@ -533,6 +533,13 @@
       "when": 1795954226702,
       "tag": "0075_support_functions",
       "breakpoints": true
+    },
+    {
+      "idx": 76,
+      "version": "7",
+      "when": 1795954811201,
+      "tag": "0076_suspended_from",
+      "breakpoints": true
     }
   ]
 }

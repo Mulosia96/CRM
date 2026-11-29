@@ -69,6 +69,8 @@ export async function applyBillingChange(c: BillingChange): Promise<ApplyResult>
       if (s.currentPeriodEnd) set.currentPeriodEnd = s.currentPeriodEnd
       set.cancelAt = s.cancelAt
       if (s.status && s.status !== sub.status && sub.status !== 'suspended') set.status = s.status
+      // A suspended account stays so; what Stripe says is kept for when Simone lifts the suspension.
+      if (s.status && sub.status === 'suspended') set.suspendedFrom = s.status
       if (s.status === 'cancelled') {
         set.deleteAfter = romeMidnightAfter(s.currentPeriodEnd ?? c.occurredAt, KEEP_DAYS_AFTER_END)
         set.cancelAt = null
