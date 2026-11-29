@@ -54,7 +54,7 @@ export function RolesManager({ roles }: { roles: EditableRole[] }) {
                 <td className="px-4 py-3">
                   <span className="block font-medium">{r.name}</span>
                   <span className="block text-muted-foreground">
-                    {r.preset === 'titolare' ? 'Può fare tutto, compresi utenti, ruoli e cancellazioni definitive.' : roleSummary(r.permissions)}
+                    {r.preset === 'titolare' ? 'Può fare tutto, compresi abbonamento, utenti, ruoli e cancellazioni definitive.' : roleSummary(r.permissions)}
                   </span>
                   {editing === r.id && (
                     <div className="mt-3">

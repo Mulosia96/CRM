@@ -24,6 +24,9 @@ export default async function RolesPage() {
           </>
         }
       />
+      <p className="text-sm text-muted-foreground">
+        Abbonamento e utenti: solo il titolare. Nessun ruolo può cambiare il piano, vedere i pagamenti o invitare persone.
+      </p>
       <RolesManager roles={roles} />
     </div>
   )

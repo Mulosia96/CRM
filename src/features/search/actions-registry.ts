@@ -216,6 +216,20 @@ export const APP_ACTIONS: AppAction[] = [
     module: 'campaigns',
     permission: ['campaigns', 'view'],
   },
+  {
+    id: 'subscription',
+    label: 'Abbonamento',
+    keywords: ['piano', 'pagamento', 'fattura', 'ricevute', 'prova', 'disdici', 'carta', 'paypal', 'base', 'pro'],
+    href: '/impostazioni/abbonamento',
+    owner: true,
+  },
+  {
+    id: 'support',
+    label: 'Scrivi all’assistenza',
+    keywords: ['aiuto', 'problema', 'errore', 'segnala', 'supporto', 'domanda'],
+    href: '/assistenza/nuova',
+  },
+  { id: 'guide', label: 'Guida del CRM', keywords: ['aiuto', 'come si fa', 'istruzioni', 'manuale', 'spiegazioni'], href: '/guida' },
   { id: 'theme-dark', label: 'Tema scuro', keywords: ['aspetto', 'notte', 'colori', 'dark'], theme: 'dark' },
   { id: 'theme-light', label: 'Tema chiaro', keywords: ['aspetto', 'giorno', 'colori', 'light'], theme: 'light' },
 ]
