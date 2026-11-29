@@ -68,6 +68,9 @@ export default async function DealsPage({ searchParams }: PageProps<'/trattative
                 Nuova trattativa
               </Button>
             )}
+            <Button size="sm" variant="outline" nativeButton={false} render={<Link href="/trattative/preventivi" />}>
+              Preventivi
+            </Button>
             {table && can(ctx.role, 'sales', 'export') && (
               <Button size="sm" variant="outline" nativeButton={false} render={<a href={`/trattative/excel${query({})}`} />}>
                 Scarica in Excel

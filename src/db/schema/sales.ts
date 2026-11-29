@@ -171,6 +171,9 @@ export const quotes = pgTable(
     notes: text('notes'),
     terms: text('terms'),
     discountPercent: numeric('discount_percent', { precision: 5, scale: 2 }).notNull().default('0'),
+    /** Kept up to date at every save, for lists and reports (VAT excluded / included). */
+    taxableCents: integer('taxable_cents').notNull().default(0),
+    totalCents: integer('total_cents').notNull().default(0),
     /** Frozen when the number is given: lines, totals, business and customer data, logo. The PDF is rebuilt from it. */
     snapshot: jsonb('snapshot').$type<Record<string, unknown>>(),
     sentAt: timestamp('sent_at', { withTimezone: true }),

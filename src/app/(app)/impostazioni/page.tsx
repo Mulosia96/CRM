@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { CalendarHeart, Download, FileText, Gift, Globe, Handshake, History, LayoutGrid, ListPlus, Mail, ShieldCheck, Tag, Users, type LucideIcon } from 'lucide-react'
+import { Building2, CalendarHeart, Download, FileText, Gift, Globe, Handshake, History, LayoutGrid, ListPlus, Mail, ShieldCheck, Tag, Users, type LucideIcon } from 'lucide-react'
 import { PageHeader } from '@/components/layout/page-header'
 import { can, type Action, type Area } from '@/features/members/permissions'
 import { getAppContext } from '@/lib/context'
@@ -32,6 +32,14 @@ const GROUPS: { title: string; sections: Section[] }[] = [
         title: 'Etichette',
         text: 'Le etichette colorate per classificare clienti e aziende.',
         icon: Tag,
+        need: ['settings', 'view'],
+      },
+      {
+        href: '/impostazioni/attivita',
+        title: 'Dati dell’attività',
+        text: 'Ragione sociale, partita IVA, IBAN e condizioni dei preventivi.',
+        icon: Building2,
+        module: 'sales',
         need: ['settings', 'view'],
       },
       {

@@ -99,6 +99,7 @@ export type AuditAction =
   | 'quote_answered'
   | 'quote_cancelled'
   | 'catalog_changed'
+  | 'business_changed'
   | 'pipeline_changed'
 
 /** Sensitive operations. Owners read it; members can only append; nobody edits or deletes. */

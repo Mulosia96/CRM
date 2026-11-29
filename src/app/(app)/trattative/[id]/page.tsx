@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation'
 import { PageHeader } from '@/components/layout/page-header'
 import { Panel } from '@/components/layout/panel'
 import { DealStageControl, DeleteDealButton } from '@/components/sales/deal-stage-control'
+import { QuotesBox } from '@/components/sales/quotes-box'
 import { Timeline } from '@/components/timeline/timeline'
 import { Button } from '@/components/ui/button'
 import { withUserDb } from '@/db/client'
@@ -10,6 +11,7 @@ import { listMembers } from '@/features/members/service'
 import { can } from '@/features/members/permissions'
 import { getDeal, LOST_REASONS } from '@/features/sales/deals'
 import { listPipelines } from '@/features/sales/pipelines'
+import { listQuotes } from '@/features/sales/quotes'
 import { hiddenKinds, listTimeline } from '@/features/timeline/service'
 import { getAppContext } from '@/lib/context'
 import { formatDateTime } from '@/lib/format'
@@ -32,10 +34,11 @@ export default async function DealPage({ params }: PageProps<'/trattative/[id]'>
       deal,
       pipeline: (await listPipelines(tx, ctx.account.id)).find(p => p.id === deal.pipelineId),
       timeline: await listTimeline(tx, ctx.account.id, 'deal', id, undefined, hiddenKinds(ctx.role)),
+      quotes: await listQuotes(tx, ctx.account.id, { dealId: id }),
     }
   })
   if (!data) notFound()
-  const { deal, pipeline, timeline } = data
+  const { deal, pipeline, timeline, quotes } = data
   const owner = deal.ownerUserId
     ? (await listMembers({ userId: ctx.userId, accountId: ctx.account.id, role: ctx.role })).find(m => m.userId === deal.ownerUserId)
     : null
@@ -119,6 +122,7 @@ export default async function DealPage({ params }: PageProps<'/trattative/[id]'>
               </div>
             </dl>
           </Panel>
+          <QuotesBox quotes={quotes} newLink={canEdit ? { dealId: deal.id } : undefined} />
         </div>
         <Panel title="Cronologia">
           <Timeline

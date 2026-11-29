@@ -67,6 +67,28 @@ for (const theme of ['dark', 'light'] as const) {
     }
   })
 
+  test(`the sales pages have no accessibility violations, theme ${theme}`, async ({ page, loggedInOwner }) => {
+    test.setTimeout(120_000)
+    const { accountId, userId } = loggedInOwner
+    await setModules(accountId, { sales: true })
+    await setTheme(userId, theme)
+    await addContact(accountId, { firstName: 'Anna' })
+
+    await page.goto('/trattative/preventivi/nuovo')
+    await page.getByLabel('Persona').fill('Ann')
+    await page.getByRole('button', { name: /^Anna/ }).click()
+    await page.getByRole('button', { name: 'Crea la bozza' }).click()
+    await page.waitForURL(/\/preventivi\/[0-9a-f-]{36}$/)
+    const quote = new URL(page.url()).pathname
+
+    for (const path of ['/trattative', '/trattative?vista=tabella', '/trattative/nuova', '/trattative/catalogo', '/trattative/preventivi', quote, '/impostazioni/vendite', '/impostazioni/attivita']) {
+      await page.goto(path)
+      await expect(page.locator('html')).toHaveClass(new RegExp(`\\b${theme}\\b`))
+      await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+      expect(await violations(page), path).toEqual([])
+    }
+  })
+
   test(`the email, list and event pages have no accessibility violations, theme ${theme}`, async ({ page, browser, loggedInOwner }) => {
     test.setTimeout(180_000)
     const { accountId, userId } = loggedInOwner

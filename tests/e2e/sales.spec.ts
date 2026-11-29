@@ -41,3 +41,46 @@ test('a deal for a person: created, moved on the board from the menu, lost with 
   await expect(page.getByText('Ha scelto un concorrente').first()).toBeVisible()
   await page.screenshot({ path: `/tmp/claude-0/shots/deal-${info.project.name}.png`, fullPage: true })
 })
+
+test('a quote from a deal: lines by hand, totals as you type, given by hand, accepted and the deal won', async ({ page, loggedInOwner }, info) => {
+  const { accountId } = loggedInOwner
+  await setModules(accountId, { sales: true })
+  await addContact(accountId, { firstName: 'Bruno' })
+
+  await page.goto('/impostazioni/attivita')
+  await page.getByLabel('Ragione sociale').fill('Idraulica Bianchi srl')
+  await page.getByLabel('Condizioni').fill('Pagamento a 30 giorni.')
+  await page.getByRole('button', { name: 'Salva' }).click()
+  await expect(page.getByRole('status').filter({ hasText: 'Dati salvati' })).toBeVisible()
+
+  await page.goto('/trattative/nuova')
+  await page.getByLabel('Titolo').fill('Bagno Bruno')
+  await page.getByLabel('Persona').fill('Bru')
+  await page.getByRole('button', { name: /^Bruno/ }).click()
+  await page.getByRole('button', { name: 'Crea la trattativa' }).click()
+  await page.waitForURL(/\/trattative\/[0-9a-f-]{36}$/)
+  await page.getByRole('button', { name: 'Nuovo preventivo' }).click()
+  await page.waitForURL(/\/preventivi\/[0-9a-f-]{36}$/)
+  await expect(page.getByLabel('Condizioni')).toHaveValue('Pagamento a 30 giorni.')
+
+  const row = page.getByRole('listitem', { name: 'Riga 1' })
+  await row.getByLabel('Descrizione').fill('Ora di lavoro')
+  await row.getByLabel('Quantità').fill('1,5')
+  await row.getByLabel('Prezzo (€)').fill('40')
+  await expect(page.getByText('73,20 €')).toBeVisible() // 60 + 22%
+  await page.screenshot({ path: `/tmp/claude-0/shots/quote-editor-${info.project.name}.png`, fullPage: true })
+
+  page.on('dialog', d => d.accept())
+  await page.getByRole('button', { name: 'Consegnato a mano' }).click()
+  const year = new Date().getFullYear()
+  await expect(page.getByRole('heading', { name: `Preventivo ${year}-001` })).toBeVisible()
+  await page.getByRole('button', { name: 'Il cliente ha accettato' }).click()
+  await page.getByRole('button', { name: 'Sì, è vinta' }).click()
+  await expect(page.getByRole('button', { name: 'Sì, è vinta' })).toBeHidden()
+
+  const pdf = await page.request.get(page.url() + '/pdf')
+  expect(pdf.headers()['content-type']).toBe('application/pdf')
+  await page.getByRole('link', { name: 'Bagno Bruno' }).first().click()
+  await expect(page.getByRole('combobox', { name: 'Fase' }).locator('option:checked')).toHaveText('Vinta')
+  await expect(page.getByRole('link', { name: `N. ${year}-001 · Bagno Bruno` })).toContainText('Accettato')
+})
