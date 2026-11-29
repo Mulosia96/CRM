@@ -7,6 +7,7 @@ describe('catalogue', () => {
       'contacts',
       'segments',
       'orders',
+      'sales',
       'loyalty_desk',
       'loyalty_rules',
       'campaigns',
@@ -27,11 +28,12 @@ describe('catalogue', () => {
     }
   })
 
-  test('collaboratore is exactly what collaborators could do before', () =>
+  test('collaboratore: what collaborators could do before, plus deals and quotes (tappa 7)', () =>
     expect(PRESETS.collaboratore.permissions).toEqual({
       contacts: ['view', 'edit'],
       segments: ['view', 'edit', 'delete'],
       orders: ['view', 'edit'],
+      sales: ['view', 'edit', 'send'],
       loyalty_desk: ['view', 'edit'],
       loyalty_rules: ['view'],
       campaigns: ['view', 'edit', 'delete', 'send'],

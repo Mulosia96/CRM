@@ -40,6 +40,16 @@ const ACTION_LABEL: Record<AuditAction, string> = {
   dashboard_created: 'Dashboard creata',
   dashboard_shared: 'Dashboard mostrata ad altri ruoli',
   dashboard_deleted: 'Dashboard eliminata',
+  deal_created: 'Trattativa creata',
+  deal_stage_changed: 'Trattativa spostata di fase',
+  deal_won: 'Trattativa vinta',
+  deal_lost: 'Trattativa persa',
+  deal_deleted: 'Trattativa eliminata',
+  quote_sent: 'Preventivo inviato',
+  quote_answered: 'Risposta a un preventivo',
+  quote_cancelled: 'Preventivo annullato',
+  catalog_changed: 'Catalogo modificato',
+  pipeline_changed: 'Percorsi di vendita modificati',
 }
 
 export default async function AuditPage({ searchParams }: PageProps<'/impostazioni/registro'>) {

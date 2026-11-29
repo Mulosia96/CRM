@@ -407,6 +407,20 @@
       "when": 1795906515430,
       "tag": "0057_italy_key",
       "breakpoints": true
+    },
+    {
+      "idx": 58,
+      "version": "7",
+      "when": 1795941530124,
+      "tag": "0058_sales",
+      "breakpoints": true
+    },
+    {
+      "idx": 59,
+      "version": "7",
+      "when": 1795941535771,
+      "tag": "0059_sales_data",
+      "breakpoints": true
     }
   ]
 }

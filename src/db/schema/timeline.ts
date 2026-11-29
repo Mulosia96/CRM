@@ -87,6 +87,16 @@ export type AuditAction =
   | 'dashboard_created'
   | 'dashboard_shared'
   | 'dashboard_deleted'
+  | 'deal_created'
+  | 'deal_stage_changed'
+  | 'deal_won'
+  | 'deal_lost'
+  | 'deal_deleted'
+  | 'quote_sent'
+  | 'quote_answered'
+  | 'quote_cancelled'
+  | 'catalog_changed'
+  | 'pipeline_changed'
 
 /** Sensitive operations. Owners read it; members can only append; nobody edits or deletes. */
 export const auditLog = pgTable(
