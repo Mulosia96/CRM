@@ -7,6 +7,7 @@ const NAV = [
   { href: '/pannello', label: 'Account' },
   { href: '/pannello/nuovo', label: 'Nuovo account' },
   { href: '/pannello/piani', label: 'Piani' },
+  { href: '/pannello/segnalazioni', label: 'Segnalazioni' },
   { href: '/pannello/avvisi', label: 'Avvisi' },
 ]
 

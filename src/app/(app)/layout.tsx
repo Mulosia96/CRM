@@ -2,6 +2,7 @@ import { BottomBar } from '@/components/app-shell/bottom-bar'
 import { CommandPalette } from '@/components/command-palette'
 import { Sidebar } from '@/components/app-shell/sidebar'
 import { UserMenu } from '@/components/app-shell/user-menu'
+import { HelpMenu } from '@/components/app-shell/help-menu'
 import { NotificationsBell } from '@/components/app-shell/notifications-bell'
 import { navItems } from '@/features/accounts/modules'
 import { ThemeSync } from '@/components/app-shell/theme-sync'
@@ -49,6 +50,7 @@ export default async function AppLayout({ children }: LayoutProps<'/'>) {
             unread={unread}
             items={notices.map(n => ({ id: n.id, title: n.title, body: n.body, href: n.href, read: !!n.readAt, when: formatDateTime(n.createdAt) }))}
           />
+          <HelpMenu />
           <UserMenu email={ctx.email} />
         </header>
         {ctx.role.support ? (

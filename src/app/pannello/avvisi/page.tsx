@@ -2,6 +2,7 @@ import Link from 'next/link'
 import { PageHeader } from '@/components/layout/page-header'
 import { Panel } from '@/components/layout/panel'
 import { alerts } from '@/features/admin/service'
+import { openTicketsCount } from '@/features/support/tickets'
 import { date, ofLimit } from '../labels'
 
 export const metadata = { title: 'Avvisi' }
@@ -17,10 +18,20 @@ function AccountLink({ id, name }: { id: string; name: string }) {
 /** What needs Simone now. */
 export default async function PanelAlertsPage() {
   const a = await alerts()
+  const open = await openTicketsCount()
   const empty = <p className="text-sm text-muted-foreground">Niente da segnalare.</p>
   return (
     <>
-      <PageHeader title="Avvisi" description="Pagamenti non riusciti, invii sospesi per spam e account vicini ai limiti." />
+      <PageHeader title="Avvisi" description="Segnalazioni aperte, pagamenti non riusciti, invii sospesi per spam e account vicini ai limiti." />
+      <Panel title={`Segnalazioni aperte (${open})`}>
+        {open === 0 ? (
+          empty
+        ) : (
+          <Link href="/pannello/segnalazioni" className="text-sm font-medium text-primary underline-offset-4 hover:underline">
+            Apri le segnalazioni
+          </Link>
+        )}
+      </Panel>
       <Panel title={`Pagamenti non riusciti (${a.pastDue.length})`}>
         {a.pastDue.length === 0 ? (
           empty
