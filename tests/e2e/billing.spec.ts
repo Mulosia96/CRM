@@ -37,3 +37,14 @@ test('a collaborator does not see the plan', async ({ page, loggedInOwner }) => 
   await page.goto('/impostazioni/abbonamento')
   await expect(page.getByText('Il piano lo gestisce il titolare dell’attività.')).toBeVisible()
 })
+
+test('after the trial the CRM is read-only: the band says so and the buttons that write are gone', async ({ page, loggedInOwner }) => {
+  await db()`update public.subscriptions set status = 'read_only', trial_ends_at = now() - interval '1 day' where account_id = ${loggedInOwner.accountId}`
+  await page.goto('/contatti')
+  const band = page.getByRole('region', { name: 'Avviso sull’abbonamento' })
+  await expect(band).toContainText('sola lettura')
+  await expect(page.getByRole('link', { name: 'Nuovo', exact: true })).toHaveCount(0)
+  await band.getByRole('link', { name: 'Apri l’abbonamento' }).click()
+  await page.waitForURL('**/impostazioni/abbonamento')
+  await expect(page.getByRole('button', { name: 'Scegli Base' })).toBeEnabled()
+})

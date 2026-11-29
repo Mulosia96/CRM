@@ -78,7 +78,6 @@ export default async function SubscriptionPage({ searchParams }: PageProps<'/imp
             </div>
           )}
         </dl>
-        {summary.warning && <p className="mt-3 text-sm text-warning">{summary.warning}</p>}
         {paymentPending && (
           <p className="mt-3 text-sm text-muted-foreground">
             L’addebito sul conto è in corso: la banca lo conferma in qualche giorno. Intanto il CRM funziona.

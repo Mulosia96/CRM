@@ -218,6 +218,17 @@ async function materialize(d: { id: string; accountId: string; lists: string[] }
 }
 
 export async function processDueCampaigns(now: Date): Promise<void> {
+  // A campaign due while the account is in read-only does not leave later by surprise: it goes back to draft (plan tappa 8, Task 5).
+  await adminDb
+    .update(campaigns)
+    .set({ status: 'draft', scheduledAt: null, sendError: 'Non è partita: il CRM era in sola lettura. Riprogrammala quando vuoi.', updatedAt: now })
+    .where(
+      and(
+        eq(campaigns.status, 'scheduled'),
+        sql`${campaigns.scheduledAt} <= ${now.toISOString()}::timestamptz`,
+        sql`not public.account_writable(${campaigns.accountId})`,
+      ),
+    )
   const due = await adminDb
     .select({ id: campaigns.id, accountId: campaigns.accountId, lists: sql<string[]>`${campaigns.audience}->'lists'` })
     .from(campaigns)

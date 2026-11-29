@@ -20,8 +20,8 @@ export default async function CompaniesPage({ searchParams }: PageProps<'/aziend
     <ListPage
       title={data.segment ? `Aziende · ${data.segment.name}` : 'Aziende'}
       description="Le aziende clienti, fornitrici o con cui sei in trattativa."
-      newHref="/aziende/nuova"
-      importHref="/importa?tipo=aziende"
+      newHref={can(ctx.role, 'contacts', 'edit') ? '/aziende/nuova' : undefined}
+      importHref={can(ctx.role, 'contacts', 'edit') ? '/importa?tipo=aziende' : undefined}
       canExport={can(ctx.role, 'contacts', 'export')}
       exportControl={<ExportMenu object="company" />}
       filters={

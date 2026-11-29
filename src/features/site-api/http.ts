@@ -1,4 +1,5 @@
 import 'server-only'
+import { accountWritable, SITE_READ_ONLY_MESSAGE } from '@/features/billing/writable'
 import { authenticateSiteKey } from '@/features/sites/service'
 import type { ActionErrorCode, ActionResult } from '@/lib/action-result'
 import { rateLimit } from '@/lib/rate-limit'
@@ -7,9 +8,17 @@ import type { Site } from './contacts'
 const MAX_BODY_BYTES = 100 * 1024
 const PER_MINUTE = 120
 
-export type ApiCode = ActionErrorCode | 'unauthorized' | 'rate_limited'
+export type ApiCode = ActionErrorCode | 'unauthorized' | 'rate_limited' | 'account_read_only'
 
-export const STATUS: Record<ApiCode, number> = { unauthorized: 401, forbidden: 403, not_found: 404, invalid: 400, conflict: 409, rate_limited: 429 }
+export const STATUS: Record<ApiCode, number> = {
+  unauthorized: 401,
+  forbidden: 403,
+  not_found: 404,
+  invalid: 400,
+  conflict: 409,
+  rate_limited: 429,
+  account_read_only: 403,
+}
 
 export function error(message: string, code: ApiCode, status = STATUS[code], headers?: HeadersInit): Response {
   return Response.json({ error: message, code }, { status, headers })
@@ -62,6 +71,9 @@ export async function withSite<T>(
   const site = await authenticateSiteKey(request.headers.get('authorization'))
   if (!site) return error('Chiave del sito mancante, sbagliata o revocata', 'unauthorized')
   if (!rateLimit(`site:${site.keyId}`, PER_MINUTE, 60_000)) return error('Troppe richieste: riprova tra un minuto', 'rate_limited')
+  // Read-only (plan tappa 8, Task 5): the site still reads (points, program), but writes nothing.
+  if (request.method !== 'GET' && request.method !== 'HEAD' && !(await accountWritable(site.accountId)))
+    return error(SITE_READ_ONLY_MESSAGE, 'account_read_only')
   const read = await readBody(request)
   if (read instanceof Response) return read
   try {

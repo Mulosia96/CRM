@@ -144,7 +144,15 @@ export async function runDaily(now: Date): Promise<{ entered: number }> {
   const active = await adminDb
     .select()
     .from(automations)
-    .where(and(eq(automations.status, 'active'), inArray(automations.kind, ['sequence', 'trigger']), sql`${automations.trigger}->>'type' in ${DAILY_TRIGGERS}`))
+    .where(
+      and(
+        eq(automations.status, 'active'),
+        inArray(automations.kind, ['sequence', 'trigger']),
+        sql`${automations.trigger}->>'type' in ${DAILY_TRIGGERS}`,
+        // An account in read-only (plan tappa 8, Task 5) works like a pause: nobody enters.
+        sql`public.account_writable(${automations.accountId})`,
+      ),
+    )
   let entered = 0
   for (const a of active) {
     const t = triggerSchema.safeParse(a.trigger)

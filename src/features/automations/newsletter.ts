@@ -66,7 +66,7 @@ export async function prepareIssues(now: Date): Promise<number> {
   const active = await adminDb
     .select()
     .from(automations)
-    .where(and(eq(automations.kind, 'newsletter'), eq(automations.status, 'active')))
+    .where(and(eq(automations.kind, 'newsletter'), eq(automations.status, 'active'), sql`public.account_writable(${automations.accountId})`))
   let created = 0
   for (const a of active) {
     const schedule = scheduleSchema.safeParse(a.schedule)
@@ -112,7 +112,18 @@ export async function prepareIssues(now: Date): Promise<number> {
 
 /** At the time of the issue, a draft that nobody approved is skipped (with a notice); an approved one leaves as a campaign. */
 export async function skipUnapprovedIssues(now: Date): Promise<number> {
-  // A newsletter paused or switched off sends nothing: its issues due now are skipped, approved or not.
+  // A newsletter paused or switched off, or of an account in read-only, sends nothing: its issues due now are skipped.
+  await adminDb
+    .update(campaigns)
+    .set({ status: 'skipped', sendError: 'Il CRM era in sola lettura', updatedAt: now })
+    .where(
+      and(
+        isNotNull(campaigns.automationId),
+        inArray(campaigns.status, ['draft', 'scheduled']),
+        sql`${campaigns.scheduledAt} <= ${now.toISOString()}::timestamptz`,
+        sql`not public.account_writable(${campaigns.accountId})`,
+      ),
+    )
   await adminDb
     .update(campaigns)
     .set({ status: 'skipped', sendError: 'La newsletter era in pausa o spenta', updatedAt: now })

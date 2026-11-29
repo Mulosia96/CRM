@@ -181,7 +181,14 @@ export async function processSignals(now = new Date(), batch = 500): Promise<{ s
       const active = await tx
         .select()
         .from(automations)
-        .where(and(eq(automations.accountId, accountId), eq(automations.status, 'active'), inArray(automations.kind, ['sequence', 'trigger'])))
+        .where(
+          and(
+            eq(automations.accountId, accountId),
+            eq(automations.status, 'active'),
+            inArray(automations.kind, ['sequence', 'trigger']),
+            sql`public.account_writable(${automations.accountId})`,
+          ),
+        )
       const candidates: Candidate[] = active.flatMap(a => {
         const t = triggerSchema.safeParse(a.trigger)
         return t.success ? [{ a, trigger: t.data }] : []
@@ -300,6 +307,8 @@ export async function runAutomationsOnce(opts: { now?: Date; batch?: number } = 
     where id in (
       select e.id from automation_enrollments e join automations a on a.id = e.automation_id
       where e.status = 'active' and e.wake_at <= ${iso(now)}::timestamptz and a.status in ('active', 'off')
+        -- An account in read-only works like a pause: who is inside waits where they are.
+        and public.account_writable(e.account_id)
         and (e.claimed_at is null or e.claimed_at < ${iso(new Date(now.getTime() - STALE_CLAIM_MS))}::timestamptz)
       order by e.wake_at
       limit ${opts.batch ?? 200}

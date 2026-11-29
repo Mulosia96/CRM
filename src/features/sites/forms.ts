@@ -3,6 +3,7 @@ import { and, asc, eq } from 'drizzle-orm'
 import { z } from 'zod'
 import { adminDb } from '@/db/admin'
 import { withSiteDb, withUserDb, type Tx } from '@/db/client'
+import { accountWritable } from '@/features/billing/writable'
 import { emailMessages, entityTags, forms, listSubscriptions, mailingLists, tags, type FormField } from '@/db/schema'
 import { confirmSubscriptionEmail } from '@/features/email/system-emails'
 import { mailBaseUrl } from '@/features/email/tokens'
@@ -163,6 +164,7 @@ const submission = sitePerson.extend({
 export async function submitForm(formId: string, body: unknown): Promise<ActionResult<{ message: string }>> {
   const accountId = await formAccount(formId)
   if (!accountId) return fail('Modulo non trovato', 'not_found')
+  if (!(await accountWritable(accountId))) return fail('Il modulo al momento non riceve messaggi: riprova più tardi', 'forbidden')
   const parsed = submission.safeParse(body)
   if (!parsed.success) return fail(firstIssue(parsed.error), 'invalid')
   const { message, consentEmail, website, ...person } = parsed.data

@@ -102,6 +102,8 @@ export async function dueWork(now: Date): Promise<void> {
   await runAutomationsOnce({ now })
   const { maybeRunMorning } = await import('@/features/sales/morning')
   await maybeRunMorning(now)
+  const { maybeRunBillingDaily } = await import('@/features/billing/daily')
+  await maybeRunBillingDaily(now)
   if (now.getTime() - lastListSync >= LIST_SYNC_EVERY_MS) {
     lastListSync = now.getTime()
     await syncLinkedLists()
@@ -243,6 +245,11 @@ async function prepare(tx: Tx, row: Claimed, now: Date): Promise<Prepared> {
   if (allowlist && !allowlist.has(email)) return skip('Indirizzo non in prova: in fase di prova partono solo le email agli indirizzi di EMAIL_TEST_ALLOWLIST')
 
   if (row.not_after && now.getTime() > new Date(row.not_after).getTime()) return skip('Fuori tempo: il giorno di questa email è passato')
+  if (row.kind === 'campaign' || row.kind === 'automation') {
+    // Read-only (plan tappa 8, Task 5): no promotional email leaves; the system emails to the owner still do.
+    const [w] = (await tx.execute<{ ok: boolean }>(sql`select public.account_writable(${row.account_id}::uuid) as ok`)) as unknown as { ok: boolean }[]
+    if (!w?.ok) return skip('Il CRM è in sola lettura: le email promozionali non partono')
+  }
   if ((row.kind === 'campaign' || row.kind === 'automation') && row.contact_id) {
     const reason = await stillReachable(tx, row)
     if (reason) return skip(reason)
