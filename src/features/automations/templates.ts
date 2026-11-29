@@ -235,13 +235,14 @@ export const AUTOMATION_TEMPLATES: AutomationTemplate[] = [
   {
     key: 'preventivo',
     name: 'Promemoria per un preventivo senza risposta',
-    description: 'Dopo 7 giorni senza risposta a un preventivo, un promemoria gentile e un avviso a te.',
+    description: 'Dopo 7 giorni senza risposta a un preventivo, un’email gentile al cliente e un promemoria per richiamarlo.',
     kind: 'trigger',
     needs: null,
     needsSales: true,
     trigger: { type: 'quote_no_reply', days: 7 },
+    // Once per quote (the entry key is the quote): a second quote to the same person a day later counts too.
     reentry: 'every',
-    reentryDays: 7,
+    reentryDays: 1,
     emails: [
       {
         key: 'e1',
@@ -253,12 +254,7 @@ export const AUTOMATION_TEMPLATES: AutomationTemplate[] = [
     ],
     steps: [
       { id: 'mail1', type: 'email', emailId: 'e1' },
-      {
-        id: 'notify1',
-        type: 'notify',
-        to: { role: 'owner' },
-        message: 'Il preventivo per {{nome|questo cliente}} è senza risposta da 7 giorni.',
-      },
+      { id: 'remind1', type: 'reminder', title: 'Richiamare {{nome|il cliente}} per il preventivo', inDays: 0, assignTo: 'deal_owner' },
     ],
   },
 ]

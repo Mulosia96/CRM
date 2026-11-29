@@ -73,7 +73,7 @@ export const triggerSchema = z.discriminatedUnion('type', [
     lists: z.array(uuid).max(20),
     segments: z.array(uuid).max(20),
   }),
-  // sales (tappa 7): in the type, refused until the sales part is built
+  // sales (tappa 7), with the sales part on
   z.object({
     type: z.literal('quote_no_reply'),
     days: z.number().int().min(1).max(90),
@@ -99,7 +99,7 @@ export const EVENT_TRIGGERS: TriggerType[] = [
   'clicked_campaign',
 ]
 /** Starts checked once a day at 6:00 Rome time. */
-export const DAILY_TRIGGERS: TriggerType[] = ['birthday', 'anniversary', 'date_field', 'no_order_for', 'inactive_email']
+export const DAILY_TRIGGERS: TriggerType[] = ['birthday', 'anniversary', 'date_field', 'no_order_for', 'inactive_email', 'quote_no_reply', 'deal_stuck']
 /** Starts tied to a date: their emails do not leave after that day. */
 export const DATED_TRIGGERS: TriggerType[] = ['birthday', 'anniversary', 'date_field']
 
@@ -152,6 +152,15 @@ export type Step =
       to: { userIds: string[] } | { role: 'owner' | 'campaigns_senders' }
       message: string
     }
+  | {
+      id: string
+      type: 'reminder'
+      title: string
+      /** Due this many days after the step (0 = the same day). */
+      inDays: number
+      /** Who it is for: the owner of the deal (else the owner of the account), the owner, or one colleague. */
+      assignTo: 'deal_owner' | 'owner' | string
+    }
   | { id: string; type: 'end' }
 export type StepType = Step['type']
 
@@ -191,6 +200,13 @@ export const stepSchema: z.ZodType<Step> = z.lazy(() =>
       type: z.literal('notify'),
       to: z.union([z.object({ userIds: z.array(uuid).min(1).max(10) }), z.object({ role: z.enum(['owner', 'campaigns_senders']) })]),
       message: z.string().trim().min(1).max(500),
+    }),
+    z.object({
+      id: stepId,
+      type: z.literal('reminder'),
+      title: z.string().trim().min(1).max(200),
+      inDays: z.number().int().min(0).max(90),
+      assignTo: z.union([z.enum(['deal_owner', 'owner']), uuid]),
     }),
     z.object({ id: stepId, type: z.literal('end') }),
   ]),
@@ -279,6 +295,8 @@ export type ValidationCtx = {
   campaigns: Set<string>
   /** Custom date fields of people (date_field start). */
   dateFields: Set<string>
+  /** Members of the account (reminder step for one colleague); without it the id is not checked. */
+  users?: Set<string>
   /** For checking the conditions of the branches with the segment rules; without it only the shape is checked. */
   compile?: CompileCtx
 }
@@ -308,7 +326,7 @@ export function validateAutomation(
   if (t.success) {
     const tr = t.data
     if ((tr.type === 'quote_no_reply' || tr.type === 'deal_stuck') && !(BUILT_MODULES.has('sales') && ctx.modules.sales))
-      errors.push({ message: 'Questa partenza arriva con le trattative' })
+      errors.push({ message: 'Questa partenza richiede le trattative accese' })
     if (tr.type === 'list_joined' && !ctx.lists.has(tr.listId)) errors.push({ message: 'La lista di partenza non esiste' })
     if (tr.type === 'segment_entered' && !ctx.segments.has(tr.segmentId)) errors.push({ message: 'Il segmento di partenza non esiste' })
     if (tr.type === 'tag_added' && !ctx.tags.has(tr.tagId)) errors.push({ message: 'L’etichetta di partenza non esiste' })
@@ -392,6 +410,11 @@ export function validateAutomation(
             }
           }
         }
+        break
+      case 'reminder':
+        if (!ctx.modules.sales) errors.push({ stepId: step.id, message: 'I promemoria richiedono le trattative accese' })
+        else if (step.assignTo !== 'deal_owner' && step.assignTo !== 'owner' && ctx.users && !ctx.users.has(step.assignTo))
+          errors.push({ stepId: step.id, message: 'Il collega scelto non lavora più con te' })
         break
       case 'notify':
       case 'end':

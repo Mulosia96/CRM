@@ -22,6 +22,8 @@ const LABEL: Partial<Record<TriggerType, string>> = {
   no_order_for: 'Non compra da un po’',
   clicked_campaign: 'Clicca una campagna',
   inactive_email: 'Non apre più le email',
+  quote_no_reply: 'Preventivo senza risposta',
+  deal_stuck: 'Trattativa ferma',
 }
 
 /** The starts the kind and the parts switched on allow. */
@@ -32,6 +34,7 @@ export function triggerTypes(kind: AutomationKind, allowed: Allowed): TriggerTyp
   if (allowed.loyalty) all.push('points_reached', 'reward_unlocked', 'level_up')
   if (allowed.orders) all.push('first_order', 'order_completed', 'no_order_for')
   if (allowed.campaigns) all.push('clicked_campaign', 'inactive_email')
+  if (allowed.sales) all.push('quote_no_reply', 'deal_stuck')
   return all
 }
 
@@ -214,6 +217,10 @@ export function TriggerEditor({
         <Pick id="t-level" label="Livello" value={t.level ?? ''} options={choices.levels} any="Qualsiasi livello" onChange={v => set({ level: v || null })} />
       )}
       {t.type === 'no_order_for' && <Num id="t-days" label="Giorni senza ordini" value={t.days} min={7} max={730} onChange={v => set({ days: v })} />}
+      {t.type === 'quote_no_reply' && (
+        <Num id="t-days" label="Giorni dall’invio senza risposta" value={t.days} min={1} max={90} onChange={v => set({ days: v })} />
+      )}
+      {t.type === 'deal_stuck' && <Num id="t-days" label="Giorni ferma nella stessa fase" value={t.days} min={1} max={365} onChange={v => set({ days: v })} />}
       {t.type === 'clicked_campaign' && (
         <Pick
           id="t-campaign"

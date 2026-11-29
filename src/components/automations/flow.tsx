@@ -1,14 +1,23 @@
 'use client'
 
 import { useState } from 'react'
-import { Bell, Clock, GitBranch, List, Mail, Plus, Square, Tag, Trash2, Users } from 'lucide-react'
+import { AlarmClock, Bell, Clock, GitBranch, List, Mail, Plus, Square, Tag, Trash2, Users } from 'lucide-react'
 import { describeStep, type Names } from '@/features/automations/describe'
 import { LIMITS, type Step, type StepType } from '@/features/automations/schema'
 import type { Place } from '@/features/automations/edit'
 import { cn } from '@/lib/utils'
 import type { Allowed } from './types'
 
-const ICON: Record<StepType, typeof Mail> = { email: Mail, wait: Clock, branch: GitBranch, tag: Tag, list: List, notify: Bell, end: Square }
+const ICON: Record<StepType, typeof Mail> = {
+  email: Mail,
+  wait: Clock,
+  branch: GitBranch,
+  tag: Tag,
+  list: List,
+  notify: Bell,
+  reminder: AlarmClock,
+  end: Square,
+}
 const ADD_LABEL: Record<StepType, string> = {
   email: 'Manda un’email',
   wait: 'Aspetta',
@@ -16,6 +25,7 @@ const ADD_LABEL: Record<StepType, string> = {
   tag: 'Etichetta',
   list: 'Lista',
   notify: 'Avvisa un collega',
+  reminder: 'Crea un promemoria',
   end: 'Fine',
 }
 
@@ -43,7 +53,9 @@ function AddHere({ at, depth, onAdd, allowed, label }: { at: Place; depth: numbe
   if (depth < LIMITS.depth) types.push('branch')
   if (allowed.tags) types.push('tag')
   if (allowed.lists) types.push('list')
-  types.push('notify', 'end')
+  types.push('notify')
+  if (allowed.sales) types.push('reminder')
+  types.push('end')
   return (
     <div className="hidden flex-col items-center gap-2 py-1 md:flex">
       <span aria-hidden className="h-3 w-px bg-border" />
