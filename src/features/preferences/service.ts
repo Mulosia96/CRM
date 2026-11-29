@@ -6,20 +6,20 @@ import { userPreferences, type ThemeChoice } from '@/db/schema'
 import { fail, ok, type ActionResult } from '@/lib/action-result'
 
 export type { ThemeChoice }
-export type Preferences = { theme: ThemeChoice; navCollapsed: boolean }
+export type Preferences = { theme: ThemeChoice; navCollapsed: boolean; morningEmail: boolean }
 
 /** Studio is dark by default (design 2026-11-02 §3.1); everyone can change it. */
-export const DEFAULT_PREFERENCES: Preferences = { theme: 'dark', navCollapsed: false }
+export const DEFAULT_PREFERENCES: Preferences = { theme: 'dark', navCollapsed: false, morningEmail: true }
 
 export async function getPreferences(tx: Tx, userId: string): Promise<Preferences> {
   const [row] = await tx
-    .select({ theme: userPreferences.theme, navCollapsed: userPreferences.navCollapsed })
+    .select({ theme: userPreferences.theme, navCollapsed: userPreferences.navCollapsed, morningEmail: userPreferences.morningEmail })
     .from(userPreferences)
     .where(eq(userPreferences.userId, userId))
   return row ?? DEFAULT_PREFERENCES
 }
 
-const patchSchema = z.object({ theme: z.enum(['dark', 'light', 'system']).optional(), navCollapsed: z.boolean().optional() }).strict()
+const patchSchema = z.object({ theme: z.enum(['dark', 'light', 'system']).optional(), navCollapsed: z.boolean().optional(), morningEmail: z.boolean().optional() }).strict()
 
 export async function savePreferencesFor(ctx: { userId: string }, patch: Partial<Preferences>): Promise<ActionResult<null>> {
   const parsed = patchSchema.safeParse(patch)

@@ -1,9 +1,11 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { PageHeader } from '@/components/layout/page-header'
+import { MorningSwitch } from '@/components/sales/morning-switch'
 import { ReminderForm, ReminderList } from '@/components/sales/reminders'
 import { withUserDb } from '@/db/client'
 import { listMembers } from '@/features/members/service'
+import { getPreferences } from '@/features/preferences/service'
 import { listReminders, type ReminderView } from '@/features/sales/reminders'
 import { reminderItems } from '@/features/sales/reminder-view'
 import { getAppContext } from '@/lib/context'
@@ -24,9 +26,10 @@ export default async function RemindersPage({ searchParams }: PageProps<'/promem
   const sp = await searchParams
   const view = VIEWS.find(v => v.key === sp.vista)?.key ?? 'mine'
   const today = romeDay(new Date())
-  const [rows, members] = await Promise.all([
+  const [rows, members, prefs] = await Promise.all([
     withUserDb(ctx.userId, tx => listReminders(tx, ctx.account.id, ctx.userId, { view })),
     listMembers({ userId: ctx.userId, accountId: ctx.account.id, role: ctx.role }),
+    withUserDb(ctx.userId, tx => getPreferences(tx, ctx.userId)),
   ])
   const items = reminderItems(rows, { userId: ctx.userId, isOwner: ctx.role.owner }, members)
 
@@ -52,6 +55,7 @@ export default async function RemindersPage({ searchParams }: PageProps<'/promem
       <div className="rounded-xl border bg-card px-3">
         <ReminderList items={items} today={today} empty={view === 'done' ? 'Ancora nessun promemoria fatto.' : 'Niente da fare: aggiungine uno qui sopra.'} />
       </div>
+      <MorningSwitch initial={prefs.morningEmail} />
     </div>
   )
 }

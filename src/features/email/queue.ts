@@ -100,6 +100,8 @@ export async function dueWork(now: Date): Promise<void> {
   await maybeRunDaily(now)
   await maybeSyncSegments(now)
   await runAutomationsOnce({ now })
+  const { maybeRunMorning } = await import('@/features/sales/morning')
+  await maybeRunMorning(now)
   if (now.getTime() - lastListSync >= LIST_SYNC_EVERY_MS) {
     lastListSync = now.getTime()
     await syncLinkedLists()

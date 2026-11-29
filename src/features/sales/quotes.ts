@@ -635,6 +635,23 @@ export async function expireQuotesTx(tx: Tx, accountId: string, now = new Date()
     .update(quotes)
     .set({ status: 'expired' })
     .where(and(eq(quotes.accountId, accountId), eq(quotes.status, 'sent'), sql`${quotes.validUntil} < ${today}::date`, isNull(quotes.deletedAt)))
-    .returning({ id: quotes.id })
+    .returning({
+      id: quotes.id,
+      dealId: quotes.dealId,
+      contactId: quotes.contactId,
+      companyId: quotes.companyId,
+      year: quotes.year,
+      number: quotes.number,
+      version: quotes.version,
+    })
+  for (const q of rows) {
+    const number = quoteNumber(q)
+    const targets = [
+      q.dealId && { entityType: 'deal' as const, entityId: q.dealId },
+      q.contactId && { entityType: 'contact' as const, entityId: q.contactId },
+      q.companyId && { entityType: 'company' as const, entityId: q.companyId },
+    ].filter(t => !!t)
+    for (const t of targets) await recordTimeline(tx, { accountId, ...t, kind: 'quote', actorUserId: null, data: { op: 'expired', number, quoteId: q.id } })
+  }
   return rows.length
 }
