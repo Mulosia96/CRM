@@ -16,7 +16,8 @@
     "db:reset": "supabase db reset && drizzle-kit migrate",
     "backup": "tsx scripts/backup.ts",
     "worker": "tsx --conditions=react-server src/worker/main.ts",
-    "restore-check": "tsx scripts/restore-check.ts"
+    "restore-check": "tsx scripts/restore-check.ts",
+    "stripe:check": "tsx scripts/stripe-check.ts"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1152.0",
