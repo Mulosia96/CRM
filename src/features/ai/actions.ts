@@ -37,3 +37,43 @@ export async function noteDraftUsed(kind: 'campaign' | 'automation' | 'quote' | 
   const { noteDraftUsedFor } = await import('./register')
   return noteDraftUsedFor(await currentServiceCtx(), kind)
 }
+
+export async function tidyList(text: string) {
+  const { tidyListFor, tidyRowsFor } = await import('./tasks/contacts')
+  const ctx = await currentServiceCtx()
+  const r = await tidyListFor(ctx, text)
+  if (!r.ok) return r
+  const rows = await tidyRowsFor(ctx, r.data.uploadId)
+  return rows.ok ? { ok: true as const, data: { uploadId: r.data.uploadId, ...rows.data } } : rows
+}
+
+export async function proposeFill(ids: string[]) {
+  const { proposeFillFor } = await import('./tasks/contacts')
+  return proposeFillFor(await currentServiceCtx(), ids)
+}
+
+export async function applyFill(items: { id: string; values: Record<string, string> }[]) {
+  const { applyFillFor } = await import('./tasks/contacts')
+  const r = await applyFillFor(await currentServiceCtx(), items)
+  if (r.ok) revalidatePath('/contatti')
+  return r
+}
+
+export async function readCard(form: FormData) {
+  const { readCardFor } = await import('./tasks/contacts')
+  const file = form.get('foto')
+  if (!(file instanceof File)) return { ok: false as const, error: 'Scegli una foto' }
+  return readCardFor(await currentServiceCtx(), { type: file.type, bytes: new Uint8Array(await file.arrayBuffer()) })
+}
+
+export async function saveCard(input: Parameters<typeof import('./tasks/contacts').saveCardFor>[1]) {
+  const { saveCardFor } = await import('./tasks/contacts')
+  const r = await saveCardFor(await currentServiceCtx(), input)
+  if (r.ok) revalidatePath('/contatti')
+  return r
+}
+
+export async function findDuplicates() {
+  const { findDuplicatesFor } = await import('./tasks/duplicates')
+  return findDuplicatesFor(await currentServiceCtx())
+}

@@ -463,3 +463,17 @@ async function linkCompanies(tx: Tx, ctx: ServiceCtx, touched: { id: string; row
     for (const l of linked) rec.created('contact_company', w.id, { companyId: l.companyId })
   }
 }
+
+/** An upload already made (the list tidied by the assistant, plan tappa 9 Task 6): the wizard opens at the columns. */
+export async function uploadInfoFor(ctx: ServiceCtx, uploadId: string): Promise<UploadInfo | null> {
+  if (!/^[0-9a-f-]{36}$/i.test(uploadId) || requirePermission(ctx, 'contacts', 'edit')) return null
+  return withUserDb(ctx.userId, async tx => {
+    const [u] = await tx
+      .select()
+      .from(importUploads)
+      .where(and(eq(importUploads.accountId, ctx.accountId), eq(importUploads.id, uploadId)))
+    if (!u) return null
+    const defs = await listCustomFields(tx, ctx.accountId, u.kind)
+    return { uploadId: u.id, kind: u.kind, headers: u.headers, sample: u.rows.slice(0, 5), rowCount: u.rows.length, mapping: suggestColumnMapping(u.headers, defs, u.kind) }
+  })
+}

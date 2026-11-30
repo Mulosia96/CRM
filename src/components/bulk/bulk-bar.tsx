@@ -10,6 +10,7 @@ import { addToStaticSegment } from '@/features/segments/actions'
 import type { CustomFieldDef } from '@/features/custom-fields/validate'
 import type { Tag } from '@/features/tags/service'
 import type { Notice } from './undo-notice'
+import { FillButton } from '@/components/ai/fill-dialog'
 
 type Props = {
   entityType: 'contact' | 'company'
@@ -21,10 +22,12 @@ type Props = {
   /** Mailing lists the role may subscribe people to (contacts only); none = no list action. */
   mailingLists?: { id: string; name: string }[]
   onDone: (notice: Notice) => void
+  /** The assistant can complete and tidy the chosen contacts (plan tappa 9, Task 6). */
+  ai?: boolean
 }
 
 /** Appears when rows are selected: add a tag, change one field, delete. */
-export function BulkBar({ entityType, selected, tags, customDefs, staticSegments, isOwner, mailingLists = [], onDone }: Props) {
+export function BulkBar({ entityType, selected, tags, customDefs, staticSegments, isOwner, mailingLists = [], onDone, ai = false }: Props) {
   const [mode, setMode] = useState<'none' | 'tag' | 'field' | 'segment' | 'list'>('none')
   const [listId, setListId] = useState('')
   const [segmentId, setSegmentId] = useState('')
@@ -73,6 +76,7 @@ export function BulkBar({ entityType, selected, tags, customDefs, staticSegments
             Iscrivi a una lista
           </Button>
         )}
+        {ai && entityType === 'contact' && selected.length <= 200 && <FillButton selected={selected} onDone={onDone} />}
         <Button
           size="sm"
           variant="destructive"

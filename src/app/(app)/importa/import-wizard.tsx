@@ -11,18 +11,25 @@ import type { Preview, Strategy, UploadInfo } from '@/features/import/service'
 import type { CustomFieldDef } from '@/features/custom-fields/validate'
 import type { Tag } from '@/features/tags/service'
 
-type Props = { initialKind: ImportKind; defs: Record<ImportKind, CustomFieldDef[]>; tags: Tag[]; mailingLists?: { id: string; name: string }[] }
+type Props = {
+  initialKind: ImportKind
+  defs: Record<ImportKind, CustomFieldDef[]>
+  tags: Tag[]
+  mailingLists?: { id: string; name: string }[]
+  /** A file already prepared (the list tidied by the assistant): the wizard starts at the columns. */
+  initialUpload?: UploadInfo | null
+}
 
 const STEPS = ['File', 'Colonne', 'Riepilogo', 'Fatto']
 
 const MATCH_LABEL: Record<string, string> = { email: 'stessa email', phone: 'stesso telefono', vat_number: 'stessa partita IVA', name: 'stesso nome' }
 
-export function ImportWizard({ initialKind, defs, tags, mailingLists = [] }: Props) {
-  const [step, setStep] = useState(0)
-  const [kind, setKind] = useState<ImportKind>(initialKind)
+export function ImportWizard({ initialKind, defs, tags, mailingLists = [], initialUpload = null }: Props) {
+  const [step, setStep] = useState(initialUpload ? 1 : 0)
+  const [kind, setKind] = useState<ImportKind>(initialUpload?.kind ?? initialKind)
   const [file, setFile] = useState<File | null>(null)
-  const [upload, setUpload] = useState<UploadInfo | null>(null)
-  const [mapping, setMapping] = useState<Mapping>({})
+  const [upload, setUpload] = useState<UploadInfo | null>(initialUpload)
+  const [mapping, setMapping] = useState<Mapping>(initialUpload?.mapping ?? {})
   const [preview, setPreview] = useState<Preview | null>(null)
   const [strategy, setStrategy] = useState<Strategy>('skip')
   const [tagId, setTagId] = useState('')
