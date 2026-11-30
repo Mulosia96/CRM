@@ -16,6 +16,7 @@ Questa informativa riguarda i dati delle persone che **usano** [NOME CRM]: i tit
 | Dati dell'attività e di fatturazione | Abbonamento, fatture, pagamenti | Contratto e obblighi di legge (art. 6.1.b e c) | 10 anni per i documenti fiscali |
 | Registro degli accessi e delle operazioni sensibili | Sicurezza e prova di quello che è successo | Interesse legittimo alla sicurezza (art. 6.1.f) | 12 mesi |
 | Richieste di assistenza | Risponderti | Contratto (art. 6.1.b) | 24 mesi dalla chiusura |
+| Domande alla chat "Chiedi all'aiuto" e richieste all'assistente IA (il testo, la pagina, il ruolo) | Rispondere con la guida e svolgere il compito chiesto | Contratto (art. 6.1.b) | Il CRM non salva il testo, solo quante richieste fai al mese (12 mesi). Il fornitore dell'IA lo conserva per [GIORNI] giorni e non lo usa per addestrare i suoi modelli |
 | Email di servizio (avvisi, rinnovi, cambi delle condizioni) | Informarti sul servizio | Contratto (art. 6.1.b) | — |
 | Novità sul prodotto | Tenerti aggiornato sulle nuove funzioni | Interesse legittimo verso chi è già cliente (art. 130, c. 4 Codice privacy). Puoi dire di no in ogni email | Finché non ti opponi |
 | Dati tecnici della visita al sito | Far funzionare il sito | Interesse legittimo (art. 6.1.f) | Pochi giorni nei log del server |

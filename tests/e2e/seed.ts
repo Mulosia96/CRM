@@ -30,7 +30,7 @@ export async function createAccount(userId: string, name: string, role: Preset =
   const [row] = await db()`insert into public.accounts (name, modules) values (${name}, ${db().json(modules)}) returning id`
   await addMembership(row.id, userId, role)
   // The owner has already accepted the terms and the data agreement (otherwise every page asks first: plan tappa 8).
-  await db()`insert into public.legal_acceptances (account_id, user_id, document, version) values (${row.id}, ${userId}, 'terms', '1'), (${row.id}, ${userId}, 'dpa', '1')`
+  await db()`insert into public.legal_acceptances (account_id, user_id, document, version) values (${row.id}, ${userId}, 'terms', '1'), (${row.id}, ${userId}, 'dpa', '2')`
   return { accountId: row.id }
 }
 

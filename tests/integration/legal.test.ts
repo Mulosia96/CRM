@@ -39,7 +39,7 @@ describe('terms and data agreement', () => {
 
   test('what was accepted at sign up is recorded with the new account, and the trial starts', async () => {
     const me = (await createTestUser()).userId
-    const legal = acceptedAtSignUp({ legal: { terms: '1', dpa: '1', at: '2026-11-29T10:00:00.000Z' } })
+    const legal = acceptedAtSignUp({ legal: { terms: '1', dpa: '2', at: '2026-11-29T10:00:00.000Z' } })
     expect(legal?.docs).toEqual(['terms', 'dpa'])
     const r = await createOnboardedAccount(me, { businessName: 'Bottega Sanna', businessType: '', sellsTo: 'people', wantsLoyalty: true }, legal)
     if (!r.ok) throw new Error(r.error)

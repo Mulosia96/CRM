@@ -14,10 +14,10 @@ export type LegalPageKey = keyof typeof LEGAL_PAGES
  * The versions the owner must have accepted. When a document changes in a way that matters, its version goes up
  * here and in the file ("Versione N"): every owner accepts it again at the next visit.
  */
-export const LEGAL_VERSIONS: Record<LegalDocKey, string> = { terms: '1', dpa: '1' }
+export const LEGAL_VERSIONS: Record<LegalDocKey, string> = { terms: '1', dpa: '2' }
 
 /** What changed in the last version, shown when the owner has to accept again. */
-export const LEGAL_CHANGES: Record<LegalDocKey, string | null> = { terms: null, dpa: null }
+export const LEGAL_CHANGES: Record<LegalDocKey, string | null> = { terms: null, dpa: 'Aggiunto l’assistente IA: quali dati riceve per ogni compito e come spegnerlo.' }
 
 /** Links between the documents (`altro.md`) become the pages of the CRM. */
 export function legalLink(href: string): string {
