@@ -1,6 +1,8 @@
 # Nuove richieste di Simone (2026-11-30): piano a tappe
 
-> **Stato:** da approvare. Simone ha mandato 16 punti il 2026-11-30, dopo la tappa 9. Questo documento li ordina in tappe, dice cosa c'è già nel CRM e cosa manca, e raccoglie le scelte da confermare. Come sempre, ogni tappa avrà il suo piano dettagliato, scritto quando si comincia.
+> **Stato:** approvato da Simone il 2026-11-30, con le scelte segnate sotto. Il nome del CRM si sceglie più avanti.
+>
+> Simone ha mandato 16 punti il 2026-11-30, dopo la tappa 9. Questo documento li ordina in tappe, dice cosa c'è già nel CRM e cosa manca, e raccoglie le scelte da confermare. Come sempre, ogni tappa avrà il suo piano dettagliato, scritto quando si comincia.
 
 ## In breve
 
@@ -43,18 +45,18 @@ La P.IVA diventa obbligatoria quando si crea o modifica un'azienda, con il contr
 ### Punto 7: Fasi del lead
 Un campo **Fase** su persone e aziende, con le fasi standard: **Iscritto**, **Lead**, **MQL** (interessato secondo il marketing), **SQL** (pronto per la vendita), **Opportunità**, **Cliente**, **Cliente fedele**, **Altro**. Proposta:
 - la fase si vede nella scheda, negli elenchi, nei filtri, nei segmenti e nei report;
-- si cambia a mano, e **da sola solo in avanti** con regole semplici e spente all'inizio (si accendono in Contatti → Fasi): primo ordine → Cliente; trattativa aperta → Opportunità; iscrizione da un modulo → Lead;
+- si cambia a mano, e **da sola solo in avanti** con regole semplici, accese dall'inizio (scelta 3B; si spengono in Contatti → Fasi): primo ordine → Cliente; trattativa aperta → Opportunità; iscrizione da un modulo → Lead;
 - ogni cambio di fase va nella cronologia, così si vede quando è passato da Lead a Cliente.
 Il nome delle fasi resta in inglese dove è d'uso (MQL, SQL), con una spiegazione accanto.
 
 ### Punto 1: Sezione Prodotti
 Oggi c'è il **Catalogo** dentro Trattative (prodotti e servizi con prezzo, IVA e unità, usati nei preventivi). Diventa una sezione **Prodotti** del menu, per tutti i piani:
-- nome, codice, categoria, descrizione, foto, prezzo di vendita, IVA, unità, attivo o no; facoltativi costo d'acquisto (per il margine) e prezzi diversi per listino (per esempio privati e aziende);
+- nome, codice, categoria, descrizione, foto, prezzo di vendita, IVA, unità, attivo o no; costo d'acquisto (per il margine) e prezzi diversi per listino (per esempio privati e aziende) solo nel Pro (scelta 4B);
 - usati nei preventivi (come oggi) e anche negli **ordini**, così i report dicono quali prodotti vendono di più;
 - import ed export da Excel.
 
 ### Punto 2: Attività del team
-Oggi ci sono i **promemoria** (nella parte Vendite), già assegnabili a una persona. Diventano una sezione **Attività** per tutti:
+Oggi ci sono i **promemoria** (nella parte Vendite), già assegnabili a una persona. Restano come sono (scelta 5B); in più c'è una sezione nuova **Attività** per tutti:
 - titolo, descrizione, assegnata a, scadenza, priorità, stato (da fare, in corso, fatta), collegata a una persona, azienda, trattativa, contratto o campagna;
 - vista a elenco e a colonne (da fare / in corso / fatta), "le mie attività" in Inizio, avviso a chi la riceve e alla scadenza;
 - le automazioni possono creare un'attività ("quando un lead diventa SQL, crea un'attività per Mario: chiamarlo entro 2 giorni").
@@ -147,16 +149,16 @@ La gestione dei messaggi e dei commenti dal CRM è rimandata.
 
 ---
 
-## Scelte da confermare
+## Scelte confermate (Simone, 2026-11-30)
 
-1. **Ordine delle tappe** come in tabella (10 → 16).
-2. **P.IVA obbligatoria anche per le aziende estere** (con il Paese), e le aziende vecchie senza P.IVA restano con un avviso.
-3. **Fasi del lead**: le 8 fasi proposte, e i passaggi automatici spenti finché non li accendi.
-4. **Prodotti** per tutti i piani; costo d'acquisto e listini facoltativi.
-5. **Attività** al posto dei promemoria (quelli di oggi diventano attività).
-6. **Social in due passi**: prima il calendario, poi la pubblicazione diretta quando ci sono dominio e approvazione di Meta.
-7. **SEO senza posizionamento sulle parole chiave** all'inizio (servirebbe un servizio a pagamento).
-8. **Piani**: proposta per ora tutto nel Pro tranne Prodotti, Attività, Fasi e Contratti, che vanno anche nel Base. Da rivedere con i prezzi.
+1. **Ordine delle tappe** come in tabella (10 → 16). *(1A)*
+2. **P.IVA obbligatoria per le aziende italiane ed estere** (con il Paese); le aziende già salvate senza P.IVA restano, con un avviso. *(2A)*
+3. **Fasi del lead**: le 8 fasi proposte, con i **passaggi automatici già accesi** (si possono spegnere uno per uno). *(3B)*
+4. **Prodotti per tutti i piani**, ma **costo d'acquisto e listini solo nel Pro**. *(4B)*
+5. **Attività e promemoria restano separati**: le attività sono una sezione nuova, i promemoria delle trattative restano come oggi. *(5B)*
+6. **Social in due passi**: prima il calendario, poi la pubblicazione diretta quando ci sono dominio e approvazione di Meta. *(6A)*
+7. **SEO senza posizionamento sulle parole chiave** (niente servizi a pagamento). *(7A)*
+8. **Piani: si decide parte per parte quando Simone fissa i prezzi.** Fino ad allora le parti nuove sono in tutti i piani, tranne costo d'acquisto e listini (scelta 4). *(8C)*
 
 ---
 
