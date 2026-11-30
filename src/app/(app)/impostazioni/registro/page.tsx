@@ -60,6 +60,10 @@ const ACTION_LABEL: Record<AuditAction, string> = {
   support_access_revoked: 'Accesso dell’assistenza tolto',
   support_access_used: 'L’assistenza è entrata nell’account',
   account_changed_by_admin: 'Account cambiato dall’assistenza',
+  ai_settings_changed: 'Assistente IA acceso, spento o tono cambiato',
+  ai_draft_used: 'Bozza dell’assistente usata',
+  ai_changes_saved: 'Modifiche dell’assistente salvate',
+  ai_segments_saved: 'Gruppi proposti dall’assistente salvati',
 }
 
 export default async function AuditPage({ searchParams }: PageProps<'/impostazioni/registro'>) {

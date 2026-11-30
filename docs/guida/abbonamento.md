@@ -11,6 +11,7 @@ Guida per chi usa il CRM. È anche la base delle risposte dell'aiuto IA (tappa 9
 | Contatti (persone e aziende) | 5.000 | 25.000 |
 | Email promozionali al mese | 2.000 | 10.000 |
 | Automazioni | no | sì |
+| Assistente IA | no | sì, 300 crediti al mese |
 
 I prezzi sono IVA esclusa. Con l'annuale paghi 10 mesi invece di 12.
 
@@ -30,7 +31,7 @@ Solo il titolare, da **Impostazioni → Abbonamento**:
 
 ## Quanto usi
 
-La pagina Abbonamento mostra utenti, contatti ed email del mese rispetto al piano. All'80% e al 100% il titolare riceve un avviso. Al limite:
+La pagina Abbonamento mostra utenti, contatti, email e crediti IA del mese rispetto al piano. All'80% e al 100% il titolare riceve un avviso. Al limite:
 
 - non si aggiungono contatti o utenti (il CRM dice quanti ne restano);
 - un import troppo grande non parte;

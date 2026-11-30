@@ -115,6 +115,10 @@ export type AuditAction =
   | 'support_access_revoked'
   | 'support_access_used'
   | 'account_changed_by_admin'
+  | 'ai_settings_changed'
+  | 'ai_draft_used'
+  | 'ai_changes_saved'
+  | 'ai_segments_saved'
 
 /** Sensitive operations. Owners read it; members can only append; nobody edits or deletes. */
 export const auditLog = pgTable(

@@ -17,6 +17,10 @@ import { PlanBand } from '@/components/app-shell/plan-band'
 import { activeSupportGrant } from '@/features/support/access'
 import { describeStatus } from '@/features/billing/status'
 import { getSubscription } from '@/features/billing/subscription'
+import { AssistantPanel } from '@/components/ai/assistant-panel'
+import { assistantStateFor } from '@/features/ai/state'
+import { assistantJobs } from '@/features/ai/jobs'
+import { can } from '@/features/members/permissions'
 
 export default async function AppLayout({ children }: LayoutProps<'/'>) {
   const ctx = await getAppContext()
@@ -31,6 +35,7 @@ export default async function AppLayout({ children }: LayoutProps<'/'>) {
     subscription: ctx.role.owner ? await getSubscription(tx, ctx.account.id) : null,
     support: await activeSupportGrant(tx, ctx.account.id),
   }))
+  const assistant = await assistantStateFor({ accountId: ctx.account.id, role: ctx.role })
   const band = subscription
     ? describeStatus(subscription).warning
     : ctx.role.readOnly
@@ -50,6 +55,15 @@ export default async function AppLayout({ children }: LayoutProps<'/'>) {
             unread={unread}
             items={notices.map(n => ({ id: n.id, title: n.title, body: n.body, href: n.href, read: !!n.readAt, when: formatDateTime(n.createdAt) }))}
           />
+          {(assistant.show || (assistant.upsell && ctx.role.owner)) && (
+            <AssistantPanel
+              jobs={assistantJobs(ctx.role, ctx.account.modules)}
+              canAskReport={can(ctx.role, 'reports', 'edit')}
+              upsell={!assistant.show}
+              owner={ctx.role.owner}
+              credits={{ left: assistant.room.left, limit: assistant.room.limit }}
+            />
+          )}
           <HelpMenu />
           <UserMenu email={ctx.email} />
         </header>

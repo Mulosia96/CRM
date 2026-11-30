@@ -9,6 +9,7 @@ export const GUIDE_PAGES = [
   { slug: 'automazioni', file: 'automazioni.md', title: 'Automazioni', summary: 'Email che partono da sole al momento giusto.' },
   { slug: 'eventi', file: 'guida/eventi.md', title: 'Eventi e ricorrenze', summary: 'Fiere, serate, promozioni e il calendario.' },
   { slug: 'vendite', file: 'vendite.md', title: 'Trattative, preventivi e promemoria', summary: 'Seguire una vendita dal primo contatto al preventivo.' },
+  { slug: 'assistente', file: 'guida/assistente.md', title: 'Assistente IA', summary: 'Bozze di email, dati in ordine, report a parole e gruppi proposti.' },
   { slug: 'report', file: 'report.md', title: 'Report e dashboard', summary: 'Domande ai tuoi dati, grafici e dashboard.' },
   { slug: 'utenti-ruoli', file: 'guida/utenti-ruoli.md', title: 'Utenti e ruoli', summary: 'Chi lavora nel CRM e cosa può fare.' },
   { slug: 'abbonamento', file: 'guida/abbonamento.md', title: 'Abbonamento', summary: 'Piani, limiti, pagamenti, sola lettura e disdetta.' },
