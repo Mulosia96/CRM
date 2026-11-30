@@ -1,6 +1,7 @@
 import type { CustomFieldDef } from '@/features/custom-fields/validate'
 import { LEVEL_LABEL, LEVEL_ORDER } from '@/features/loyalty/rules'
 import { can, type RoleGrant } from '@/features/members/permissions'
+import { STAGE_LABEL, STAGES } from '@/features/stages/stages'
 import type { FieldSpec, FieldType, FilterOp, ObjectType } from './types'
 
 const TEXT_OPS: FilterOp[] = ['eq', 'neq', 'contains', 'not_contains', 'starts_with', 'is_empty', 'is_not_empty']
@@ -27,6 +28,9 @@ const CONSENT_VALUES = ['granted', 'revoked', 'unknown']
 function spec(field: string, label: string, type: FieldType, options?: string[]): FieldSpec {
   return { field, label, type, ops: OPS_BY_TYPE[type], ...(options ? { options } : {}) }
 }
+
+/** Fase del lead (tappa 10, Task 3). */
+const STAGE_FIELD: FieldSpec = { ...spec('stage', 'Fase', 'select', [...STAGES]), ops: ['eq', 'neq', 'in'], optionLabels: STAGE_LABEL }
 
 const COUNT_OPS = NUMBER_OPS.filter(o => o !== 'is_empty' && o !== 'is_not_empty')
 
@@ -65,6 +69,7 @@ export function fieldCatalog(objectType: ObjectType, defs: CustomFieldDef[], rol
           spec('address.city', 'Città', 'text'),
           spec('address.province', 'Provincia', 'text'),
           spec('source', 'Origine', 'select', SOURCES),
+          STAGE_FIELD,
           spec('created_at', 'Creato il', 'date'),
           spec('tags', 'Etichette', 'tags'),
           spec('segment', 'Segmento', 'segment'),
@@ -80,6 +85,7 @@ export function fieldCatalog(objectType: ObjectType, defs: CustomFieldDef[], rol
           spec('phone', 'Telefono', 'text'),
           spec('industry', 'Settore', 'text'),
           spec('annual_revenue', 'Fatturato annuo (€)', 'number'),
+          STAGE_FIELD,
           spec('address.city', 'Città', 'text'),
           spec('address.province', 'Provincia', 'text'),
           spec('created_at', 'Creata il', 'date'),

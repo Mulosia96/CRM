@@ -575,6 +575,27 @@
       "when": 1796050312979,
       "tag": "0081_company_vat_country",
       "breakpoints": true
+    },
+    {
+      "idx": 82,
+      "version": "7",
+      "when": 1796050660205,
+      "tag": "0082_lead_stages",
+      "breakpoints": true
+    },
+    {
+      "idx": 83,
+      "version": "7",
+      "when": 1796050663934,
+      "tag": "0083_lead_stage_rules",
+      "breakpoints": true
+    },
+    {
+      "idx": 84,
+      "version": "7",
+      "when": 1796050993139,
+      "tag": "0084_stage_automation_step",
+      "breakpoints": true
     }
   ]
 }

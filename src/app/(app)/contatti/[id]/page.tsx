@@ -110,6 +110,7 @@ export default async function ContactPage({ params }: PageProps<'/contatti/[id]'
               zip: contact.address.zip ?? '',
               province: contact.address.province ?? '',
               notes: contact.notes ?? '',
+              stage: contact.stage,
             }}
           />
         }

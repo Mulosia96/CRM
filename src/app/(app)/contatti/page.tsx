@@ -1,6 +1,6 @@
 import { guard } from '@/lib/guard'
 import Link from 'next/link'
-import { FileText } from 'lucide-react'
+import { FileText, Milestone } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { ListPage } from '@/components/app-shell/list-page'
 import { ExportMenu } from '@/components/export-menu'
@@ -35,12 +35,18 @@ export default async function ContactsPage({ searchParams }: PageProps<'/contatt
       canExport={can(ctx.role, 'contacts', 'export')}
       exportControl={<ExportMenu object="contact" />}
       extraActions={
-        can(ctx.role, 'sites', 'view') && (
-          <Button size="sm" variant="outline" nativeButton={false} render={<Link href="/contatti/moduli" />}>
-            <FileText aria-hidden />
-            Moduli per il sito
+        <>
+          <Button size="sm" variant="outline" nativeButton={false} render={<Link href="/contatti/fasi" />}>
+            <Milestone aria-hidden />
+            Fasi
           </Button>
-        )
+          {can(ctx.role, 'sites', 'view') && (
+            <Button size="sm" variant="outline" nativeButton={false} render={<Link href="/contatti/moduli" />}>
+              <FileText aria-hidden />
+              Moduli per il sito
+            </Button>
+          )}
+        </>
       }
       filters={
         <div className="space-y-2">

@@ -1,4 +1,5 @@
 import 'server-only'
+import type { Stage } from '@/features/stages/stages'
 import { checkLimit } from '@/features/billing/limits'
 import { and, asc, count, desc, eq, isNull, sql, type SQL } from 'drizzle-orm'
 import { withUserDb, type Tx } from '@/db/client'
@@ -22,6 +23,7 @@ export type ContactRow = {
   birthDate: string | null
   address: Address
   notes: string | null
+  stage: Stage
   source: string
   custom: CustomValues
   createdAt: Date
@@ -53,6 +55,7 @@ const columns = {
   birthDate: contacts.birthDate,
   address: contacts.address,
   notes: contacts.notes,
+  stage: contacts.stage,
   source: contacts.source,
   custom: contacts.custom,
   createdAt: contacts.createdAt,

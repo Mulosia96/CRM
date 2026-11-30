@@ -1,5 +1,6 @@
 'use client'
 
+import { isStage, STAGE_LABEL } from '@/features/stages/stages'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useState, useTransition } from 'react'
@@ -32,6 +33,14 @@ const QUOTE_TEXT: Record<string, (d: Data) => string> = {
   rejected: d => `Preventivo ${String(d.number ?? '')} rifiutato`,
   expired: d => `Preventivo ${String(d.number ?? '')} scaduto`,
   cancelled: d => `Preventivo ${String(d.number ?? '')} annullato`,
+}
+
+const STAGE_REASON: Record<string, string> = {
+  form: 'ha compilato un modulo',
+  deal: 'trattativa aperta',
+  order: 'primo ordine',
+  loyal: 'terzo ordine',
+  automation: 'da un’automazione',
 }
 
 function describe(e: TimelineEntry): string {
@@ -77,6 +86,11 @@ function describe(e: TimelineEntry): string {
       return DEAL_TEXT[String(d.op)]?.(d) ?? `Trattativa “${String(d.title ?? '')}”`
     case 'quote':
       return QUOTE_TEXT[String(d.op)]?.(d) ?? `Preventivo ${String(d.number ?? '')}`
+    case 'stage': {
+      const label = (s: unknown) => (isStage(s) ? STAGE_LABEL[s] : String(s ?? ''))
+      const why = STAGE_REASON[String(d.reason)]
+      return `Fase: da ${label(d.from)} a ${label(d.to)}${why ? ` (${why})` : ''}`
+    }
     default:
       return e.kind
   }

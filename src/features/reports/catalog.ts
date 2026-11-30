@@ -1,4 +1,5 @@
 import type { CustomFieldDef } from '@/features/custom-fields/validate'
+import { STAGE_LABEL } from '@/features/stages/stages'
 import { LEVEL_LABEL } from '@/features/loyalty/rules'
 import type { Area } from '@/features/members/permissions'
 import { SOURCE_LABEL } from '@/lib/format'
@@ -106,6 +107,7 @@ const personFields = (prefix: string): ReportField[] => [
   { key: `${prefix}province`, label: 'Provincia', type: 'select' },
   { key: `${prefix}region`, label: 'Regione', type: 'select' },
   { key: `${prefix}source`, label: 'Origine della persona', type: 'select', options: CONTACT_SOURCES },
+  { key: `${prefix}stage`, label: 'Fase della persona', type: 'select', options: STAGE_LABEL },
 ]
 
 const customFields = (defs: CustomFieldDef[]): ReportField[] =>
@@ -149,6 +151,7 @@ export function sourceCatalog(defs: { contact: CustomFieldDef[]; company: Custom
       fields: [
         { key: 'created_at', label: 'Data di creazione', type: 'date' },
         { key: 'industry', label: 'Settore', type: 'text' },
+        { key: 'stage', label: 'Fase', type: 'select', options: STAGE_LABEL },
         { key: 'city', label: 'Città', type: 'text' },
         { key: 'province', label: 'Provincia', type: 'select' },
         { key: 'region', label: 'Regione', type: 'select' },

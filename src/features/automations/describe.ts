@@ -1,4 +1,5 @@
 import { LEVEL_LABEL, type LevelKey } from '@/features/loyalty/rules'
+import { STAGE_LABEL } from '@/features/stages/stages'
 import type { Step, Trigger } from './schema'
 
 // The start and the steps in words, for the schema and the summaries (no "trigger", "workflow" or "node").
@@ -29,6 +30,8 @@ export function describeTrigger(t: Trigger, n: Names = {}): string {
       return t.formId ? `Quando una persona compila il modulo ${q(n.forms?.[t.formId], 'scelto')}` : 'Quando una persona compila un modulo del sito'
     case 'tag_added':
       return `Quando una persona riceve l’etichetta ${q(n.tags?.[t.tagId], 'scelta')}`
+    case 'stage_changed':
+      return t.stage ? `Quando una persona arriva alla fase ${q(STAGE_LABEL[t.stage], '')}` : 'Quando una persona cambia fase'
     case 'birthday':
       return `Per il compleanno, ${before(t.daysBefore)}`
     case 'anniversary':
@@ -81,6 +84,8 @@ export function describeStep(s: Step, n: Names = {}): string {
       return 'Se… allora…'
     case 'tag':
       return `${s.action === 'add' ? 'Aggiungi' : 'Togli'} l’etichetta ${q(n.tags?.[s.tagId], '')}`.trim()
+    case 'stage':
+      return `Metti nella fase ${q(STAGE_LABEL[s.stage], '')}`
     case 'list':
       return `${s.action === 'subscribe' ? 'Iscrivi alla' : 'Togli dalla'} lista ${q(n.lists?.[s.listId], '')}`.trim()
     case 'notify': {

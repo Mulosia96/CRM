@@ -1,4 +1,5 @@
 import 'server-only'
+import type { Stage } from '@/features/stages/stages'
 import { assertRoom } from '@/features/billing/limits'
 import { and, asc, desc, eq, isNull } from 'drizzle-orm'
 import { withSiteDb, type Tx } from '@/db/client'
@@ -52,6 +53,7 @@ export async function findOrCreatePerson(
   site: Pick<Site, 'accountId'>,
   p: CleanPerson,
   source: 'site' | 'form' = 'site',
+  stage: Stage = 'lead',
 ): Promise<{ contactId: string; created: boolean }> {
   const { firstName, lastName } = names(p)
   const found = await findPerson(tx, site.accountId, p)
@@ -79,7 +81,7 @@ export async function findOrCreatePerson(
   await assertRoom(site.accountId, 'contacts')
   const [row] = await tx
     .insert(contacts)
-    .values({ accountId: site.accountId, firstName, lastName, email: p.email ?? null, phone: p.phone ?? null, source, createdBy: null })
+    .values({ accountId: site.accountId, firstName, lastName, email: p.email ?? null, phone: p.phone ?? null, source, stage, createdBy: null })
     .returning({ id: contacts.id })
   await recordTimeline(tx, { accountId: site.accountId, entityType: 'contact', entityId: row.id, kind: 'created', actorUserId: null, data: { source: 'sito' } })
   return { contactId: row.id, created: true }

@@ -12,6 +12,8 @@ import { createCompany, updateCompany } from '@/features/companies/actions'
 import type { CustomFieldDef, CustomValue } from '@/features/custom-fields/validate'
 import type { CompanyInput } from '@/features/companies/schema'
 import { VAT_COUNTRIES } from '@/lib/vat'
+import { StageSelect } from '@/components/stages/stage-select'
+import type { Stage } from '@/features/stages/stages'
 
 const selectClass = 'h-9 w-full rounded-lg border border-input bg-card px-2 text-sm'
 
@@ -30,6 +32,7 @@ export type CompanyFormValues = {
   zip: string
   province: string
   notes: string
+  stage: Stage
 }
 
 export const EMPTY_COMPANY: CompanyFormValues = {
@@ -47,6 +50,7 @@ export const EMPTY_COMPANY: CompanyFormValues = {
   zip: '',
   province: '',
   notes: '',
+  stage: 'lead',
 }
 
 const LABELS: Record<keyof CompanyFormValues, string> = {
@@ -64,6 +68,7 @@ const LABELS: Record<keyof CompanyFormValues, string> = {
   zip: 'CAP',
   province: 'Provincia',
   notes: 'Note',
+  stage: 'Fase',
 }
 
 type Props = {
@@ -103,6 +108,7 @@ export function CompanyForm({ companyId, initial, customDefs = [], initialCustom
         annualRevenue: values.annualRevenue,
         address: { street: values.street, city: values.city, zip: values.zip, province: values.province },
         notes: values.notes,
+        stage: values.stage,
         ...(customDefs.length > 0 ? { custom } : {}),
       }
       const input = extendInput ? extendInput(base) : base
@@ -167,6 +173,7 @@ export function CompanyForm({ companyId, initial, customDefs = [], initialCustom
             La partita IVA serve per ogni azienda. Per un’azienda estera scegli il Paese.
           </p>
           {text('taxCode')}
+          <StageSelect id="company-stage" value={values.stage} onChange={stage => setValues({ ...values, stage })} />
           {text('industry')}
           {text('annualRevenue', { inputMode: 'decimal', placeholder: 'es. 120.000' })}
           {text('email', { type: 'email' })}

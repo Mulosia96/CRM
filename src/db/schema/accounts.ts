@@ -1,4 +1,5 @@
 import { sql } from 'drizzle-orm'
+import type { StageRules } from '@/features/stages/stages'
 import { check, index, jsonb, pgPolicy, pgTable, primaryKey, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core'
 import { authenticatedRole, authUsers } from 'drizzle-orm/supabase'
 import type { PermissionSet, PresetKey } from '@/features/members/permissions'
@@ -45,6 +46,11 @@ export const accounts = pgTable(
       .default(sql`'{}'::jsonb`),
     ai: jsonb('ai')
       .$type<AiSettings>()
+      .notNull()
+      .default(sql`'{}'::jsonb`),
+    /** Automatic moves of the lead stages that the business switched off (tappa 10, Task 3): missing = on. */
+    stageRules: jsonb('stage_rules')
+      .$type<StageRules>()
       .notNull()
       .default(sql`'{}'::jsonb`),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),

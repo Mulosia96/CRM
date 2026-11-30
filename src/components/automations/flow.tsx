@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { AlarmClock, Bell, Clock, GitBranch, List, Mail, Plus, Square, Tag, Trash2, Users } from 'lucide-react'
+import { AlarmClock, Bell, Clock, GitBranch, List, Mail, Milestone, Plus, Square, Tag, Trash2, Users } from 'lucide-react'
 import { describeStep, type Names } from '@/features/automations/describe'
 import { LIMITS, type Step, type StepType } from '@/features/automations/schema'
 import type { Place } from '@/features/automations/edit'
@@ -13,6 +13,7 @@ const ICON: Record<StepType, typeof Mail> = {
   wait: Clock,
   branch: GitBranch,
   tag: Tag,
+  stage: Milestone,
   list: List,
   notify: Bell,
   reminder: AlarmClock,
@@ -23,6 +24,7 @@ const ADD_LABEL: Record<StepType, string> = {
   wait: 'Aspetta',
   branch: 'Se… allora…',
   tag: 'Etichetta',
+  stage: 'Cambia fase',
   list: 'Lista',
   notify: 'Avvisa un collega',
   reminder: 'Crea un promemoria',
@@ -51,7 +53,7 @@ function AddHere({ at, depth, onAdd, allowed, label }: { at: Place; depth: numbe
   const [open, setOpen] = useState(false)
   const types: StepType[] = ['email', 'wait']
   if (depth < LIMITS.depth) types.push('branch')
-  if (allowed.tags) types.push('tag')
+  if (allowed.tags) types.push('tag', 'stage')
   if (allowed.lists) types.push('list')
   types.push('notify')
   if (allowed.sales) types.push('reminder')

@@ -1,5 +1,6 @@
 'use client'
 
+import { STAGE_LABEL } from '@/features/stages/stages'
 import { DataTable, type DataColumn } from '@/components/data-table/data-table'
 import { TagBadge } from '@/components/tags/tag-badge'
 import type { CustomFieldDef } from '@/features/custom-fields/validate'
@@ -29,6 +30,7 @@ const COLUMNS: DataColumn<CompanyListRow>[] = [
   { key: 'email', label: 'Email', value: r => r.email },
   { key: 'phone', label: 'Telefono', value: r => formatPhone(r.phone) },
   { key: 'city', label: 'Città', value: r => r.address.city },
+  { key: 'stage', label: 'Fase', value: r => STAGE_LABEL[r.stage] },
   { key: 'industry', label: 'Settore', defaultVisible: false, value: r => r.industry },
   {
     key: 'annualRevenue',

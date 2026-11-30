@@ -1,5 +1,6 @@
 'use client'
 
+import { STAGE_LABEL, STAGES } from '@/features/stages/stages'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
@@ -10,6 +11,8 @@ import { selectClass, type Choices, type Option } from './types'
 const WEEKDAYS = ['lunedì', 'martedì', 'mercoledì', 'giovedì', 'venerdì', 'sabato', 'domenica']
 
 /** The conditions of "if… then…" the editor offers; anything else saved before is shown and kept as it is. */
+const STAGE_OPTIONS = STAGES.map(s => ({ id: s, name: STAGE_LABEL[s] }))
+
 type Simple = 'clicked' | 'opened' | 'tag' | 'segment' | 'level'
 function simpleOf(g: FilterGroup): { kind: Simple; value?: string } | null {
   if (g.conditions.length !== 1 || 'conditions' in g.conditions[0]) return null
@@ -200,6 +203,13 @@ export function StepEditor({
             </select>
           </div>
           <Pick id={`${id}-tag`} label="Etichetta" value={step.tagId} options={choices.tags} onChange={v => set({ tagId: v })} />
+        </fieldset>
+      )
+    case 'stage':
+      return (
+        <fieldset disabled={disabled} className="grid min-w-0 gap-3 sm:grid-cols-2">
+          <Pick id={`${id}-stage`} label="Nuova fase" value={step.stage} options={STAGE_OPTIONS} onChange={v => set({ stage: v })} />
+          <p className="text-sm text-muted-foreground sm:col-span-2">La persona va in questa fase anche se era più avanti: lo scegli tu.</p>
         </fieldset>
       )
     case 'list':

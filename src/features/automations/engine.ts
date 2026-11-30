@@ -160,6 +160,7 @@ export async function enroll(
 /** The starts each kind of signal can feed. */
 const SIGNAL_TRIGGERS: Record<string, Trigger['type'][]> = {
   tag_added: ['tag_added'],
+  stage_changed: ['stage_changed'],
   list_joined: ['list_joined', 'audience'],
   order_completed: ['order_completed', 'level_up'],
   first_order: ['first_order'],
@@ -214,6 +215,8 @@ async function enterFromSignal(tx: Tx, { a, trigger: t }: Candidate, s: Signal, 
   switch (t.type) {
     case 'tag_added':
       return d.tagId === t.tagId ? go() : 0
+    case 'stage_changed':
+      return !t.stage || d.to === t.stage ? go({ context: { stage: d.to } }) : 0
     case 'list_joined':
       return d.listId === t.listId ? go({ via: 'list', listId: t.listId }) : 0
     case 'audience':
@@ -449,6 +452,14 @@ async function advance(tx: Tx, enrollmentId: string, now: Date): Promise<Automat
               ),
             )
         break
+      case 'stage': {
+        // The mail role does not write people: a function of the database moves the stage and writes the history.
+        const [r] = (await tx.execute(
+          sql`select public.stage_from_automation(${e.accountId}::uuid, ${e.contactId}::uuid, ${step.stage}) as changed`,
+        )) as unknown as { changed: boolean }[]
+        outcome = r?.changed ? 'done' : 'skipped: già in questa fase'
+        break
+      }
       case 'list':
         outcome = await listStep(tx, e.accountId, e.contactId, step, a.name)
         break

@@ -26,6 +26,7 @@ const ACTION_LABEL: Record<AuditAction, string> = {
   role_updated: 'Ruolo modificato',
   role_deleted: 'Ruolo cancellato',
   modules_changed: 'Parti del CRM cambiate',
+  stage_rules_changed: 'Regole delle fasi cambiate',
   custom_field_deleted: 'Campo personalizzato eliminato',
   account_export: 'Esportazione completa dei dati',
   site_key_created: 'Nuova chiave per un sito',

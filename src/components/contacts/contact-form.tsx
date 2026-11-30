@@ -13,6 +13,8 @@ import type { CustomFieldDef, CustomValue } from '@/features/custom-fields/valid
 import type { DuplicateMatch } from '@/features/contacts/duplicates'
 import type { ContactInput } from '@/features/contacts/schema'
 import { personName } from '@/lib/format'
+import { StageSelect } from '@/components/stages/stage-select'
+import type { Stage } from '@/features/stages/stages'
 
 export type ContactFormValues = {
   firstName: string
@@ -25,6 +27,7 @@ export type ContactFormValues = {
   zip: string
   province: string
   notes: string
+  stage: Stage
 }
 
 export const EMPTY_CONTACT: ContactFormValues = {
@@ -38,6 +41,7 @@ export const EMPTY_CONTACT: ContactFormValues = {
   zip: '',
   province: '',
   notes: '',
+  stage: 'lead',
 }
 
 function toInput(v: ContactFormValues, force: boolean): ContactInput {
@@ -49,6 +53,7 @@ function toInput(v: ContactFormValues, force: boolean): ContactInput {
     birthDate: v.birthDate,
     address: { street: v.street, city: v.city, zip: v.zip, province: v.province },
     notes: v.notes,
+    stage: v.stage,
     force,
   }
 }
@@ -130,6 +135,14 @@ export function ContactForm({ contactId, initial, customDefs = [], initialCustom
             <Label htmlFor="contact-phone">Telefono</Label>
             <Input {...field('phone')} type="tel" autoComplete="off" />
           </div>
+          <StageSelect
+            id="contact-stage"
+            value={values.stage}
+            onChange={stage => {
+              setSaved(false)
+              setValues({ ...values, stage })
+            }}
+          />
           <div className="space-y-2">
             <Label htmlFor="contact-birthDate">Data di nascita</Label>
             <Input {...field('birthDate')} placeholder="gg/mm/aaaa" inputMode="numeric" />

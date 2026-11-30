@@ -42,6 +42,8 @@ export function blankStep(type: Step['type'], steps: Step[], defaults: { emailId
       return { id, type, condition: { match: 'all', conditions: [{ field: 'email.clicked_previous', op: 'eq', value: true }] }, yes: [], no: [] }
     case 'tag':
       return { id, type, action: 'add', tagId: defaults.tagId ?? '' }
+    case 'stage':
+      return { id, type, stage: 'sql' }
     case 'list':
       return { id, type, action: 'subscribe', listId: defaults.listId ?? '' }
     case 'notify':

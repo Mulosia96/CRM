@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { STAGES } from '@/features/stages/stages'
 import { normalizeEmail, normalizePhone, parseItalianDate } from '@/lib/normalize'
 
 const optionalText = z
@@ -39,6 +40,8 @@ export const contactInput = z
     }).transform(v => (v ? parseItalianDate(v) : null)),
     address: addressInput.optional().transform(a => a ?? {}),
     notes: optionalText,
+    /** Fase del lead (tappa 10); missing leaves it as it is (new contacts: Lead). */
+    stage: z.enum(STAGES).optional(),
     custom: z.record(z.string(), z.unknown()).optional(),
     /** New contacts only: consent to promotional emails, with how it was collected. */
     consentEmail: z.object({ source: z.string().trim().min(1) }).optional(),

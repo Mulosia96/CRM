@@ -83,6 +83,7 @@ export default async function CompanyPage({ params }: PageProps<'/aziende/[id]'>
               zip: company.address.zip ?? '',
               province: company.address.province ?? '',
               notes: company.notes ?? '',
+              stage: company.stage,
             }}
           />
         }
