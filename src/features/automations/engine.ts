@@ -17,6 +17,8 @@ import {
   orders,
   quotes,
   reminders,
+  tasks,
+  notifications,
   timelineEvents,
 } from '@/db/schema'
 import { currentConsentStatus } from '@/features/gdpr/consents'
@@ -489,6 +491,34 @@ async function advance(tx: Tx, enrollmentId: string, now: Date): Promise<Automat
           dealId,
           automationId: a.id,
         })
+        outcome = assignee ? 'done' : 'done: senza assegnatario'
+        break
+      }
+      case 'task': {
+        const assignee = await reminderAssignee(tx, e.accountId, step.assignTo, e.context)
+        const dealId = typeof e.context.dealId === 'string' ? e.context.dealId : null
+        const title = applyMerge(step.title, { attivita: '', nome: person.firstName ?? undefined }).slice(0, 200)
+        const [t] = await tx
+          .insert(tasks)
+          .values({
+            accountId: e.accountId,
+            title,
+            dueOn: addDays(romeDay(now), step.inDays),
+            priority: step.priority,
+            assignedUserId: assignee,
+            contactId: e.contactId,
+            dealId,
+            automationId: a.id,
+          })
+          .returning({ id: tasks.id })
+        if (assignee)
+          await tx.insert(notifications).values({
+            accountId: e.accountId,
+            userId: assignee,
+            title: 'Ti è stata assegnata un’attività',
+            body: `${title} (automazione “${a.name}”)`,
+            href: `/attivita?apri=${t.id}`,
+          })
         outcome = assignee ? 'done' : 'done: senza assegnatario'
         break
       }

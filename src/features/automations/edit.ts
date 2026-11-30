@@ -50,6 +50,8 @@ export function blankStep(type: Step['type'], steps: Step[], defaults: { emailId
       return { id, type, to: { role: 'owner' }, message: 'Chiama {{nome|questo cliente}}' }
     case 'reminder':
       return { id, type, title: 'Richiamare {{nome|il cliente}}', inDays: 0, assignTo: 'deal_owner' }
+    case 'task':
+      return { id, type, title: 'Contattare {{nome|il cliente}}', inDays: 1, assignTo: 'owner', priority: 'normal' }
     case 'end':
       return { id, type }
   }

@@ -259,7 +259,8 @@ export function StepEditor({
         </fieldset>
       )
     }
-    case 'reminder': {
+    case 'reminder':
+    case 'task': {
       const who = step.assignTo === 'deal_owner' || step.assignTo === 'owner' ? step.assignTo : 'user'
       return (
         <fieldset disabled={disabled} className="min-w-0 space-y-3">
@@ -294,6 +295,21 @@ export function StepEditor({
             </div>
           </div>
           {who === 'user' && <Pick id={`${id}-user`} label="Collega" value={step.assignTo} options={choices.users} onChange={v => set({ assignTo: v })} />}
+          {step.type === 'task' && (
+            <div className="space-y-1">
+              <Label htmlFor={`${id}-prio`}>Priorità</Label>
+              <select
+                id={`${id}-prio`}
+                className={selectClass}
+                value={step.priority}
+                onChange={e => set({ priority: e.target.value as 'low' | 'normal' | 'high' })}
+              >
+                <option value="low">Bassa</option>
+                <option value="normal">Normale</option>
+                <option value="high">Alta</option>
+              </select>
+            </div>
+          )}
         </fieldset>
       )
     }

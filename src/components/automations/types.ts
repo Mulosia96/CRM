@@ -12,7 +12,7 @@ export type Choices = {
   dateFields: Option[]
   levels: Option[]
 }
-export type Allowed = { tags: boolean; lists: boolean; loyalty: boolean; orders: boolean; campaigns: boolean; sales: boolean }
+export type Allowed = { tags: boolean; lists: boolean; loyalty: boolean; orders: boolean; campaigns: boolean; sales: boolean; tasks: boolean }
 
 export const selectClass = 'h-9 w-full rounded-lg border border-input bg-card px-2 text-sm disabled:opacity-50'
 

@@ -99,6 +99,12 @@ export function describeStep(s: Step, n: Names = {}): string {
       const when = s.inDays === 0 ? 'per oggi' : s.inDays === 1 ? 'per domani' : `fra ${days(s.inDays)}`
       return `Promemoria ${when} ${who}: “${s.title}”`
     }
+    case 'task': {
+      const who =
+        s.assignTo === 'deal_owner' ? 'al responsabile della trattativa' : s.assignTo === 'owner' ? 'al titolare' : `a ${n.users?.[s.assignTo] ?? 'un collega'}`
+      const when = s.inDays === 0 ? 'per oggi' : s.inDays === 1 ? 'per domani' : `fra ${days(s.inDays)}`
+      return `Attività ${when} ${who}: “${s.title}”`
+    }
     case 'end':
       return 'Fine'
   }

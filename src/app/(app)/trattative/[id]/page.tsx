@@ -5,6 +5,7 @@ import { Panel } from '@/components/layout/panel'
 import { DealStageControl, DeleteDealButton } from '@/components/sales/deal-stage-control'
 import { QuotesBox } from '@/components/sales/quotes-box'
 import { RecordReminders } from '@/components/sales/record-reminders'
+import { RecordTasks } from '@/components/tasks/record-tasks'
 import { Timeline } from '@/components/timeline/timeline'
 import { Button } from '@/components/ui/button'
 import { withUserDb } from '@/db/client'
@@ -125,6 +126,7 @@ export default async function DealPage({ params }: PageProps<'/trattative/[id]'>
           </Panel>
           <QuotesBox quotes={quotes} newLink={canEdit ? { dealId: deal.id } : undefined} />
           <RecordReminders ctx={ctx} link={{ dealId: deal.id }} />
+          <RecordTasks ctx={ctx} link={{ dealId: deal.id }} />
         </div>
         <Panel title="Cronologia">
           <Timeline

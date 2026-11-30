@@ -3,6 +3,7 @@ import { Tag, Upload, UserPlus } from 'lucide-react'
 import { HomeKpis, homeTodo, HomeWeekly, weeklyTitle } from '@/components/dashboard/home-blocks'
 import { PeriodSwitch } from '@/components/dashboard/period-switch'
 import { TodayBlock } from '@/components/dashboard/today-block'
+import { MyTasks } from '@/components/tasks/my-tasks'
 import { PersonalHome } from '@/components/reports/personal-home'
 import { PersonalizeButton } from '@/components/reports/home-controls'
 import { Button } from '@/components/ui/button'
@@ -67,6 +68,7 @@ export default async function HomePage({ searchParams }: PageProps<'/inizio'>) {
           </div>
           <PeriodSwitch current={period} basePath="/inizio" />
         </div>
+        <MyTasks ctx={ctx} today={today} />
         <PersonalHome home={home} ctx={ctx} stats={s} todo={todo} reminders={reminders} today={today} period={period} />
       </div>
     )
@@ -125,6 +127,8 @@ export default async function HomePage({ searchParams }: PageProps<'/inizio'>) {
               <TodayBlock reminders={reminders} today={today} todo={todo} />
             </section>
           </div>
+
+          <MyTasks ctx={ctx} today={today} />
 
           <div className="grid gap-4 lg:grid-cols-2">
             {s.sources.length > 0 && (

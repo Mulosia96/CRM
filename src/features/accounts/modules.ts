@@ -16,6 +16,7 @@ export type NavKey =
   | 'companies'
   | 'orders'
   | 'products'
+  | 'tasks'
   | 'deals'
   | 'reminders'
   | 'campaigns'
@@ -85,6 +86,7 @@ const NAV_ACCESS: Partial<Record<NavKey, [Area, Action][]>> = {
   companies: [['contacts', 'view']],
   orders: [['orders', 'view']],
   products: [['products', 'view']],
+  tasks: [['tasks', 'view']],
   deals: [['sales', 'view']],
   loyalty: [
     ['loyalty_desk', 'view'],
@@ -114,6 +116,8 @@ export function navItems(modules: Modules, role?: RoleGrant): NavItem[] {
     ...(['orders', 'sales'] as const).some(m => modules[m] && BUILT_MODULES.has(m))
       ? [{ key: 'products' as const, label: 'Prodotti', href: '/prodotti', group: 'main' as const }]
       : [],
+    // Attività del team (tappa 10, Task 5): every plan and every business.
+    { key: 'tasks', label: 'Attività', href: '/attivita', group: 'main' },
     { key: 'reports', label: 'Report', href: '/report', group: 'main' },
     { key: 'segments', label: 'Segmenti', href: '/segmenti', group: 'marketing' },
   ]

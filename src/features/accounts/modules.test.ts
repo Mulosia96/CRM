@@ -32,8 +32,8 @@ describe('navItems', () => {
   const allOff = { loyalty: false, orders: false, sales: false, campaigns: false, events: false }
   const allOn = { loyalty: true, orders: true, sales: true, campaigns: true, events: true }
 
-  test('navItems always has home, contacts, companies, reports, segments', () =>
-    expect(navItems(allOff).map(i => i.key)).toEqual(['home', 'contacts', 'companies', 'reports', 'segments']))
+  test('navItems always has home, contacts, companies, tasks, reports, segments', () =>
+    expect(navItems(allOff).map(i => i.key)).toEqual(['home', 'contacts', 'companies', 'tasks', 'reports', 'segments']))
 
   test('navItems shows built modules when enabled, hides the ones not yet built', () =>
     expect(navItems(allOn).map(i => i.key)).toEqual([
@@ -45,6 +45,7 @@ describe('navItems', () => {
       'deals',
       'reminders',
       'products',
+      'tasks',
       'reports',
       'campaigns',
       'automations',

@@ -103,6 +103,8 @@ export async function dueWork(now: Date): Promise<void> {
   await runAutomationsOnce({ now })
   const { maybeRunMorning } = await import('@/features/sales/morning')
   await maybeRunMorning(now)
+  const { noticeDueTasks } = await import('@/features/tasks/daily')
+  await noticeDueTasks(now)
   const { maybeRunBillingDaily } = await import('@/features/billing/daily')
   await maybeRunBillingDaily(now)
   if (now.getTime() - lastListSync >= LIST_SYNC_EVERY_MS) {

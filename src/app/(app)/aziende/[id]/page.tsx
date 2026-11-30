@@ -19,6 +19,7 @@ import { listOrders } from '@/features/orders/service'
 import { OrdersBox } from '@/components/orders/orders-box'
 import { DealsBox } from '@/components/sales/deals-box'
 import { RecordReminders } from '@/components/sales/record-reminders'
+import { RecordTasks } from '@/components/tasks/record-tasks'
 import { dealsOf } from '@/features/sales/deals'
 import { listTags, tagsOf } from '@/features/tags/service'
 import { hiddenKinds, listTimeline } from '@/features/timeline/service'
@@ -108,6 +109,7 @@ export default async function CompanyPage({ params }: PageProps<'/aziende/[id]'>
             {orders && <OrdersBox orders={orders.rows} total={orders.total} />}
             {data.deals && <DealsBox deals={data.deals} newHref={can(ctx.role, 'sales', 'edit') ? `/trattative/nuova?azienda=${company.id}` : undefined} />}
             <RecordReminders ctx={ctx} link={{ companyId: company.id }} />
+            <RecordTasks ctx={ctx} link={{ companyId: company.id }} />
             {data.priceLists.length > 0 && (
               <CompanyPriceList companyId={company.id} current={company.priceListId} lists={data.priceLists} readOnly={readOnly} />
             )}
