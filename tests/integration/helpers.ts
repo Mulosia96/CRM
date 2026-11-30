@@ -65,3 +65,18 @@ export async function resetDb(): Promise<void> {
 export function inSendWindow(d = new Date()): Date {
   return nextWindowStart(d, 8, 21) ?? d
 }
+
+/** A valid Italian partita IVA (11 digits with the right check digit), different for each n: companies need one (tappa 10). */
+export function testVat(n: number): string {
+  const ten = String(1_000_000_000 + (n % 8_999_999_999)).padStart(10, '0').slice(-10)
+  let sum = 0
+  for (let i = 0; i < 10; i++) {
+    let d = Number(ten[i])
+    if (i % 2 === 1) {
+      d *= 2
+      if (d > 9) d -= 9
+    }
+    sum += d
+  }
+  return `${ten}${(10 - (sum % 10)) % 10}`
+}

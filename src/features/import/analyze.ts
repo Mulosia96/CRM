@@ -1,3 +1,4 @@
+import { parseVat } from '@/lib/vat'
 import { validateCustomValues, type CustomFieldDef, type CustomValue } from '@/features/custom-fields/validate'
 import { parseEuroToCents } from '@/lib/money'
 import { normalizeEmail, normalizePhone, parseItalianDate } from '@/lib/normalize'
@@ -18,7 +19,8 @@ export type ContactData = {
 
 export type CompanyData = {
   name: string
-  vatNumber: string | null
+  vatNumber: string
+  vatCountry: string
   taxCode: string | null
   email: string | null
   phone: string | null
@@ -124,13 +126,17 @@ export function analyzeRows(kind: ImportKind, headers: string[], rows: string[][
       const annualRevenueCents = values.annual_revenue ? parseEuroToCents(values.annual_revenue) : null
       if (values.annual_revenue && annualRevenueCents === null) messages.push('Il fatturato annuo non è un importo (es. 120.000)')
       if (!name && messages.length === 0) messages.push('Manca la ragione sociale')
+      // The partita IVA is required for every company (tappa 10, Task 2).
+      const vat = parseVat(values.vat_number ?? '')
+      if (vat.problem) messages.push(vat.problem)
       if (messages.length > 0) return void errors.push({ row: rowNumber, messages })
       valid.push({
         kind: 'company',
         row: rowNumber,
         company: {
           name,
-          vatNumber: values.vat_number ? values.vat_number.replace(/\s/g, '').toUpperCase() : null,
+          vatNumber: vat.vat,
+          vatCountry: vat.country,
           taxCode: values.tax_code ? values.tax_code.replace(/\s/g, '').toUpperCase() : null,
           email,
           phone,

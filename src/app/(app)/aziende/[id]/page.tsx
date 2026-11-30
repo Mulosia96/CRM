@@ -55,6 +55,11 @@ export default async function CompanyPage({ params }: PageProps<'/aziende/[id]'>
         title={company.name}
         actions={readOnly ? undefined : <DeleteRecordButton type="company" id={company.id} listHref="/aziende" />}
       />
+      {!company.vatNumber && (
+        <p role="status" className="rounded-md border border-warning/40 bg-warning/10 p-3 text-sm">
+          <strong>Manca la partita IVA.</strong> Serve per ogni azienda: scrivila qui sotto e salva.
+        </p>
+      )}
       <RecordLayout
         data={
           <CompanyForm
@@ -65,6 +70,7 @@ export default async function CompanyPage({ params }: PageProps<'/aziende/[id]'>
             initial={{
               name: company.name,
               vatNumber: company.vatNumber ?? '',
+              vatCountry: company.vatCountry,
               taxCode: company.taxCode ?? '',
               email: company.email ?? '',
               phone: formatPhone(company.phone),

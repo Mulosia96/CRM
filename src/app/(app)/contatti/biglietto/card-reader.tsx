@@ -77,7 +77,7 @@ export function CardReader() {
                   address: { street: card.street, city: card.city, zip: card.zip, province: card.province },
                   notes: card.notes,
                 },
-                company: card.company.trim() ? { name: card.company, role: card.job_title, website: card.website } : null,
+                company: card.company.trim() ? { name: card.company, role: card.job_title, website: card.website, vat: card.vat } : null,
               })
               if (!r.ok) return setError(r.error)
               router.push(`/contatti/${r.data.id}`)
@@ -98,11 +98,18 @@ export function CardReader() {
               </div>
             ))}
           </div>
-          <fieldset className="grid gap-3 sm:grid-cols-3">
+          <fieldset className="grid gap-3 sm:grid-cols-2">
             <legend className="mb-2 text-sm font-medium">Azienda</legend>
             <div className="space-y-1">
               <Label htmlFor="card-company">Nome dell’azienda</Label>
               <Input id="card-company" value={card.company} onChange={e => set('company', e.target.value)} />
+            </div>
+            <div className="space-y-1">
+              <Label htmlFor="card-vat">Partita IVA dell’azienda</Label>
+              <Input id="card-vat" value={card.vat} onChange={e => set('vat', e.target.value)} aria-describedby="card-vat-help" />
+              <p id="card-vat-help" className="text-xs text-muted-foreground">
+                Serve se l’azienda non è ancora nel CRM. Per un’azienda estera scrivila con il Paese davanti, per esempio DE123456789.
+              </p>
             </div>
             <div className="space-y-1">
               <Label htmlFor="card-job_title">Ruolo</Label>

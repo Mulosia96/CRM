@@ -7,12 +7,25 @@ import type { Tag } from '@/features/tags/service'
 import type { CompanyRow } from '@/features/companies/service'
 import { formatDate, formatPhone } from '@/lib/format'
 import { formatEuro } from '@/lib/money'
+import { formatVat } from '@/lib/vat'
+import { Badge } from '@/components/ui/badge'
 
 export type CompanyListRow = Omit<CompanyRow, 'createdAt' | 'updatedAt'> & { createdAt: string }
 
 const COLUMNS: DataColumn<CompanyListRow>[] = [
   { key: 'name', label: 'Ragione sociale', value: r => r.name },
-  { key: 'vatNumber', label: 'Partita IVA', value: r => r.vatNumber },
+  {
+    key: 'vatNumber',
+    label: 'Partita IVA',
+    value: r =>
+      r.vatNumber ? (
+        formatVat(r.vatNumber, r.vatCountry)
+      ) : (
+        <Badge variant="outline" className="border-warning text-warning">
+          Manca
+        </Badge>
+      ),
+  },
   { key: 'email', label: 'Email', value: r => r.email },
   { key: 'phone', label: 'Telefono', value: r => formatPhone(r.phone) },
   { key: 'city', label: 'Città', value: r => r.address.city },

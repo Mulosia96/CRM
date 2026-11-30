@@ -85,3 +85,18 @@ describe('analyzeRows', () => {
     expect(r.errors[0].row).toBe(2)
   })
 })
+
+describe('partita IVA delle aziende (tappa 10)', () => {
+  const map = { 'Ragione sociale': 'name', 'P.IVA': 'vat_number' } as const
+  test('una riga senza P.IVA o con una P.IVA sbagliata va negli errori', () => {
+    const a = analyzeRows('company', ['Ragione sociale', 'P.IVA'], [['Rossi srl', ''], ['Bianchi spa', '01234567890'], ['Verdi snc', 'IT 0123 4567 897'], ['Müller GmbH', 'DE123456789']], map, [])
+    expect(a.errors.map(e => [e.row, e.messages[0]])).toEqual([
+      [2, 'Scrivi la partita IVA'],
+      [3, 'Questa partita IVA non è valida: controlla le cifre'],
+    ])
+    expect(a.valid.map(v => (v.kind === 'company' ? [v.company.vatNumber, v.company.vatCountry] : null))).toEqual([
+      ['01234567897', 'IT'],
+      ['123456789', 'DE'],
+    ])
+  })
+})

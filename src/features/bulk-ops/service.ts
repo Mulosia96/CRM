@@ -36,7 +36,7 @@ const tableOf = (t: RecordType) => (t === 'contact' ? contacts : companies)
 /** Columns an undo puts back. Ids, account, creation data and search text are never touched. */
 const RESTORABLE: Record<RecordType, string[]> = {
   contact: ['firstName', 'lastName', 'email', 'phone', 'birthDate', 'address', 'notes', 'custom', 'source', 'deletedAt'],
-  company: ['name', 'vatNumber', 'taxCode', 'address', 'website', 'phone', 'email', 'industry', 'annualRevenueCents', 'notes', 'custom', 'deletedAt'],
+  company: ['name', 'vatNumber', 'vatCountry', 'taxCode', 'address', 'website', 'phone', 'email', 'industry', 'annualRevenueCents', 'notes', 'custom', 'deletedAt'],
 }
 
 function restorableValues(type: RecordType, snapshot: Snapshot): Record<string, unknown> {

@@ -1,3 +1,4 @@
+import { parseVat } from '@/lib/vat'
 import 'server-only'
 import { and, asc, eq, inArray, isNull, sql } from 'drizzle-orm'
 import { z } from 'zod'
@@ -338,6 +339,8 @@ const cardSchema = z.object({
   email: z.string(),
   phone: z.string(),
   company: z.string(),
+  /** Partita IVA of the company, when printed on the card. */
+  vat: z.string(),
   job_title: z.string(),
   street: z.string(),
   city: z.string(),
@@ -349,13 +352,14 @@ const cardSchema = z.object({
 export type CardData = z.infer<typeof cardSchema>
 
 function fakeCard(input: string): CardData {
-  if (input.includes('[[vuoto]]')) return { ...EMPTY, job_title: '', website: '' }
+  if (input.includes('[[vuoto]]')) return { ...EMPTY, vat: '', job_title: '', website: '' }
   return {
     first_name: 'Laura',
     last_name: 'Bianchi',
     email: 'laura.bianchi@example.com',
     phone: '345 123 4567',
     company: 'Bianchi Arredamenti',
+    vat: '01234567897',
     job_title: 'Titolare',
     street: 'Via Roma 1',
     city: 'Reggio Calabria',
@@ -395,8 +399,21 @@ export async function readCardFor(ctx: ServiceCtx, file: { type: string; bytes: 
 /** Saves the person read from a card, and finds or creates their company (the user checked the form first). */
 export async function saveCardFor(
   ctx: ServiceCtx,
-  input: { contact: ContactInput; company: { name: string; role: string; website: string } | null },
+  input: { contact: ContactInput; company: { name: string; role: string; website: string; vat?: string } | null },
 ): Promise<ActionResult<{ id: string; companyId: string | null }>> {
+  // A new company needs its partita IVA (tappa 10, Task 2): checked before saving anything.
+  const name = input.company?.name.trim()
+  const [found] = name
+    ? await withUserDb(ctx.userId, tx =>
+        tx
+          .select({ id: companies.id })
+          .from(companies)
+          .where(and(eq(companies.accountId, ctx.accountId), isNull(companies.deletedAt), sql`lower(${companies.name}) = ${name.toLowerCase()}`))
+          .limit(1),
+      )
+    : []
+  const vat = name && !found ? parseVat(input.company!.vat ?? '') : null
+  if (vat?.problem) return fail(`Partita IVA dell’azienda: ${vat.problem.charAt(0).toLowerCase()}${vat.problem.slice(1)}. Oppure togli il nome dell’azienda.`, 'invalid')
   const created = await createContactFor(ctx, { ...input.contact, force: true })
   if (!created.ok) return created
   const contactId = created.data.id
@@ -406,19 +423,11 @@ export async function saveCardFor(
       .set({ source: 'ai' })
       .where(and(eq(contacts.accountId, ctx.accountId), eq(contacts.id, contactId))),
   )
-  const name = input.company?.name.trim()
   if (!name) return ok({ id: contactId, companyId: null })
-  const [found] = await withUserDb(ctx.userId, tx =>
-    tx
-      .select({ id: companies.id })
-      .from(companies)
-      .where(and(eq(companies.accountId, ctx.accountId), isNull(companies.deletedAt), sql`lower(${companies.name}) = ${name.toLowerCase()}`))
-      .limit(1),
-  )
   let companyId = found?.id ?? null
   if (!companyId) {
     const website = input.company!.website.trim()
-    const c = await createCompanyFor(ctx, { name, ...(website && /^https:\/\/\S+$/.test(website) ? { website } : {}) })
+    const c = await createCompanyFor(ctx, { name, vatNumber: vat!.vat, vatCountry: vat!.country, ...(website && /^https:\/\/\S+$/.test(website) ? { website } : {}) })
     if (!c.ok) return ok({ id: contactId, companyId: null })
     companyId = c.data.id
   }

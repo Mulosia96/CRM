@@ -92,7 +92,7 @@ describe('biglietto da visita', () => {
 
     const s = await saveCardFor(ctx, {
       contact: { firstName: r.data.first_name, lastName: r.data.last_name, email: r.data.email, phone: r.data.phone, address: { city: r.data.city } },
-      company: { name: r.data.company, role: r.data.job_title, website: r.data.website },
+      company: { name: r.data.company, role: r.data.job_title, website: r.data.website, vat: r.data.vat },
     })
     expect(s.ok).toBe(true)
     if (!s.ok) return
@@ -101,6 +101,15 @@ describe('biglietto da visita', () => {
     const links = await adminDb.select().from(contactCompanies).where(eq(contactCompanies.contactId, s.data.id))
     expect(links).toHaveLength(1)
     expect(links[0].companyId).toBe(s.data.companyId)
+  })
+
+  test('un’azienda nuova senza partita IVA: non si salva niente', async () => {
+    const s = await saveCardFor(ctx, {
+      contact: { firstName: 'Laura' },
+      company: { name: 'Nuova srl', role: '', website: '', vat: '' },
+    })
+    expect(s).toMatchObject({ ok: false, code: 'invalid' })
+    expect(await adminDb.select().from(contacts)).toHaveLength(0)
   })
 
   test('un file che non è una foto non usa crediti', async () => {

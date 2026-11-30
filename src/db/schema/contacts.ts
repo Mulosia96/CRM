@@ -65,6 +65,8 @@ export const companies = pgTable(
       .references(() => accounts.id, { onDelete: 'cascade' }),
     name: text('name').notNull(),
     vatNumber: text('vat_number'),
+    /** Country of the partita IVA (tappa 10, Task 2): ISO code, EL for Greece, XX for others. */
+    vatCountry: text('vat_country').notNull().default('IT'),
     taxCode: text('tax_code'),
     address: jsonb('address')
       .$type<Address>()
