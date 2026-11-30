@@ -17,7 +17,13 @@ Ogni automazione ha una **partenza** (da dove entrano le persone) e dei **passi*
 - “se… allora…”: due strade, per esempio per chi ha cliccato l’email precedente e per chi no;
 - aggiungi o togli un’etichetta, iscrivi o togli da una lista;
 - avvisa un collega (una notifica nel CRM e un’email);
+- crea un’attività per un collega, collegata alla persona, con la scadenza dopo qualche giorno (vedi la guida Attività del team);
+- sposta la persona in una fase del percorso (vedi la guida Fasi del lead);
 - fine.
+
+Una partenza può essere anche **una persona entra in una fase** (per esempio diventa SQL).
+
+In fondo alla pagina, **Collegato a** elenca le liste, i segmenti, le etichette e i moduli che l’automazione usa. Una lista o un segmento usati da un’automazione accesa non si possono eliminare finché non la spegni o la cambi.
 
 Le modifiche si salvano con “Salva le modifiche”. Se l’automazione è accesa, prima di salvare il CRM dice quante persone stanno aspettando su un passo che togli: passano al passo successivo. I passi già fatti restano fatti.
 

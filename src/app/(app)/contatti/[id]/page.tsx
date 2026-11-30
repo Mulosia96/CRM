@@ -19,6 +19,8 @@ import { TagPicker } from '@/components/tags/tag-picker'
 import { Timeline } from '@/components/timeline/timeline'
 import { Button } from '@/components/ui/button'
 import { withUserDb } from '@/db/client'
+import { LinkedTo } from '@/components/links/linked-to'
+import { linksOf } from '@/features/links/service'
 import { companiesOfContact } from '@/features/companies/service'
 import { getContact } from '@/features/contacts/service'
 import { listCustomFields } from '@/features/custom-fields/service'
@@ -52,6 +54,7 @@ export default async function ContactPage({ params }: PageProps<'/contatti/[id]'
     if (!contact) return null
     return {
       contact,
+      linked: await linksOf(tx, { accountId: ctx.account.id, role: ctx.role, modules: ctx.account.modules }, 'contact', id),
       companies: await companiesOfContact(tx, ctx.account.id, id),
       defs: await listCustomFields(tx, ctx.account.id, 'contact'),
       allTags: await listTags(tx, ctx.account.id),
@@ -157,6 +160,7 @@ export default async function ContactPage({ params }: PageProps<'/contatti/[id]'
             )}
             {automations && <AutomationsBox contactId={contact.id} enrollments={automations} canExit={can(ctx.role, 'automations', 'send')} />}
             {events && <EventsBox events={events} />}
+            <LinkedTo groups={data.linked} empty={null} />
             <TagPicker entityType="contact" entityId={contact.id} all={allTags} current={tags} readOnly={readOnly} />
             <CompanyLinks contactId={contact.id} links={companies} readOnly={readOnly} />
             <ConsentsCard contactId={contact.id} consents={consents} canErase={ctx.role.owner} readOnly={readOnly} />

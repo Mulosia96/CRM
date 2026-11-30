@@ -43,6 +43,9 @@ const STAGE_REASON: Record<string, string> = {
   automation: 'da un’automazione',
 }
 
+const LIST_SOURCE: Record<string, string> = { manual: 'a mano', import: 'import', segment: 'da un segmento', automation: 'da un’automazione', event: 'da un evento' }
+const sourceText = (v: unknown) => LIST_SOURCE[String(v)] ?? String(v)
+
 function describe(e: TimelineEntry): string {
   const d = e.data
   switch (e.kind) {
@@ -79,7 +82,7 @@ function describe(e: TimelineEntry): string {
     case 'event_status':
       return `${d.status === 'present' ? 'Presente a' : d.status === 'registered' ? 'Iscritto a' : 'Invitato a'} “${String(d.eventName ?? '')}”`
     case 'list_subscribed':
-      return `Iscritto alla lista “${String(d.listName ?? '')}”${d.source ? ` (${String(d.source)})` : ''}`
+      return `Iscritto alla lista “${String(d.listName ?? '')}”${d.source ? ` (${sourceText(d.source)})` : ''}`
     case 'list_unsubscribed':
       return `Disiscritto dalla lista “${String(d.listName ?? '')}”${d.source ? ` (${String(d.source)})` : ''}`
     case 'deal':

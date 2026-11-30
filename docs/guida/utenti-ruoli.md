@@ -15,11 +15,11 @@ Ruoli pronti:
 - **Titolare**: tutto. Solo il titolare gestisce **abbonamento e utenti**, i ruoli e l'accesso dell'assistenza.
 - **Responsabile**: tutto il lavoro, senza abbonamento e utenti.
 - **Collaboratore**: il lavoro di tutti i giorni, senza export e cancellazioni importanti.
-- **Cassa / banco**: contatti, ordini e cassa della fedeltà.
-- **Marketing**: contatti, segmenti, liste, campagne, automazioni e report.
+- **Cassa / banco**: contatti, ordini e cassa della fedeltà; vede i prodotti senza cambiarli e segue le sue attività.
+- **Marketing**: contatti, segmenti, liste, campagne, automazioni e report; vede i prodotti e lavora sulle attività.
 - **Solo lettura**: vede tutto, non cambia niente.
 
-In **Impostazioni → Ruoli e permessi** il titolare crea ruoli suoi. Quello che un ruolo non può fare non si vede nemmeno.
+In **Impostazioni → Ruoli e permessi** il titolare crea ruoli suoi, scegliendo per ogni parte (anche **Prodotti** e **Attività del team**) cosa si può vedere, cambiare, eliminare o scaricare. Quello che un ruolo non può fare non si vede nemmeno.
 
 ## Il registro delle attività
 

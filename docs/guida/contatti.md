@@ -7,12 +7,18 @@ Guida per chi usa il CRM. È anche la base delle risposte dell'aiuto IA (tappa 9
 - **Contatti** sono le persone: clienti, potenziali clienti, fornitori. **Aziende** sono le società con cui lavori.
 - Una persona può essere collegata a una o più aziende, con il suo ruolo.
 - Ogni scheda ha la **storia**: note, ordini, email ricevute, trattative, cambi importanti, con chi li ha fatti e quando.
+- Ogni persona e azienda ha una **fase** del percorso (Lead, SQL, Cliente…): vedi la guida Fasi del lead.
+- Il riquadro **Collegato a** mostra i segmenti fissi in cui è stata messa; liste, eventi, attività, trattative e ordini hanno i loro riquadri nella scheda.
 
 ## Aggiungere e cambiare
 
 - **Nuovo** in alto nella lista. Se esiste già qualcuno con la stessa email o lo stesso telefono, il CRM lo dice prima di salvare.
 - I **campi personalizzati** (in **Impostazioni → Campi personalizzati**) aggiungono le informazioni che servono al tuo lavoro: testo, numero, data, scelta da un elenco.
 - Le **etichette** colorate (in **Impostazioni → Etichette**) servono a classificare: "VIP", "Fornitore", "Da richiamare".
+
+## Partita IVA delle aziende
+
+Ogni azienda ha la sua **partita IVA**, con il Paese: il CRM controlla che sia scritta giusta e ti avvisa se un'altra azienda ha la stessa, con il link. Le aziende salvate prima senza partita IVA restano, con un avviso nella scheda finché non la scrivi; il filtro **senza P.IVA** le trova tutte. Nell'import, una riga di azienda senza partita IVA o con una sbagliata va tra gli errori.
 
 ## Cercare e filtrare
 

@@ -8,7 +8,7 @@ import { can } from '@/features/members/permissions'
 import { rolesThatSeeReports } from '@/features/reports/service'
 import { accountCatalog } from '@/features/reports/run'
 import { fieldAllowed, sourceVisible } from '@/features/reports/spec'
-import { fieldCatalog } from '@/features/segments/fields'
+import { fieldCatalog, fieldInModules } from '@/features/segments/fields'
 import { listSegments } from '@/features/segments/service'
 import { listTags } from '@/features/tags/service'
 import type { AppContext } from '@/lib/context'
@@ -21,7 +21,7 @@ export async function builderData(tx: Tx, ctx: AppContext): Promise<Omit<Builder
   const catalog = (await accountCatalog(tx, acc))
     .filter(s => sourceVisible(s, vctx))
     .map(s => ({ ...s, fields: s.fields.filter(f => fieldAllowed(f, vctx)), ready: s.ready.filter(r => !r.area || can(ctx.role, r.area, 'view')) }))
-  const behaviour = (f: { field: string }) => !(f.field.startsWith('orders.') && !modules.orders) && !(f.field.startsWith('loyalty.') && !modules.loyalty)
+  const behaviour = (f: { field: string; type: string }) => fieldInModules(f.field, modules) && f.type !== 'product'
   const [contactDefs, companyDefs] = await Promise.all([listCustomFields(tx, acc, 'contact'), listCustomFields(tx, acc, 'company')])
   return {
     catalog,

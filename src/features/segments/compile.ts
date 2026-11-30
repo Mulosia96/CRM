@@ -1,5 +1,21 @@
 import { sql, type SQL } from 'drizzle-orm'
-import { companies, consents, contactCompanies, contacts, entityTags, loyaltyCards, loyaltyLedger, orders, segmentMembers } from '@/db/schema'
+import {
+  campaigns,
+  companies,
+  consents,
+  contactCompanies,
+  contacts,
+  deals,
+  emailMessages,
+  entityTags,
+  loyaltyCards,
+  loyaltyLedger,
+  orderLines,
+  orders,
+  salesStages,
+  segmentMembers,
+  tasks,
+} from '@/db/schema'
 import type { CustomFieldDef } from '@/features/custom-fields/validate'
 import { DEFAULT_PROGRAM, LEVEL_ORDER, type LoyaltyProgram } from '@/features/loyalty/rules'
 import { parseItalianDate } from '@/lib/normalize'
@@ -48,6 +64,15 @@ function behaviourOf(field: string, ctx: CompileCtx): SQL | null {
       return sql`(select count(*) from ${orders} where ${completedOrders(ctx, true)})`
     case 'orders.total_12m':
       return sql`(select coalesce(sum(${orders.paidCents}), 0) / 100.0 from ${orders} where ${completedOrders(ctx, true)})`
+    case 'orders.days_since_last':
+      return sql`((now() at time zone 'Europe/Rome')::date - (select (max(${orders.orderedAt}) at time zone 'Europe/Rome')::date from ${orders} where ${completedOrders(ctx, false)}))`
+    case 'birthday.this_month':
+      return sql`coalesce(extract(month from ${contacts.birthDate}) = extract(month from now() at time zone 'Europe/Rome'), false)`
+    case 'email.opened_last_campaign': {
+      // The last campaign sent by the business: did this person open it?
+      const last = sql`(select ${campaigns.id} from ${campaigns} where ${campaigns.accountId} = ${ctx.accountId} and ${campaigns.sentAt} is not null order by ${campaigns.sentAt} desc limit 1)`
+      return sql`exists (select 1 from ${emailMessages} where ${emailMessages.accountId} = ${ctx.accountId} and ${emailMessages.contactId} = ${contacts.id} and ${emailMessages.campaignId} = ${last} and ${emailMessages.openedAt} is not null)`
+    }
     case 'loyalty.enrolled':
       return card
     case 'loyalty.points':
@@ -82,6 +107,15 @@ function columnOf(table: Table, objectType: ObjectType, spec: FieldSpec, ctx: Co
   if (f === 'address.city') return sql`(${table.address} ->> 'city')`
   if (f === 'address.province') return sql`(${table.address} ->> 'province')`
   if (f === 'created_at') return sql`(${table.createdAt} at time zone 'Europe/Rome')::date`
+  if (f === 'created_days') return sql`((now() at time zone 'Europe/Rome')::date - (${table.createdAt} at time zone 'Europe/Rome')::date)`
+  if (f === 'deals.open') {
+    const link = objectType === 'contact' ? sql`${deals.contactId} = ${table.id}` : sql`${deals.companyId} = ${table.id}`
+    return sql`(select count(*) from ${deals} join ${salesStages} on ${salesStages.id} = ${deals.stageId} where ${deals.accountId} = ${ctx.accountId} and ${link} and ${salesStages.kind} = 'open')`
+  }
+  if (f === 'tasks.open') {
+    const link = objectType === 'contact' ? sql`${tasks.contactId} = ${table.id}` : sql`${tasks.companyId} = ${table.id}`
+    return sql`(select count(*) from ${tasks} where ${tasks.accountId} = ${ctx.accountId} and ${link} and ${tasks.status} <> 'done')`
+  }
   const columns: Record<string, SQL> =
     objectType === 'contact'
       ? {
@@ -158,6 +192,12 @@ function compileCondition(c: FilterCondition, ctx: CompileCtx, table: Table, cat
       // Latest row per person and purpose decides; no row means "unknown".
       const latest = sql`(select ${consents.status} from ${consents} where ${consents.accountId} = ${ctx.accountId} and ${consents.contactId} = ${table.id} and ${consents.purpose} = ${purpose} order by ${consents.recordedAt} desc limit 1)`
       return sql`coalesce(${latest}, 'unknown') = ${value}`
+    }
+    case 'product': {
+      // Bought in a completed order, at any time (tappa 10, Task 7).
+      const productId = uuidValue(c.value)
+      const bought = sql`exists (select 1 from ${orderLines} join ${orders} on ${orders.id} = ${orderLines.orderId} where ${orderLines.accountId} = ${ctx.accountId} and ${orderLines.productId} = ${productId} and ${orders.contactId} = ${table.id} and ${orders.status} = 'completed')`
+      return c.op === 'has_product' ? bought : sql`not ${bought}`
     }
     case 'segment': {
       const segmentId = uuidValue(c.value)

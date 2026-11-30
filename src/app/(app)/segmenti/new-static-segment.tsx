@@ -1,12 +1,15 @@
 'use client'
 
+import { useRouter } from 'next/navigation'
 import { useState, useTransition } from 'react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { saveSegment } from '@/features/segments/actions'
 
+/** A static segment: name and type; then the page of the segment, where people are added. */
 export function NewStaticSegment() {
+  const router = useRouter()
   const [name, setName] = useState('')
   const [objectType, setObjectType] = useState<'contact' | 'company'>('contact')
   const [message, setMessage] = useState<string | null>(null)
@@ -18,8 +21,8 @@ export function NewStaticSegment() {
         e.preventDefault()
         startTransition(async () => {
           const r = await saveSegment({ name, objectType, kind: 'static', entityIds: [] })
-          setMessage(r.ok ? 'Segmento creato. Aggiungi persone selezionandole negli elenchi.' : r.error)
-          if (r.ok) setName('')
+          if (!r.ok) return setMessage(r.error)
+          router.push(`/segmenti/${r.data.id}`)
         })
       }}
     >

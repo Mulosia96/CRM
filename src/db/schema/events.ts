@@ -21,6 +21,8 @@ export const events = pgTable(
     endsOn: date('ends_on').notNull(),
     place: text('place'),
     notes: text('notes'),
+    /** The mailing list where who signs up or comes to the event enters (tappa 10). Foreign key in migration 0093: email.ts already refers to events. */
+    joinListId: uuid('join_list_id'),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
   t => [

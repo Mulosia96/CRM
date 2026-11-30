@@ -6,6 +6,8 @@ import { EmptyState } from '@/components/layout/empty-state'
 import { PageHeader } from '@/components/layout/page-header'
 import { Panel } from '@/components/layout/panel'
 import { withUserDb } from '@/db/client'
+import { LinkedTo } from '@/components/links/linked-to'
+import { linksOf } from '@/features/links/service'
 import { campaignReport, peopleByOutcome, type Outcome } from '@/features/campaigns/report'
 import { getCampaign } from '@/features/campaigns/service'
 import { can } from '@/features/members/permissions'
@@ -48,12 +50,13 @@ export default async function CampaignPage({ params, searchParams }: PageProps<'
       campaign,
       report: await campaignReport(tx, ctx.account.id, id, ctx.role),
       people: await peopleByOutcome(tx, ctx.account.id, id, outcome.key),
+      links: await linksOf(tx, { accountId: ctx.account.id, role: ctx.role, modules: ctx.account.modules }, 'campaign', id),
     }
   })
   const { campaign } = data
   if (!campaign) notFound()
   if (campaign.status === 'draft') redirect(`/campagne/${id}/modifica`)
-  const { report, people } = data as Required<typeof data>
+  const { report, people, links } = data as Required<typeof data>
   const due = isWaiting(campaign)
   const delivered = report.delivered > 0 ? report.delivered : report.sent
   const share = (n: number) => (delivered > 0 ? PERCENT.format(n / delivered) : '–')
@@ -168,6 +171,7 @@ export default async function CampaignPage({ params, searchParams }: PageProps<'
           )}
         </Panel>
       )}
+      <LinkedTo groups={links} empty={null} />
     </div>
   )
 }

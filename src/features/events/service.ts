@@ -1,13 +1,15 @@
 import 'server-only'
 import { checkLimit } from '@/features/billing/limits'
-import { and, asc, desc, eq, gte, lt, sql } from 'drizzle-orm'
+import { and, asc, desc, eq, gte, isNull, lt, sql } from 'drizzle-orm'
 import { z } from 'zod'
-import { withUserDb, type Tx } from '@/db/client'
-import { campaigns, contacts, eventPeople, events, type EventPersonStatus, type EventType } from '@/db/schema'
+import { asMailRole, withUserDb, type Tx } from '@/db/client'
+import { campaigns, contacts, eventPeople, events, listSubscriptions, mailingLists, segments, timelineEvents, type EventPersonStatus, type EventType } from '@/db/schema'
+import { addSubscriptions } from '@/features/mailing-lists/service'
+import { segmentWhere } from '@/features/segments/service'
 import { phoneField, emailField } from '@/features/contacts/schema'
 import { findDuplicateContacts } from '@/features/contacts/duplicates'
 import { DEFAULT_NOTICE, recordConsent } from '@/features/gdpr/consents'
-import { requirePermission } from '@/features/members/permissions'
+import { can, requirePermission } from '@/features/members/permissions'
 import { recordTimeline } from '@/features/timeline/service'
 import { fail, ok, type ActionResult } from '@/lib/action-result'
 import type { ServiceCtx } from '@/lib/service-ctx'
@@ -174,6 +176,7 @@ export async function setEventPersonFor(ctx: ServiceCtx, eventId: string, contac
       .where(and(eq(contacts.accountId, ctx.accountId), eq(contacts.id, contactId)))
     if (!c) return fail('Contatto non trovato', 'not_found')
     await setStatus(tx, ctx, event, contactId, status)
+    if (status !== 'invited') await joinEventList(tx, ctx, event, contactId)
     return ok(null)
   })
 }
@@ -229,6 +232,119 @@ export async function quickAddPersonFor(
     }
     await setStatus(tx, ctx, event, contactId, 'registered')
     if (consentEmail) await recordConsent(tx, ctx, contactId, 'email_marketing', 'granted', `Evento: ${event.name}`, DEFAULT_NOTICE.email_marketing)
+    await joinEventList(tx, ctx, event, contactId)
     return ok({ contactId, created: !found })
   })
+}
+
+/**
+ * Who signs up or comes to the event enters the list the business chose for it (plan tappa 10, Task 7), with the
+ * same rules as every list: only with the email consent, never who left that list. It runs as the mail role, like
+ * the site forms: whoever marks people at the stand may not manage lists, the choice of the list was made by who can.
+ */
+async function joinEventList(tx: Tx, ctx: ServiceCtx, event: EventRow, contactId: string) {
+  if (!event.joinListId) return
+  const listId = event.joinListId
+  await asMailRole(tx, ctx.accountId, () => addSubscriptions(tx, ctx.accountId, listId, [contactId], 'event', ctx.userId))
+}
+
+/** The list where the people of the event enter, or none. Choosing it needs the lists too. */
+export async function setEventListFor(ctx: ServiceCtx, eventId: string, listId: string | null): Promise<ActionResult<null>> {
+  const denied = requirePermission(ctx, 'campaigns', 'edit') ?? requirePermission(ctx, 'lists', 'edit')
+  if (denied) return denied
+  return withUserDb(ctx.userId, async tx => {
+    if (listId) {
+      const [list] = await tx
+        .select({ id: mailingLists.id })
+        .from(mailingLists)
+        .where(and(eq(mailingLists.accountId, ctx.accountId), eq(mailingLists.id, listId)))
+      if (!list) return fail('Lista non trovata', 'not_found')
+    }
+    const rows = await tx
+      .update(events)
+      .set({ joinListId: listId })
+      .where(and(eq(events.accountId, ctx.accountId), eq(events.id, eventId)))
+      .returning({ id: events.id })
+    return rows.length ? ok(null) : fail('Evento non trovato', 'not_found')
+  })
+}
+
+const INVITE_MAX = 5000
+
+/** Invites at once the people of a list (who is subscribed) or of a segment of people. Who is already there stays as is. */
+export async function inviteToEventFor(
+  ctx: ServiceCtx,
+  eventId: string,
+  from: { listId: string } | { segmentId: string },
+): Promise<ActionResult<{ added: number; already: number }>> {
+  const denied = requirePermission(ctx, 'campaigns', 'edit') ?? ('segmentId' in from ? requirePermission(ctx, 'segments', 'view') : null)
+  if (denied) return denied
+  return withUserDb(ctx.userId, async tx => {
+    const event = await getEvent(tx, ctx.accountId, eventId)
+    if (!event) return fail('Evento non trovato', 'not_found')
+    let ids: string[]
+    if ('listId' in from) {
+      const [list] = await tx
+        .select({ id: mailingLists.id })
+        .from(mailingLists)
+        .where(and(eq(mailingLists.accountId, ctx.accountId), eq(mailingLists.id, from.listId)))
+      if (!list) return fail('Lista non trovata', 'not_found')
+      const rows = await tx
+        .select({ id: listSubscriptions.contactId })
+        .from(listSubscriptions)
+        .innerJoin(contacts, eq(contacts.id, listSubscriptions.contactId))
+        .where(and(eq(listSubscriptions.accountId, ctx.accountId), eq(listSubscriptions.listId, from.listId), eq(listSubscriptions.status, 'subscribed'), isNull(contacts.deletedAt)))
+        .limit(INVITE_MAX + 1)
+      ids = rows.map(r => r.id)
+    } else {
+      const [seg] = await tx
+        .select({ objectType: segments.objectType })
+        .from(segments)
+        .where(and(eq(segments.accountId, ctx.accountId), eq(segments.id, from.segmentId)))
+      if (!seg) return fail('Segmento non trovato', 'not_found')
+      if (seg.objectType !== 'contact') return fail('Si invitano le persone: scegli un segmento di persone', 'invalid')
+      const where = await segmentWhere(tx, ctx.accountId, from.segmentId, ctx.role)
+      const rows = await tx
+        .select({ id: contacts.id })
+        .from(contacts)
+        .where(and(eq(contacts.accountId, ctx.accountId), isNull(contacts.deletedAt), where))
+        .limit(INVITE_MAX + 1)
+      ids = rows.map(r => r.id)
+    }
+    if (ids.length > INVITE_MAX) return fail(`Sono più di ${INVITE_MAX.toLocaleString('it-IT')} persone: scegli un gruppo più piccolo`, 'invalid')
+    if (ids.length === 0) return ok({ added: 0, already: 0 })
+    const added = await tx
+      .insert(eventPeople)
+      .values(ids.map(contactId => ({ accountId: ctx.accountId, eventId, contactId, status: 'invited' as const })))
+      .onConflictDoNothing()
+      .returning({ contactId: eventPeople.contactId })
+    if (added.length > 0)
+      await tx.insert(timelineEvents).values(
+        added.map(r => ({
+          accountId: ctx.accountId,
+          entityType: 'contact' as const,
+          entityId: r.contactId,
+          kind: 'event_status' as const,
+          actorUserId: ctx.userId,
+          data: { eventId: event.id, eventName: event.name, status: 'invited' },
+        })),
+      )
+    return ok({ added: added.length, already: ids.length - added.length })
+  })
+}
+
+/** For the event page: the lists to choose from, and the segments of people (only for who sees them). */
+export async function eventListChoices(tx: Tx, accountId: string, role: ServiceCtx['role']) {
+  const lists =
+    can(role, 'lists', 'view') || can(role, 'campaigns', 'view')
+      ? await tx.select({ id: mailingLists.id, name: mailingLists.name }).from(mailingLists).where(eq(mailingLists.accountId, accountId)).orderBy(asc(mailingLists.name))
+      : []
+  const segs = can(role, 'segments', 'view')
+    ? await tx
+        .select({ id: segments.id, name: segments.name })
+        .from(segments)
+        .where(and(eq(segments.accountId, accountId), eq(segments.objectType, 'contact')))
+        .orderBy(asc(segments.name))
+    : []
+  return { lists, segments: segs }
 }

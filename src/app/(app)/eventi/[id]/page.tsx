@@ -12,7 +12,8 @@ import { Panel } from '@/components/layout/panel'
 import { Button } from '@/components/ui/button'
 import { withUserDb } from '@/db/client'
 import { eventReport } from '@/features/events/report'
-import { eventCampaigns, eventPeopleOf, getEvent } from '@/features/events/service'
+import { eventCampaigns, eventListChoices, eventPeopleOf, getEvent } from '@/features/events/service'
+import { EventLists } from '@/components/events/event-lists'
 import { can } from '@/features/members/permissions'
 import { getAppContext } from '@/lib/context'
 import { formatDate } from '@/lib/format'
@@ -39,10 +40,11 @@ export default async function EventPage({ params }: PageProps<'/eventi/[id]'>) {
       report: await eventReport(tx, ctx.account.id, id, ctx.role),
       people: await eventPeopleOf(tx, ctx.account.id, id),
       campaigns: await eventCampaigns(tx, ctx.account.id, id),
+      choices: can(ctx.role, 'campaigns', 'edit') ? await eventListChoices(tx, ctx.account.id, ctx.role) : { lists: [], segments: [] },
     }
   })
   if (!data) notFound()
-  const { event, report, people, campaigns } = data
+  const { event, report, people, campaigns, choices } = data
   const canEdit = can(ctx.role, 'campaigns', 'edit')
   const canAdd = canEdit && can(ctx.role, 'contacts', 'edit')
   const when = event.startsOn === event.endsOn ? formatDate(event.startsOn) : `dal ${formatDate(event.startsOn)} al ${formatDate(event.endsOn)}`
@@ -76,10 +78,26 @@ export default async function EventPage({ params }: PageProps<'/eventi/[id]'>) {
             <EventPeople eventId={event.id} people={people} canEdit={canEdit} />
           )}
         </Panel>
-        {canAdd && (
-          <Panel title="Aggiungi persona">
-            <QuickAddPerson eventId={event.id} />
-          </Panel>
+        {(canAdd || canEdit) && (
+          <div className="space-y-4">
+            {canAdd && (
+              <Panel title="Aggiungi persona">
+                <QuickAddPerson eventId={event.id} />
+              </Panel>
+            )}
+            {canEdit && (choices.lists.length > 0 || choices.segments.length > 0) && (
+              <Panel title="Liste e segmenti">
+                <EventLists
+                  eventId={event.id}
+                  joinListId={event.joinListId}
+                  lists={choices.lists}
+                  segments={choices.segments}
+                  canInvite
+                  canChooseList={can(ctx.role, 'lists', 'edit') && choices.lists.length > 0}
+                />
+              </Panel>
+            )}
+          </div>
         )}
       </div>
 

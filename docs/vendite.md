@@ -6,10 +6,10 @@ Guida per chi usa il CRM. È anche la base delle risposte dell'aiuto IA (tappa 9
 
 - Una **trattativa** è una vendita da seguire passo passo: "Sito nuovo per Rossi Srl, 4.000 €". Passa da una fase all'altra (Primo contatto, Preventivo inviato, Vinta…) finché è vinta o persa.
 - Un **preventivo** è l'offerta con le righe, i prezzi e l'IVA, in PDF. Si manda per email o si consegna a mano.
-- Il **catalogo** tiene i prodotti e i servizi che vendi, con prezzo e IVA, per scrivere un preventivo in pochi clic.
+- I **prodotti** (menu **Prodotti**) tengono quello che vendi, con prezzo e IVA, per scrivere un preventivo in pochi clic.
 - Un **promemoria** è una cosa da fare in un giorno: richiamare, mandare un preventivo, ripassare.
 
-La parte "Trattative e preventivi" si accende in **Impostazioni → Parti del CRM**. È accesa da sola per chi vende ad aziende o a tutti, spenta per chi vende solo a persone. Nel menu compaiono **Trattative** (con Preventivi e Catalogo) e **Promemoria**.
+La parte "Trattative e preventivi" si accende in **Impostazioni → Parti del CRM**. È accesa da sola per chi vende ad aziende o a tutti, spenta per chi vende solo a persone. Nel menu compaiono **Trattative** (con Preventivi), **Prodotti** e **Promemoria**.
 
 ## Trattative
 
@@ -23,14 +23,14 @@ La parte "Trattative e preventivi" si accende in **Impostazioni → Parti del CR
 
 In **Trattative → Percorsi di vendita** cambi le fasi (nome, ordine, probabilità di chiudere) e puoi creare altri percorsi, per esempio uno per i clienti nuovi e uno per i rinnovi. Al massimo 10 percorsi e 12 fasi per percorso. Una fase con trattative dentro si toglie solo dopo averle spostate.
 
-## Catalogo
+## Prodotti
 
-Da **Trattative → Catalogo**: nome, descrizione, unità (ore, pezzi…), prezzo senza IVA e aliquota (22, 10, 5, 4 % oppure esente). Un prodotto tolto dal catalogo resta nei preventivi già fatti.
+Da **Prodotti**: nome, codice, categoria, unità (ore, pezzi…), prezzo senza IVA e aliquota (22, 10, 5, 4 % oppure esente). Un prodotto già usato in un preventivo non si elimina: si archivia e resta nei preventivi già fatti. Con il piano Pro, i **listini** danno prezzi diversi a un'azienda. Tutto nella guida Prodotti.
 
 ## Preventivi
 
 1. **Nuovo preventivo** da una trattativa, da una persona, da un'azienda o da **Trattative → Preventivi**.
-2. Aggiungi le righe cercando nel catalogo o scrivendole a mano. Per ogni riga: quantità, prezzo, sconto e IVA. In fondo puoi mettere uno sconto su tutto. I totali si aggiornano mentre scrivi.
+2. Aggiungi le righe con **Aggiungi un prodotto** o scrivendole a mano. Per ogni riga: quantità, prezzo, sconto e IVA. In fondo puoi mettere uno sconto su tutto. I totali si aggiornano mentre scrivi.
 3. Scrivi titolo, note e condizioni. La validità parte da quella scelta nei **Dati dell'attività** (30 giorni se non la cambi).
 4. **Anteprima PDF** mostra il preventivo come lo vedrà il cliente.
 5. **Invia al cliente** lo manda per email con il PDF allegato, oppure **Consegnato a mano** se l'hai dato di persona.
@@ -86,8 +86,8 @@ Il modello pronto "Promemoria per un preventivo senza risposta" dopo 7 giorni ma
 
 Nei **Ruoli e permessi** la riga è "Trattative e preventivi":
 
-- **Vedere**: apre trattative, preventivi e catalogo.
-- **Creare e modificare**: crea e sposta trattative, prepara i preventivi, segna le risposte del cliente, cambia il catalogo.
+- **Vedere**: apre trattative e preventivi.
+- **Creare e modificare**: crea e sposta trattative, prepara i preventivi, segna le risposte del cliente. I prodotti hanno un permesso a parte, **Prodotti**.
 - **Cancellare**: elimina trattative e bozze di preventivo.
 - **Esportare**: scarica le trattative in Excel.
 - **Inviare o accendere**: dà il preventivo al cliente, per email o a mano. Chi ha solo "Creare e modificare" prepara la bozza e un collega la manda.
@@ -99,7 +99,6 @@ Percorsi e fasi si cambiano con il permesso "Impostazioni: Creare e modificare".
 - L'accettazione online del preventivo, con un link e la firma.
 - Le fatture.
 - L'ordine creato da solo quando una trattativa è vinta.
-- L'importazione del catalogo da Excel.
 
 ## Limiti
 

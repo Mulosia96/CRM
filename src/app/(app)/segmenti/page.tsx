@@ -4,11 +4,10 @@ import { Badge } from '@/components/ui/badge'
 import { withUserDb } from '@/db/client'
 import { countSegment, listSegments } from '@/features/segments/service'
 import { getAppContext } from '@/lib/context'
-import { NewStaticSegment } from './new-static-segment'
 import { PageHeader } from '@/components/layout/page-header'
 import { Panel } from '@/components/layout/panel'
 import { EmptyState } from '@/components/layout/empty-state'
-import { Sparkles } from 'lucide-react'
+import { Plus, Sparkles } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { assistantStateFor } from '@/features/ai/state'
 import { can } from '@/features/members/permissions'
@@ -28,12 +27,20 @@ export default async function SegmentsPage() {
       <PageHeader
         help="/guida/segmenti"
         actions={
-          ai && (
-            <Button variant="outline" nativeButton={false} render={<Link href="/segmenti/proposte" />}>
-              <Sparkles aria-hidden />
-              Proponi dei gruppi
-            </Button>
-          )
+          <>
+            {can(ctx.role, 'segments', 'edit') && (
+              <Button nativeButton={false} render={<Link href="/segmenti/nuovo" />}>
+                <Plus aria-hidden />
+                Nuovo segmento
+              </Button>
+            )}
+            {ai && (
+              <Button variant="outline" nativeButton={false} render={<Link href="/segmenti/proposte" />}>
+                <Sparkles aria-hidden />
+                Proponi dei gruppi
+              </Button>
+            )}
+          </>
         }
         title="Segmenti"
         description={
@@ -47,7 +54,7 @@ export default async function SegmentsPage() {
         {rows.length === 0 && (
           <EmptyState
             title="Ancora nessun segmento."
-            text="Apri i contatti, scegli i filtri e salva il gruppo come segmento, oppure crea qui sotto un segmento fisso."
+            text="Parti da un gruppo pronto con “Nuovo segmento”, oppure apri i contatti, scegli i filtri e salva il gruppo come segmento."
           />
         )}
         <ul className="divide-y">
@@ -74,7 +81,6 @@ export default async function SegmentsPage() {
           ))}
         </ul>
       </Panel>
-      <NewStaticSegment />
     </div>
   )
 }

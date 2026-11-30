@@ -5,7 +5,17 @@ import type { EventPersonStatus } from '@/db/schema'
 import type { ActionResult } from '@/lib/action-result'
 import { currentServiceCtx } from '@/lib/service-ctx'
 import { addOccasionFor, deleteOccasionFor } from './own-occasions'
-import { createEventFor, deleteEventFor, quickAddPersonFor, removeEventPersonFor, setEventPersonFor, updateEventFor, type EventInput } from './service'
+import {
+  createEventFor,
+  deleteEventFor,
+  inviteToEventFor,
+  quickAddPersonFor,
+  removeEventPersonFor,
+  setEventListFor,
+  setEventPersonFor,
+  updateEventFor,
+  type EventInput,
+} from './service'
 
 export async function createEvent(input: EventInput): Promise<ActionResult<{ id: string }>> {
   const r = await createEventFor(await currentServiceCtx(), input)
@@ -55,5 +65,17 @@ export async function addOccasion(input: { name: string; month: number; day: num
 export async function deleteOccasion(id: string): Promise<ActionResult<null>> {
   const r = await deleteOccasionFor(await currentServiceCtx(), id)
   if (r.ok) revalidatePath('/eventi/occasioni')
+  return r
+}
+
+export async function setEventList(eventId: string, listId: string | null): Promise<ActionResult<null>> {
+  const r = await setEventListFor(await currentServiceCtx(), eventId, listId)
+  if (r.ok) revalidatePath(`/eventi/${eventId}`)
+  return r
+}
+
+export async function inviteToEvent(eventId: string, from: { listId: string } | { segmentId: string }): Promise<ActionResult<{ added: number; already: number }>> {
+  const r = await inviteToEventFor(await currentServiceCtx(), eventId, from)
+  if (r.ok) revalidatePath(`/eventi/${eventId}`)
   return r
 }

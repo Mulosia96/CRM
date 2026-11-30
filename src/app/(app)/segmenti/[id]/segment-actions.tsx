@@ -7,7 +7,20 @@ import { Input } from '@/components/ui/input'
 import { deleteSegment, updateSegment } from '@/features/segments/actions'
 
 /** Rename and delete, each shown only to roles that may do it; a segment using data the role cannot see is not deleted from here. */
-export function SegmentActions({ id, name: initialName, canRename, canDelete }: { id: string; name: string; canRename: boolean; canDelete: boolean }) {
+export function SegmentActions({
+  id,
+  name: initialName,
+  canRename,
+  canDelete,
+  usedIn = [],
+}: {
+  id: string
+  name: string
+  canRename: boolean
+  canDelete: boolean
+  /** Where the segment is used, said before the delete. */
+  usedIn?: string[]
+}) {
   const router = useRouter()
   const [name, setName] = useState(initialName)
   const [message, setMessage] = useState<string | null>(null)
@@ -37,7 +50,8 @@ export function SegmentActions({ id, name: initialName, canRename, canDelete }: 
             variant="ghost"
             disabled={pending}
             onClick={() => {
-              if (!confirm('Eliminare il segmento? Le persone e le aziende non vengono toccate.')) return
+              const where = usedIn.length ? `\n\nÈ usato in:\n${usedIn.join('\n')}` : ''
+              if (!confirm(`Eliminare il segmento? Le persone e le aziende non vengono toccate.${where}`)) return
               startTransition(async () => {
                 const r = await deleteSegment(id)
                 if (r.ok) router.push('/segmenti')

@@ -65,6 +65,34 @@ export const APP_ACTIONS: AppAction[] = [
     permission: ['products', 'view'],
   },
   {
+    id: 'new-product',
+    label: 'Nuovo prodotto',
+    keywords: ['aggiungi', 'articolo', 'servizio', 'prezzo', 'crea'],
+    href: '/prodotti/nuovo',
+    permission: ['products', 'edit'],
+  },
+  {
+    id: 'price-lists',
+    label: 'Listini prezzi',
+    keywords: ['listino', 'prezzi', 'rivenditori', 'sconti', 'clienti'],
+    href: '/prodotti/listini',
+    permission: ['products', 'edit'],
+  },
+  {
+    id: 'tasks',
+    label: 'Attività del team',
+    keywords: ['cose da fare', 'compiti', 'assegna', 'collega', 'scadenze', 'to do'],
+    href: '/attivita',
+    permission: ['tasks', 'view'],
+  },
+  {
+    id: 'stages',
+    label: 'Fasi del lead',
+    keywords: ['percorso', 'lead', 'mql', 'sql', 'cliente', 'fase'],
+    href: '/contatti/fasi',
+    permission: ['contacts', 'view'],
+  },
+  {
     id: 'business-data',
     label: 'Dati dell’attività',
     keywords: ['impostazioni', 'partita iva', 'indirizzo', 'iban', 'preventivi', 'intestazione'],
@@ -117,7 +145,7 @@ export const APP_ACTIONS: AppAction[] = [
     href: '/report',
     permission: ['reports', 'view'],
   },
-  { id: 'new-segment', label: 'Nuovo segmento', keywords: ['gruppo', 'lista', 'filtro'], href: '/segmenti', permission: ['segments', 'edit'] },
+  { id: 'new-segment', label: 'Nuovo segmento', keywords: ['gruppo', 'lista', 'filtro', 'punti di partenza'], href: '/segmenti/nuovo', permission: ['segments', 'edit'] },
   { id: 'trash', label: 'Cestino', keywords: ['eliminati', 'recupera', 'ripristina', 'annulla'], href: '/cestino', permission: ['contacts', 'view'] },
   {
     id: 'loyalty-rules',
@@ -208,6 +236,14 @@ export const APP_ACTIONS: AppAction[] = [
     href: '/eventi/nuovo',
     module: 'events',
     permission: ['campaigns', 'edit'],
+  },
+  {
+    id: 'occasions',
+    label: 'Ricorrenze e occasioni',
+    keywords: ['calendario', 'festa', 'natale', 'anniversario', 'black friday', 'date'],
+    href: '/eventi/occasioni',
+    module: 'events',
+    permission: ['campaigns', 'view'],
   },
   {
     id: 'email-style',

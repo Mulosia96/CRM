@@ -10,6 +10,8 @@ import { TagPicker } from '@/components/tags/tag-picker'
 import { Timeline } from '@/components/timeline/timeline'
 import { Badge } from '@/components/ui/badge'
 import { withUserDb } from '@/db/client'
+import { LinkedTo } from '@/components/links/linked-to'
+import { linksOf } from '@/features/links/service'
 import { getCompany, peopleOfCompany } from '@/features/companies/service'
 import { CompanyPriceList } from '@/components/products/company-price-list'
 import { hasProductPricing } from '@/features/billing/limits'
@@ -39,6 +41,7 @@ export default async function CompanyPage({ params }: PageProps<'/aziende/[id]'>
     if (!company) return null
     return {
       company,
+      linked: await linksOf(tx, { accountId: ctx.account.id, role: ctx.role, modules: ctx.account.modules }, 'company', id),
       people: await peopleOfCompany(tx, ctx.account.id, id),
       defs: await listCustomFields(tx, ctx.account.id, 'company'),
       allTags: await listTags(tx, ctx.account.id),
@@ -113,6 +116,7 @@ export default async function CompanyPage({ params }: PageProps<'/aziende/[id]'>
             {data.priceLists.length > 0 && (
               <CompanyPriceList companyId={company.id} current={company.priceListId} lists={data.priceLists} readOnly={readOnly} />
             )}
+            <LinkedTo groups={data.linked} empty={null} />
             <TagPicker entityType="company" entityId={company.id} all={allTags} current={tags} readOnly={readOnly} />
             <section className="space-y-3">
               <h2 className="font-medium">Persone</h2>

@@ -2,8 +2,11 @@
 export const GUIDE_PAGES = [
   { slug: 'primi-passi', file: 'guida/primi-passi.md', title: 'Primi passi', summary: 'Entrare, preparare l’attività, invitare chi lavora con te.' },
   { slug: 'contatti', file: 'guida/contatti.md', title: 'Contatti e aziende', summary: 'Schede, storia, campi personalizzati, etichette, doppioni.' },
+  { slug: 'fasi', file: 'guida/fasi.md', title: 'Fasi del lead', summary: 'Il percorso da Lead a Cliente fedele, e i passaggi automatici.' },
   { slug: 'segmenti', file: 'guida/segmenti.md', title: 'Segmenti', summary: 'Gruppi di persone che si aggiornano da soli.' },
   { slug: 'import-export', file: 'guida/import-export.md', title: 'Import ed export', summary: 'Portare dentro un file Excel e scaricare i tuoi dati.' },
+  { slug: 'prodotti', file: 'guida/prodotti.md', title: 'Prodotti', summary: 'Quello che vendi, con prezzi, foto, listini e import da Excel.' },
+  { slug: 'attivita', file: 'guida/attivita.md', title: 'Attività del team', summary: 'Cose da fare, assegnate ai colleghi, con scadenze e avvisi.' },
   { slug: 'fedelta', file: 'guida/fedelta.md', title: 'Fedeltà', summary: 'Punti, premi, tessere e la cassa.' },
   { slug: 'email', file: 'guida/email.md', title: 'Email e campagne', summary: 'Mailing list, campagne, consenso e disiscrizioni.' },
   { slug: 'automazioni', file: 'automazioni.md', title: 'Automazioni', summary: 'Email che partono da sole al momento giusto.' },

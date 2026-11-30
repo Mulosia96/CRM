@@ -10,6 +10,8 @@ In **Email e campagne → Stile delle email** scegli logo, colore e piè di pagi
 
 In **Mailing list** crei gli elenchi a cui le persone si iscrivono ("Newsletter", "Offerte"). Chi si iscrive da un modulo del sito riceve un'email di conferma e entra nella lista solo dopo aver cliccato (doppia conferma).
 
+La pagina di una lista ha il riquadro **Collegato a**: le campagne, le automazioni, gli eventi e i moduli del sito che la usano. Prima di eliminarla il CRM ti dice dove è usata; se la usa un'automazione accesa, non si elimina.
+
 ## Una campagna
 
 1. **Email e campagne → Nuova campagna**: scrivi l'oggetto e componi l'email a blocchi (titolo, testo, immagine, pulsante). Puoi mettere il nome della persona con `{{nome}}`.

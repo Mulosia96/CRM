@@ -65,6 +65,7 @@ export default async function ContactsPage({ searchParams }: PageProps<'/contatt
             tags={data.allTags}
             segments={data.segments}
             companies={data.companies}
+            products={data.products}
             initial={data.filter}
             error={data.error}
           />
