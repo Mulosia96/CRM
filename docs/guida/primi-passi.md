@@ -16,7 +16,7 @@ Il CRM tiene in un posto solo le persone e le aziende con cui lavori, quello che
 
 - A sinistra (sul telefono in basso) c'è il **menu**: Inizio, Contatti, Aziende, Report e le parti accese (Ordini, Fedeltà, Trattative, Email e campagne, Eventi).
 - In alto c'è **Cerca o scrivi un'azione**: cerca persone e aziende, apre le pagine e fa le azioni rapide ("nuovo contatto", "importa", "guida"). Si apre anche con Ctrl+K (⌘K sul Mac).
-- **Aiuto**, accanto alla campanella, apre questa guida, **Scrivi all'assistenza** e **Le mie segnalazioni**.
+- **Aiuto**, accanto alla campanella, apre questa guida, **Chiedi all'aiuto** (domande a parole, con le risposte della guida), **Scrivi all'assistenza** e **Le mie segnalazioni**.
 - La **campanella** raccoglie gli avvisi per te: un promemoria, una campagna partita, un limite del piano vicino.
 
 ## La pagina Inizio

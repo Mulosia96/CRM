@@ -12,6 +12,7 @@ import { getDeal } from '@/features/sales/deals'
 import { listPipelines } from '@/features/sales/pipelines'
 import { getQuote, QUOTE_STATUS_LABEL } from '@/features/sales/quotes'
 import { getAppContext } from '@/lib/context'
+import { assistantStateFor } from '@/features/ai/state'
 import { formatDateTime } from '@/lib/format'
 import { guard } from '@/lib/guard'
 import { formatEuro } from '@/lib/money'
@@ -98,6 +99,7 @@ export default async function QuotePage({ params }: PageProps<'/trattative/preve
         canDelete={can(ctx.role, 'sales', 'delete')}
         canSend={can(ctx.role, 'sales', 'send')}
         wonStage={deal && won ? { dealId: deal.id, stageId: won.id, dealTitle: deal.title } : null}
+        ai={(await assistantStateFor({ accountId: ctx.account.id, role: ctx.role })).show}
       />
 
       {isDraft && canEdit ? (

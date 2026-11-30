@@ -37,3 +37,12 @@ async function allSections(): Promise<GuideSection[]> {
 export async function searchGuide(q: string, limit = 5): Promise<GuideHit[]> {
   return searchSections(await allSections(), q, limit)
 }
+
+/** The sections closest to a question, with their whole text (cut), for the help chat. */
+export async function guideSectionsFor(q: string, limit = 6): Promise<(GuideSection & { href: string })[]> {
+  const all = await allSections()
+  return searchSections(all, q, limit, true).map(h => {
+    const s = all.find(x => x.slug === h.slug && x.id === h.id && x.heading === h.heading)!
+    return { ...s, text: s.text.slice(0, 2500), href: `/guida/${s.slug}${s.id ? `#${s.id}` : ''}` }
+  })
+}

@@ -1,6 +1,6 @@
 # Accordo per il trattamento dei dati (art. 28 GDPR)
 
-In vigore dal [DATA]. Versione 1. Fa parte delle [condizioni del servizio](condizioni-servizio.md) di [NOME CRM].
+In vigore dal [DATA]. Versione 2. Fa parte delle [condizioni del servizio](condizioni-servizio.md) di [NOME CRM].
 
 **Titolare del trattamento:** l'attività che usa [NOME CRM] (il "Titolare"), con i dati indicati nell'account.
 
@@ -21,6 +21,8 @@ Se un'istruzione gli sembra contraria alla legge, il Responsabile lo dice subito
 | **Tipi di dati** | Dati anagrafici e di contatto; dati dell'azienda; consensi e preferenze; acquisti, punti e premi della fedeltà; partecipazione a eventi; aperture e clic delle email; note e campi personalizzati inseriti dal Titolare |
 | **Dati particolari** | Nessuno. Il Titolare si impegna a non inserire dati sanitari, giudiziari o altri dati dell'art. 9 e 10 GDPR, perché il Servizio non è pensato per questi dati |
 | **Durata** | Quella dell'abbonamento, più i 30 giorni per l'export (punto 9) |
+
+**Assistente IA.** Nel piano Pro il Servizio offre un assistente IA (fornito dal sub-responsabile Anthropic). L'assistente lavora solo quando un utente del Titolare lo chiede e riceve solo i dati necessari a quel compito: per esempio il testo di un elenco incollato, i nomi, i telefoni e gli indirizzi dei contatti scelti per essere uniformati, la foto di un biglietto da visita, i dati di contatto dei possibili doppioni, o soltanto numeri aggregati senza nomi per proporre gruppi di clienti. L'assistente propone: niente si salva e nessuna email parte senza un'azione dell'utente. Il Responsabile non salva il testo delle richieste, ma solo quante ne sono state fatte. Il fornitore dell'IA non usa i dati per addestrare i suoi modelli e li conserva per [GIORNI] giorni secondo le sue condizioni commerciali. Il Titolare può spegnere l'assistente dalle impostazioni: da quel momento nessun dato dei suoi clienti parte verso il fornitore dell'IA. La chat "Chiedi all'aiuto", disponibile per tutti i piani, riceve solo la domanda dell'utente, la pagina in cui si trova e il suo ruolo, non i dati dei clienti.
 
 ## 3. Riservatezza
 

@@ -29,5 +29,5 @@ test('an owner who has not accepted the terms accepts them before entering', asy
   await page.goto('/contatti')
   await expect(page).toHaveURL(/\/contatti$/)
   const rows = await db()`select document, version from public.legal_acceptances where account_id = ${acc.id} order by document`
-  expect(rows.map(r => `${r.document}:${r.version}`)).toEqual(['dpa:1', 'terms:1'])
+  expect(rows.map(r => `${r.document}:${r.version}`)).toEqual(['dpa:2', 'terms:1'])
 })

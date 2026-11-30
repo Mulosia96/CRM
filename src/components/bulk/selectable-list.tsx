@@ -15,6 +15,7 @@ type Common = {
   staticSegments: { id: string; name: string }[]
   isOwner: boolean
   mailingLists?: { id: string; name: string }[]
+  ai?: boolean
 }
 
 /** List with row selection, the bulk actions bar and the undo notice. */
@@ -40,6 +41,7 @@ export function SelectableList(props: Common & ({ entityType: 'contact'; rows: C
         isOwner={props.isOwner}
         mailingLists={props.mailingLists}
         onDone={onDone}
+        ai={props.ai}
       />
       {props.entityType === 'contact' ? (
         <ContactsTable rows={props.rows} customDefs={props.customDefs} tagsById={props.tagsById} onSelectionChange={setSelected} selectionResetKey={resetKey} />

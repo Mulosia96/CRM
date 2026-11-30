@@ -41,7 +41,7 @@ const stem = (w: string) => (w.length > 5 ? w.slice(0, w.length - 2) : w.length 
  * Sections that answer the question: every meaningful word counts, more in the heading than in the text.
  * "come esporto" finds the section about export even if the words are not the same.
  */
-export function searchSections(sections: GuideSection[], q: string, limit = 5): GuideHit[] {
+export function searchSections(sections: GuideSection[], q: string, limit = 5, loose = false): GuideHit[] {
   const words = fold(q)
     .split(/[^a-z0-9]+/)
     .filter(w => w.length > 1 && !STOP.has(w))
@@ -62,7 +62,8 @@ export function searchSections(sections: GuideSection[], q: string, limit = 5): 
       }
       return { s, score, found }
     })
-    .filter(x => x.found === words.length || (words.length > 2 && x.found >= words.length - 1))
+    // Loose (the help chat): any section with at least one word, best first; the AI picks what answers.
+    .filter(x => (loose ? x.found > 0 : x.found === words.length || (words.length > 2 && x.found >= words.length - 1)))
     .sort((a, b) => b.found - a.found || b.score - a.score)
   return scored.slice(0, limit).map(({ s }) => ({ slug: s.slug, page: s.page, heading: s.heading, id: s.id, snippet: snippet(s.text, words) }))
 }

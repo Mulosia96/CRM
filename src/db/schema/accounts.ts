@@ -24,6 +24,9 @@ export type BusinessData = {
   quoteValidityDays?: number
 }
 
+/** The assistant of the account (plan tappa 9, Task 4): on unless the owner switches it off, and the tone of the business. */
+export type AiSettings = { enabled?: boolean; tone?: string }
+
 export const accounts = pgTable(
   'accounts',
   {
@@ -38,6 +41,10 @@ export const accounts = pgTable(
     /** Data of the business for documents (quotes, tappa 7). */
     business: jsonb('business')
       .$type<BusinessData>()
+      .notNull()
+      .default(sql`'{}'::jsonb`),
+    ai: jsonb('ai')
+      .$type<AiSettings>()
       .notNull()
       .default(sql`'{}'::jsonb`),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),

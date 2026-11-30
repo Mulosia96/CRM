@@ -13,6 +13,7 @@ import {
   ListPlus,
   Mail,
   ShieldCheck,
+  Sparkles,
   Tag,
   Users,
   type LucideIcon,
@@ -95,6 +96,13 @@ const GROUPS: { title: string; sections: Section[] }[] = [
   {
     title: 'Abbonamento',
     sections: [
+      {
+        href: '/impostazioni/assistente',
+        title: 'Assistente IA',
+        text: 'Accendi o spegni l’assistente, descrivi il tono della tua attività, vedi i crediti.',
+        icon: Sparkles,
+        need: 'owner',
+      },
       {
         href: '/impostazioni/abbonamento',
         title: 'Abbonamento',

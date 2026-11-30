@@ -1,4 +1,5 @@
 import 'server-only'
+import { aiUsageOfMany, TRIAL_AI_CREDITS } from '@/features/ai/credits'
 import { and, eq, gte, isNull, lt, lte, or, sql } from 'drizzle-orm'
 import { adminDb } from '@/db/admin'
 import { automationRunsState, plans, subscriptions } from '@/db/schema'
@@ -84,7 +85,7 @@ export async function runBillingDaily(now: Date): Promise<{ warned: number; ende
   return { warned, ended: ended.length }
 }
 
-const LIMIT_LABEL: Record<LimitKind, string> = { users: 'utenti', contacts: 'contatti', emailsMonth: 'email del mese' }
+const LIMIT_LABEL: Record<LimitKind | 'aiCredits', string> = { users: 'utenti', contacts: 'contatti', emailsMonth: 'email del mese', aiCredits: 'crediti IA del mese' }
 
 /** A notice to the owner at 80% and at 100% of each limit, once per month and level (plan tappa 8, Task 6, Step 5). */
 export async function warnLimits(now: Date): Promise<number> {
@@ -96,21 +97,30 @@ export async function warnLimits(now: Date): Promise<number> {
       planName: plans.name,
       limits: plans.limits,
       custom: subscriptions.customLimits,
+      status: subscriptions.status,
     })
     .from(subscriptions)
     .innerJoin(plans, eq(plans.key, subscriptions.planKey))
     .where(sql`public.account_writable(${subscriptions.accountId})`)
   // Counted for all accounts at once: the job stays quick with hundreds of accounts (Task 14).
-  const usages = await usageOfMany(
-    accounts.map(a => a.accountId),
-    now,
-  )
+  const [usages, ai] = await Promise.all([
+    usageOfMany(
+      accounts.map(a => a.accountId),
+      now,
+    ),
+    aiUsageOfMany(
+      accounts.map(a => a.accountId),
+      now,
+    ),
+  ])
   let sent = 0
-  for (const { accountId, planKey, planName, limits, custom } of accounts) {
+  for (const { accountId, planKey, planName, limits, custom, status } of accounts) {
     const effective = effectiveLimits(limits, custom)
-    for (const kind of ['users', 'contacts', 'emailsMonth'] as const) {
-      const room = { used: usages.get(accountId)![kind], planKey, planName }
-      const limit = effective[kind]
+    for (const kind of ['users', 'contacts', 'emailsMonth', 'aiCredits'] as const) {
+      const used = kind === 'aiCredits' ? (ai.get(accountId)?.credits ?? 0) : usages.get(accountId)![kind]
+      const room = { used, planKey, planName }
+      const planLimit = effective[kind] ?? null
+      const limit = kind === 'aiCredits' && status === 'trialing' && planLimit !== 0 ? Math.min(planLimit ?? TRIAL_AI_CREDITS, TRIAL_AI_CREDITS) : planLimit
       if (limit === null || limit === 0) continue
       const level = room.used >= limit ? 100 : room.used >= limit * 0.8 ? 80 : 0
       if (!level) continue

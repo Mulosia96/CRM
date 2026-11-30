@@ -24,7 +24,15 @@ Simone ha deciso il 2026-11-27 di rimandare il Task 0 (nome, dominio, Amazon SES
 - [ ] `sito/config.js`: chiave gratuita di Google PageSpeed (`pagespeedKey`), limitata al dominio. Guida: `netlify/LEGGIMI.md`.
 - [ ] Scheda Google Business Profile dell'attività di Simone.
 
-## 5. Prima di vendere il CRM (fase B)
+## 5. Assistente IA (quando Simone decide di pagarlo)
+
+Scelta del 2026-11-30: l'assistente è costruito e si prova con l'IA finta; il collegamento vero aspetta.
+
+- [ ] Account sulla Console di Anthropic, tetto di spesa mensile, chiave in `ANTHROPIC_API_KEY` (locale e Render, web e worker); poi `npm run ai:check`. Guida: [`ia.md`](ia.md).
+- [ ] Prova completa sul CRM online e controllo dei costi veri in `/pannello` (`ia.md`, punto 5).
+- [ ] Segnaposto `[GIORNI]` nei documenti legali; avviso ai clienti 30 giorni prima del nuovo sub-responsabile.
+
+## 6. Prima di vendere il CRM (fase B)
 
 - [ ] Rilettura dei documenti legali da un professionista.
 - [ ] Partita IVA e fatturazione elettronica (rimandato per ora).

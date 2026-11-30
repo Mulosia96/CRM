@@ -10,6 +10,7 @@ import { can } from '@/features/members/permissions'
 import { getAppContext } from '@/lib/context'
 import { withUserDb } from '@/db/client'
 import { listMailingLists } from '@/features/mailing-lists/service'
+import { assistantStateFor } from '@/features/ai/state'
 
 export const metadata = { title: 'Contatti' }
 
@@ -63,6 +64,7 @@ export default async function ContactsPage({ searchParams }: PageProps<'/contatt
         staticSegments={data.segments.filter(s => s.kind === 'static')}
         isOwner={can(ctx.role, 'contacts', 'delete')}
         mailingLists={mailingLists}
+        ai={(await assistantStateFor({ accountId: ctx.account.id, role: ctx.role })).show && can(ctx.role, 'contacts', 'edit')}
       />
       <Pagination page={data.page} pageSize={PAGE_SIZE} total={data.total} />
     </ListPage>

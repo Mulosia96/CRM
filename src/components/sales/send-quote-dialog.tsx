@@ -8,9 +8,10 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { quoteEmailDefaults, sendQuote } from '@/features/sales/quote-actions'
+import { TextDraftHelper } from '@/components/ai/text-draft-helper'
 
 /** "Invia al cliente": the email already written, with the PDF attached; the message can be changed. */
-export function SendQuoteDialog({ quoteId, isDraft, onClose }: { quoteId: string; isDraft: boolean; onClose: () => void }) {
+export function SendQuoteDialog({ quoteId, isDraft, onClose, ai = false }: { quoteId: string; isDraft: boolean; onClose: () => void; ai?: boolean }) {
   const router = useRouter()
   const [draft, setDraft] = useState<{ to: string | null; subject: string } | null>(null)
   const [text, setText] = useState('')
@@ -44,6 +45,7 @@ export function SendQuoteDialog({ quoteId, isDraft, onClose }: { quoteId: string
               <span className="text-muted-foreground">Oggetto: </span>
               {draft.subject}
             </p>
+            {ai && !isDraft && <TextDraftHelper target={{ kind: 'quote', quoteId }} onDraft={d => setText(d.text)} />}
             <div className="space-y-1.5">
               <Label htmlFor="quote-email-text">Messaggio</Label>
               <Textarea id="quote-email-text" rows={9} value={text} onChange={e => setText(e.target.value)} maxLength={10000} />

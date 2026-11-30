@@ -1,5 +1,6 @@
 'use client'
 
+import { EmailDraftButton } from '@/components/ai/email-draft-dialog'
 import { useRouter } from 'next/navigation'
 import { useState, useTransition } from 'react'
 import { Save, Send, Trash2 } from 'lucide-react'
@@ -21,6 +22,7 @@ export function AutomationEmailEditor({
   canEdit,
   canTest,
   used,
+  ai = false,
 }: {
   automationId: string
   emailId: string
@@ -29,6 +31,7 @@ export function AutomationEmailEditor({
   canEdit: boolean
   canTest: boolean
   used: boolean
+  ai?: boolean
 }) {
   const router = useRouter()
   const [content, setContent] = useState(initial)
@@ -66,6 +69,7 @@ export function AutomationEmailEditor({
               Mandami una prova
             </Button>
           )}
+          {ai && <EmailDraftButton kind="automation" content={content} onApply={setContent} />}
           {!used && (
             <Button
               variant="outline"

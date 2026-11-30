@@ -8,6 +8,10 @@ import { NewStaticSegment } from './new-static-segment'
 import { PageHeader } from '@/components/layout/page-header'
 import { Panel } from '@/components/layout/panel'
 import { EmptyState } from '@/components/layout/empty-state'
+import { Sparkles } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { assistantStateFor } from '@/features/ai/state'
+import { can } from '@/features/members/permissions'
 
 export const metadata = { title: 'Segmenti' }
 
@@ -18,10 +22,19 @@ export default async function SegmentsPage() {
     const all = await listSegments(tx, ctx.account.id)
     return Promise.all(all.map(async s => ({ ...s, count: await countSegment(tx, ctx.account.id, s.id, ctx.role) })))
   })
+  const ai = can(ctx.role, 'segments', 'edit') && (await assistantStateFor({ accountId: ctx.account.id, role: ctx.role })).show
   return (
     <div className="mx-auto max-w-4xl space-y-4 p-4 md:p-6">
       <PageHeader
         help="/guida/segmenti"
+        actions={
+          ai && (
+            <Button variant="outline" nativeButton={false} render={<Link href="/segmenti/proposte" />}>
+              <Sparkles aria-hidden />
+              Proponi dei gruppi
+            </Button>
+          )
+        }
         title="Segmenti"
         description={
           <>

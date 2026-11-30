@@ -18,9 +18,11 @@
     "backup": "tsx scripts/backup.ts",
     "worker": "tsx --conditions=react-server src/worker/main.ts",
     "restore-check": "tsx scripts/restore-check.ts",
-    "stripe:check": "tsx scripts/stripe-check.ts"
+    "stripe:check": "tsx scripts/stripe-check.ts",
+    "ai:check": "tsx scripts/ai-check.ts"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.14.0",
     "@aws-sdk/client-s3": "^3.1152.0",
     "@aws-sdk/client-sesv2": "^3.1152.0",
     "@base-ui/react": "^1.9.0",

@@ -7,6 +7,7 @@ import { currentServiceCtx } from '@/lib/service-ctx'
 import { PaymentWait } from './payment-wait'
 import { PlanChooser } from './plan-chooser'
 import { PortalButton } from './portal-button'
+import { aiRoomFor } from '@/features/ai/credits'
 
 export const metadata = { title: 'Abbonamento' }
 
@@ -51,6 +52,7 @@ export default async function SubscriptionPage({ searchParams }: PageProps<'/imp
   if (!r.ok) throw new Error(r.error)
   const { subscription: s, summary, usage, plans, provider, hasPayment, paymentPending } = r.data
   const { esito } = await searchParams
+  const ai = await aiRoomFor(ctx.account.id)
   const renewal = s.cancelAt ?? s.currentPeriodEnd
   // The plan and the date have their own lines: the state says only what is left.
   const stateWord = s.status === 'active' && summary.label.startsWith(`Piano ${s.planName}, `) ? (s.cancelAt ? 'Disdetto' : 'Attivo') : summary.label
@@ -104,6 +106,7 @@ export default async function SubscriptionPage({ searchParams }: PageProps<'/imp
           <UsageBar label="Utenti" used={usage.users} limit={s.limits.users} />
           <UsageBar label="Contatti (persone e aziende)" used={usage.contacts} limit={s.limits.contacts} />
           <UsageBar label="Email di questo mese" used={usage.emailsMonth} limit={s.limits.emailsMonth} />
+          {ai.limit !== 0 && <UsageBar label="Crediti IA di questo mese" used={ai.used} limit={ai.limit} />}
         </div>
       </Panel>
       <PlanChooser
