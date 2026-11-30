@@ -12,6 +12,8 @@ export type AppAction = {
   /** Part and action the role needs (the same the page asks for); `owner` = only the Titolare. */
   permission?: [Area, Action]
   owner?: boolean
+  /** Only while the assistant is shown (plan Pro, key present, switched on): tappa 9. */
+  ai?: boolean
 }
 
 /** Actions reachable from the search bar. Later stages add theirs (with `module`). */
@@ -229,6 +231,48 @@ export const APP_ACTIONS: AppAction[] = [
     keywords: ['aiuto', 'problema', 'errore', 'segnala', 'supporto', 'domanda'],
     href: '/assistenza/nuova',
   },
+  {
+    id: 'ai-report',
+    label: 'Chiedi un report all’assistente',
+    keywords: ['ia', 'assistente', 'domanda', 'grafico', 'quanti', 'numeri'],
+    href: '/report/nuovo',
+    permission: ['reports', 'edit'],
+    ai: true,
+  },
+  {
+    id: 'ai-tidy',
+    label: 'Sistema un elenco',
+    keywords: ['ia', 'assistente', 'incolla', 'whatsapp', 'excel', 'importa', 'contatti'],
+    href: '/contatti/sistema',
+    permission: ['contacts', 'edit'],
+    ai: true,
+  },
+  {
+    id: 'ai-card',
+    label: 'Leggi un biglietto da visita',
+    keywords: ['ia', 'assistente', 'foto', 'fotografa', 'contatto', 'nuovo'],
+    href: '/contatti/biglietto',
+    permission: ['contacts', 'edit'],
+    ai: true,
+  },
+  {
+    id: 'ai-duplicates',
+    label: 'Trova i doppioni',
+    keywords: ['ia', 'assistente', 'duplicati', 'uguali', 'unisci', 'contatti'],
+    href: '/contatti/doppioni',
+    permission: ['contacts', 'edit'],
+    ai: true,
+  },
+  {
+    id: 'ai-segments',
+    label: 'Proponi dei gruppi di clienti',
+    keywords: ['ia', 'assistente', 'segmenti', 'gruppi', 'idee'],
+    href: '/segmenti/proposte',
+    permission: ['segments', 'edit'],
+    ai: true,
+  },
+  { id: 'ai-settings', label: 'Assistente IA', keywords: ['impostazioni', 'ia', 'intelligenza artificiale', 'tono', 'spegni'], href: '/impostazioni/assistente', owner: true },
+  { id: 'help-chat', label: 'Chiedi all’aiuto', keywords: ['aiuto', 'domanda', 'come si fa', 'chat', 'ia'], href: '/aiuto' },
   { id: 'guide', label: 'Guida del CRM', keywords: ['aiuto', 'come si fa', 'istruzioni', 'manuale', 'spiegazioni'], href: '/guida' },
   { id: 'theme-dark', label: 'Tema scuro', keywords: ['aspetto', 'notte', 'colori', 'dark'], theme: 'dark' },
   { id: 'theme-light', label: 'Tema chiaro', keywords: ['aspetto', 'giorno', 'colori', 'light'], theme: 'light' },
@@ -240,11 +284,11 @@ export function fold(text: string): string {
 }
 
 /** Actions whose label or keywords contain every word typed, hiding parts switched off and actions the role cannot use. */
-export function matchActions(q: string, modules: Modules, role: RoleGrant, actions: AppAction[] = APP_ACTIONS): AppAction[] {
+export function matchActions(q: string, modules: Modules, role: RoleGrant, actions: AppAction[] = APP_ACTIONS, aiOn = false): AppAction[] {
   const words = fold(q).split(/\s+/).filter(Boolean)
   if (words.length === 0) return []
   return actions
-    .filter(a => (!a.module || modules[a.module]) && (!a.permission || can(role, ...a.permission)) && (!a.owner || role.owner))
+    .filter(a => (!a.module || modules[a.module]) && (!a.permission || can(role, ...a.permission)) && (!a.owner || role.owner) && (!a.ai || aiOn))
     .filter(a => {
       const haystack = fold([a.label, ...a.keywords].join(' '))
       return words.every(w => haystack.includes(w))

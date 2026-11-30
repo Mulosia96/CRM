@@ -7,14 +7,14 @@ L'assistente IA è nel **piano Pro** (e nella prova gratuita). Ti aiuta a scrive
 ## Cosa fa
 
 - **Scrive email**: nell'editor di una campagna o di un'email di un'automazione premi **Fatti aiutare**, scrivi cosa vuoi dire ("promo di Natale, 10% sui soggiorni di gennaio") e scegli una delle due bozze. La bozza entra nell'editor e la modifichi come vuoi. Funziona anche per il sollecito di un preventivo e per rispondere a una persona dalla sua scheda.
-- **Sistema un elenco**: da **Contatti → Sistema un elenco** incolli un elenco disordinato (copiato da WhatsApp, da Excel, da un foglio scritto). L'assistente lo trasforma in contatti con nome, email, telefono, azienda e città, e li vedi nell'anteprima dell'import prima di importarli.
-- **Completa e uniforma**: nell'elenco dei contatti scegli le persone e premi **Fatti aiutare**. L'assistente propone telefoni nel formato giusto, province, maiuscole dei nomi. Vedi prima e dopo riga per riga e togli la spunta a quello che non ti convince.
-- **Trova i doppioni**: da **Contatti → Doppioni** il CRM trova le persone che potrebbero essere la stessa e l'assistente dice quali sembrano davvero uguali e perché. L'unione la confermi tu, una alla volta.
-- **Legge un biglietto da visita**: da **Contatti → Leggi un biglietto da visita** fai una foto (anche dal telefono). Si apre la scheda di una persona nuova già compilata, da controllare e salvare. La foto non si salva.
+- **Sistema un elenco**: dal pannello **Assistente** → **Sistema un elenco** (o cercandolo nella barra di ricerca) incolli un elenco disordinato (copiato da WhatsApp, da Excel, da un foglio scritto). L'assistente lo trasforma in contatti con nome, email, telefono, azienda e città, e li vedi in una tabella: con **Continua con l'import** passano all'anteprima dell'import, con gli stessi controlli di sempre (doppioni, consensi, limite dei contatti).
+- **Completa e uniforma**: nell'elenco dei contatti scegli le persone (fino a 200) e premi **Fatti aiutare**. L'assistente propone telefoni nel formato giusto, province, maiuscole dei nomi. Vedi prima e dopo riga per riga e togli la spunta a quello che non ti convince.
+- **Trova i doppioni**: dal pannello **Assistente** → **Trova i doppioni** il CRM cerca le persone con la stessa email, lo stesso telefono o lo stesso nome e l'assistente dice quali sembrano davvero uguali e perché. L'unione la confermi tu, un gruppo alla volta: resta il contatto più vecchio, gli altri vanno nel cestino e puoi annullare. Per unire serve anche il permesso di modificare ordini e punti, che passano alla persona che resta.
+- **Legge un biglietto da visita**: dal pannello **Assistente** → **Leggi un biglietto da visita** fai una foto (anche dal telefono). Si apre un modulo già compilato con la persona e la sua azienda: lo controlli e lo salvi. Se l'azienda c'è già nel CRM la persona viene collegata a quella, altrimenti l'azienda si crea. La foto non si salva. Il contatto nasce senza consenso alle email promozionali.
 - **Report a parole**: nella pagina di un report nuovo, o dal pannello dell'assistente, scrivi una domanda ("quanto ho venduto a ottobre?"). Si apre il report già pronto con una frase che dice cosa ha capito: puoi cambiarlo e salvarlo.
-- **Propone dei gruppi**: da **Segmenti → Gruppi proposti** l'assistente guarda i numeri della tua attività (senza nomi né email) e propone gruppi utili, come "a rischio di non tornare", con quante persone ci sono e perché. Spunti quelli da salvare come segmenti.
+- **Propone dei gruppi**: da **Segmenti → Proponi dei gruppi** l'assistente guarda i numeri della tua attività (senza nomi né email) e propone gruppi utili, come "a rischio di non tornare", con quante persone ci sono e perché. Spunti quelli da salvare come segmenti dinamici. I gruppi vuoti, o con filtri che il CRM non accetta, non si vedono.
 
-Il pulsante **Assistente** in alto apre un pannello con quello che puoi fare nella pagina in cui sei.
+Il pulsante **Assistente** in alto apre un pannello con tutto quello che puoi fare, e i crediti che restano. Le stesse cose si trovano anche nella barra di ricerca.
 
 ## Cosa non fa
 
@@ -23,6 +23,15 @@ Il pulsante **Assistente** in alto apre un pannello con quello che puoi fare nel
 - **Non salva** niente senza il tuo clic: ogni modifica di più contatti diventa un'operazione che puoi **annullare per 30 giorni** dal **Cestino**.
 - Vede solo i dati della tua attività, e solo quelli che servono per la richiesta.
 - Fa solo quello che il tuo ruolo può fare: chi non può modificare i contatti non vede "Completa e uniforma".
+
+## Chiedi all'aiuto
+
+Da **Aiuto → Chiedi all'aiuto** fai una domanda su come si usa il CRM ("come esporto i contatti di Milano?"). Risponde con quello che c'è in questa guida e ti dà i link alle parti giuste. Se il CRM non fa una cosa, te lo dice.
+
+- È per **tutti i piani** e tutti i ruoli, anche in sola lettura, e **non usa crediti**. Ogni attività ha fino a **100 domande al mese**; dopo, al posto della risposta vedi le parti della guida che ne parlano.
+- La conversazione resta nella pagina e **non si salva**.
+- Nei **casi gravi** (dati spariti o sbagliati, impossibile entrare, email partite per errore, pagamenti, privacy, una persona che chiede dei suoi dati) l'aiuto non prova a risolvere: apre la segnalazione all'assistenza già compilata con la conversazione. La controlli e la invii tu; ti risponde una persona entro un giorno lavorativo.
+- **Scrivi all'assistenza** resta sempre lì, anche quando l'aiuto non risponde.
 
 ## Crediti IA
 

@@ -85,4 +85,10 @@ describe('actions of tappa 4', () => {
     expect(labels('fiera', 'marketing', { ...allOn, events: false })).not.toContain('Nuovo evento')
     expect(labels('logo email', 'titolare')).toContain('Stile delle email')
   })
+
+  test('le azioni dell’assistente solo quando l’assistente si vede', () => {
+    expect(matchActions('biglietto', allOn, grantFor('titolare')).map(a => a.id)).not.toContain('ai-card')
+    expect(matchActions('biglietto', allOn, grantFor('titolare'), undefined, true).map(a => a.id)).toContain('ai-card')
+    expect(matchActions('biglietto', allOn, grantFor('sola_lettura'), undefined, true).map(a => a.id)).not.toContain('ai-card')
+  })
 })

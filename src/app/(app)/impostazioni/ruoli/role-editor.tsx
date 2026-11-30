@@ -124,6 +124,10 @@ export function RoleEditor({ role, roles, onDone }: { role: EditableRole | null;
         modificare” salva report e dashboard e decide chi li vede; “Esportare” scarica in Excel e come immagine. Ognuno vede solo i dati delle parti del CRM che
         il suo ruolo può vedere.
       </p>
+      <p className="text-sm text-muted-foreground">
+        Assistente IA: chi può modificare una cosa può farsi aiutare a modificarla (per esempio chi crea le campagne chiede le bozze, chi modifica i contatti
+        sistema un elenco). L’assistente propone e basta: salva sempre la persona, con i permessi del suo ruolo. La chat Aiuto è per tutti.
+      </p>
       <p className="text-sm text-muted-foreground">{roleSummary(permissions)}</p>
       {error && (
         <p role="alert" className="text-sm text-destructive">

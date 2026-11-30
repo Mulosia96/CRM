@@ -66,6 +66,17 @@ const ACTION_LABEL: Record<AuditAction, string> = {
   ai_segments_saved: 'Gruppi proposti dall’assistente salvati',
 }
 
+const DRAFT_KIND: Record<string, string> = { campaign: 'campagna', automation: 'automazione', quote: 'sollecito di un preventivo', reply: 'risposta a una persona' }
+
+/** A few words more for the entries of the assistant: how many contacts or groups, which kind of draft. */
+function aiDetail(action: string, details: unknown): string | null {
+  const d = (details ?? {}) as { count?: unknown; kind?: unknown }
+  if (action === 'ai_changes_saved' && typeof d.count === 'number') return d.count === 1 ? '1 contatto' : `${d.count} contatti`
+  if (action === 'ai_segments_saved' && typeof d.count === 'number') return d.count === 1 ? '1 gruppo' : `${d.count} gruppi`
+  if (action === 'ai_draft_used' && typeof d.kind === 'string') return DRAFT_KIND[d.kind] ?? null
+  return null
+}
+
 export default async function AuditPage({ searchParams }: PageProps<'/impostazioni/registro'>) {
   const ctx = await getAppContext()
   guard(ctx, 'settings', 'edit')
@@ -111,7 +122,10 @@ export default async function AuditPage({ searchParams }: PageProps<'/impostazio
         {entries.length === 0 && <li className="p-3 text-sm text-muted-foreground">Nessuna voce.</li>}
         {entries.map(e => (
           <li key={e.id} className="p-3">
-            <p className="font-medium">{ACTION_LABEL[e.action] ?? e.action}</p>
+            <p className="font-medium">
+              {ACTION_LABEL[e.action] ?? e.action}
+              {aiDetail(e.action, e.details) && <span className="font-normal text-muted-foreground"> ({aiDetail(e.action, e.details)})</span>}
+            </p>
             <p className="text-sm text-muted-foreground">
               {formatDateTime(e.createdAt)} · {e.actorUserId ? (emailOf.get(e.actorUserId) ?? 'utente non più presente') : 'sistema'}
             </p>
