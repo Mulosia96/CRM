@@ -89,3 +89,8 @@ export async function saveProposedSegments(items: { name: string; definition: im
   if (r.ok) revalidatePath('/segmenti')
   return r
 }
+
+export async function askHelp(input: { question: string; page: string | null; history: { role: 'user' | 'assistant'; text: string }[] }) {
+  const { askHelpFor } = await import('./tasks/help')
+  return askHelpFor(await currentServiceCtx(), input)
+}

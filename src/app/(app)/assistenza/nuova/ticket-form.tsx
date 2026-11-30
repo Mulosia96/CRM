@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useTransition } from 'react'
+import { useState, useSyncExternalStore, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { Panel } from '@/components/layout/panel'
 import { Button } from '@/components/ui/button'
@@ -8,6 +8,7 @@ import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { LAST_ERROR_KEY } from '@/components/app-shell/help-menu'
 import { createTicket } from '@/features/support/actions'
+import { HELP_CHAT_KEY, type HelpChatHandoff } from '@/components/ai/help-handoff'
 
 const SEVERITIES = [
   { key: 'blocking', label: 'Non riesco a lavorare' },
@@ -15,10 +16,29 @@ const SEVERITIES = [
   { key: 'question', label: 'Una domanda' },
 ] as const
 
-export function TicketForm({ from }: { from: string | null }) {
+const noSubscribe = () => () => {}
+const readHandoff = () => {
+  try {
+    return sessionStorage.getItem(HELP_CHAT_KEY)
+  } catch {
+    return null
+  }
+}
+
+/** A serious case from "Chiedi all'aiuto": the form opens with the conversation and the severity, to check and send. */
+export function ChatTicketForm({ from }: { from: string | null }) {
+  const raw = useSyncExternalStore(noSubscribe, readHandoff, () => null)
+  let initial: HelpChatHandoff | undefined
+  try {
+    initial = raw ? (JSON.parse(raw) as HelpChatHandoff) : undefined
+  } catch {}
+  return <TicketForm key={raw ?? ''} from={from} initial={initial} />
+}
+
+export function TicketForm({ from, initial }: { from: string | null; initial?: HelpChatHandoff }) {
   const router = useRouter()
-  const [severity, setSeverity] = useState<(typeof SEVERITIES)[number]['key']>('problem')
-  const [message, setMessage] = useState('')
+  const [severity, setSeverity] = useState<(typeof SEVERITIES)[number]['key']>(initial?.severity ?? 'problem')
+  const [message, setMessage] = useState(initial?.message ?? '')
   const [tech, setTech] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [pending, start] = useTransition()

@@ -8,7 +8,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 
 export const LAST_ERROR_KEY = 'crm:last-error'
 
-/** "Aiuto" in the top bar (plan tappa 8, Task 10): the guide, writing to the support, the person's own requests. */
+/** "Aiuto" in the top bar (plan tappa 8, Task 10): the guide, the help chat (tappa 9), writing to the support, the person's own requests. */
 export function HelpMenu() {
   const router = useRouter()
   const pathname = usePathname()
@@ -37,6 +37,7 @@ export function HelpMenu() {
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
         <DropdownMenuItem onClick={() => router.push('/guida')}>Guida del CRM</DropdownMenuItem>
+        <DropdownMenuItem onClick={() => router.push(`/aiuto?da=${encodeURIComponent(pathname)}`)}>Chiedi all’aiuto</DropdownMenuItem>
         <DropdownMenuItem onClick={() => router.push(`/assistenza/nuova?da=${encodeURIComponent(pathname)}`)}>Scrivi all’assistenza</DropdownMenuItem>
         <DropdownMenuItem onClick={() => router.push('/assistenza')}>Le mie segnalazioni</DropdownMenuItem>
       </DropdownMenuContent>
