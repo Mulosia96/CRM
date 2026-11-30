@@ -3,7 +3,7 @@
 - Leggi sempre `PROGETTO.md` all'inizio di ogni sessione: è la memoria del progetto.
 - A fine sessione aggiorna `PROGETTO.md` (decisioni, domande aperte, registro sessioni, % contesto chiaro, data ultimo aggiornamento).
 - Lingua di lavoro: italiano.
-- Fase attuale: tappa 9 (assistente IA e piano Pro) costruita con l'IA finta sul ramo della PR #9 (`docs/superpowers/plans/2026-11-29-tappa-9-assistente-ia.md`). Simone non vuole spese per l'IA finché il CRM non guadagna: niente chiave di Anthropic finché non lo chiede (guida `docs/ia.md`, `npm run ai:check`). Tappe 5–8 unite in `main` (guide: `docs/vendite.md`, `docs/stripe.md`). Next.js 16.4.6. Tappa 4: manca la prova di invio vero con Simone (Task 17, dopo il suo Task 0: dominio, Amazon SES, DNS, CRM online in prova).
+- Fase attuale: tappe 1–9 unite in `main` (tappa 9, assistente IA, con l'IA finta, PR #9). Proposta delle tappe 10–16 (richieste di Simone del 2026-11-30) in `docs/superpowers/plans/2026-11-30-nuove-richieste.md`, da approvare prima di costruire. Simone non vuole spese per l'IA finché il CRM non guadagna: niente chiave di Anthropic finché non lo chiede (guida `docs/ia.md`, `npm run ai:check`). Tappe 5–8 unite in `main` (guide: `docs/vendite.md`, `docs/stripe.md`). Next.js 16.4.6. Tappa 4: manca la prova di invio vero con Simone (Task 17, dopo il suo Task 0: dominio, Amazon SES, DNS, CRM online in prova).
 - Task 0 rimandato da Simone il 2026-11-27: la lista di cosa attivare dopo è `docs/da-attivare.md`; bozze legali in `docs/legale/`.
 
 ## Sviluppo
