@@ -221,7 +221,7 @@ export function BlockPanel({ block, onChange, readOnly }: { block: Block; onChan
         {block.type === 'divider' && <p className="text-sm text-muted-foreground">Una linea sottile per separare le parti dell’email.</p>}
         {(block.type === 'logo' || block.type === 'footer') && (
           <p className="text-sm text-muted-foreground">
-            Si prende dallo stile delle email (Impostazioni → Stile delle email).
+            Si prende dallo stile delle email (Email e campagne → Stile delle email).
             {block.type === 'footer' && ' Resta sempre in fondo, con il link per non ricevere più email.'}
           </p>
         )}

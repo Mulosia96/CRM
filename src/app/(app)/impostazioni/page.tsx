@@ -1,17 +1,12 @@
 import Link from 'next/link'
 import {
   Building2,
-  CalendarHeart,
   CreditCard,
   Download,
-  FileText,
-  Gift,
   Globe,
-  Handshake,
   History,
   LayoutGrid,
   ListPlus,
-  Mail,
   ShieldCheck,
   Sparkles,
   Tag,
@@ -67,30 +62,6 @@ const GROUPS: { title: string; sections: Section[] }[] = [
         module: 'sales',
         need: ['settings', 'view'],
       },
-      {
-        href: '/impostazioni/vendite',
-        title: 'Percorsi di vendita',
-        text: 'Le fasi delle trattative, dal primo contatto al sì.',
-        icon: Handshake,
-        module: 'sales',
-        need: ['sales', 'view'],
-      },
-      {
-        href: '/impostazioni/email',
-        title: 'Stile delle email',
-        text: 'Logo, colore e piè di pagina di ogni email.',
-        icon: Mail,
-        module: 'campaigns',
-        need: ['campaigns', 'view'],
-      },
-      {
-        href: '/impostazioni/occasioni',
-        title: 'Ricorrenze',
-        text: 'Le date della tua attività da ricordare ogni anno, come l’anniversario.',
-        icon: CalendarHeart,
-        module: 'campaigns',
-        need: ['campaigns', 'view'],
-      },
     ],
   },
   {
@@ -126,23 +97,8 @@ const GROUPS: { title: string; sections: Section[] }[] = [
     ],
   },
   {
-    title: 'Fedeltà e siti',
+    title: 'Siti',
     sections: [
-      {
-        href: '/impostazioni/fedelta',
-        title: 'Regole della fedeltà',
-        text: 'Punti per euro, premi, regalo di compleanno e livelli.',
-        icon: Gift,
-        module: 'loyalty',
-        need: ['loyalty_rules', 'view'],
-      },
-      {
-        href: '/impostazioni/moduli',
-        title: 'Moduli per il sito',
-        text: 'Un modulo di contatto da incollare nel tuo sito: chi lo compila arriva tra i contatti.',
-        icon: FileText,
-        need: ['sites', 'view'],
-      },
       {
         href: '/impostazioni/siti',
         title: 'Siti collegati',

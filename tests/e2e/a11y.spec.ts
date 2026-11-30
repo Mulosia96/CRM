@@ -163,7 +163,7 @@ for (const theme of ['dark', 'light'] as const) {
       '/trattative/preventivi',
       quote,
       '/promemoria',
-      '/impostazioni/vendite',
+      '/trattative/impostazioni',
       '/impostazioni/attivita',
     ]) {
       await page.goto(path)
@@ -193,7 +193,7 @@ for (const theme of ['dark', 'light'] as const) {
       `/liste/${list}`,
       '/eventi',
       '/eventi/nuovo',
-      '/impostazioni/email',
+      '/campagne/stile',
     ]) {
       await page.goto(path)
       await expect(page.locator('html')).toHaveClass(new RegExp(`\\b${theme}\\b`))

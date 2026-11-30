@@ -7,7 +7,7 @@ import { addStageFor, archivePipelineFor, createPipelineFor, deleteStageFor, mov
 
 async function done<T>(r: Promise<ActionResult<T>>): Promise<ActionResult<T>> {
   const out = await r
-  revalidatePath('/impostazioni/vendite')
+  revalidatePath('/trattative/impostazioni')
   revalidatePath('/trattative')
   return out
 }

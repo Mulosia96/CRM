@@ -12,4 +12,4 @@ Un **evento** è una fiera, una serata, una promozione con una data. Da **Eventi
 
 ## Ricorrenze
 
-In **Impostazioni → Ricorrenze** metti le date della tua attività che tornano ogni anno (l'anniversario, l'apertura stagionale). 21 giorni prima la pagina **Inizio** te le ricorda, insieme a quelle del calendario italiano (San Valentino, Festa della mamma, Black Friday…), così hai il tempo di preparare una campagna.
+In **Eventi → Ricorrenze** metti le date della tua attività che tornano ogni anno (l'anniversario, l'apertura stagionale). 21 giorni prima la pagina **Inizio** te le ricorda, insieme a quelle del calendario italiano (San Valentino, Festa della mamma, Black Friday…), così hai il tempo di preparare una campagna.

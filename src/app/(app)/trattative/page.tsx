@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { Plus } from 'lucide-react'
+import { Plus, Settings2 } from 'lucide-react'
 import { PageHeader } from '@/components/layout/page-header'
 import { EmptyState } from '@/components/layout/empty-state'
 import { DealBoard } from '@/components/sales/deal-board'
@@ -71,6 +71,10 @@ export default async function DealsPage({ searchParams }: PageProps<'/trattative
             )}
             <Button size="sm" variant="outline" nativeButton={false} render={<Link href="/trattative/preventivi" />}>
               Preventivi
+            </Button>
+            <Button size="sm" variant="outline" nativeButton={false} render={<Link href="/trattative/impostazioni" />}>
+              <Settings2 aria-hidden />
+              Percorsi di vendita
             </Button>
             {table && can(ctx.role, 'sales', 'export') && (
               <Button size="sm" variant="outline" nativeButton={false} render={<a href={`/trattative/excel${query({})}`} />}>

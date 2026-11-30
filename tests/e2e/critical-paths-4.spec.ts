@@ -160,7 +160,7 @@ test.describe('tappa 4: email, liste, eventi', () => {
     const { accountId } = loggedInOwner
     await setModules(accountId, { campaigns: true })
     await addList(accountId, 'Newsletter')
-    await page.goto('/impostazioni/moduli')
+    await page.goto('/contatti/moduli')
     await page.getByLabel('Nome del modulo').fill('Iscriviti')
     await page.getByLabel('Iscrivi alla lista').selectOption({ label: 'Newsletter' })
     await page.getByRole('button', { name: 'Crea modulo' }).click()

@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { Plus } from 'lucide-react'
+import { CalendarHeart, Plus } from 'lucide-react'
 import { OccasionsCalendar } from '@/components/events/occasions-calendar'
 import { EmptyState } from '@/components/layout/empty-state'
 import { PageHeader } from '@/components/layout/page-header'
@@ -54,12 +54,18 @@ export default async function EventsPage() {
         title="Eventi"
         description="Promozioni e eventi dal vivo, con le persone che partecipano e le campagne che li annunciano."
         actions={
-          can(ctx.role, 'campaigns', 'edit') && (
-            <Button nativeButton={false} render={<Link href="/eventi/nuovo" />}>
-              <Plus aria-hidden />
-              Nuovo evento
+          <>
+            {can(ctx.role, 'campaigns', 'edit') && (
+              <Button nativeButton={false} render={<Link href="/eventi/nuovo" />}>
+                <Plus aria-hidden />
+                Nuovo evento
+              </Button>
+            )}
+            <Button variant="outline" nativeButton={false} render={<Link href="/eventi/occasioni" />}>
+              <CalendarHeart aria-hidden />
+              Ricorrenze
             </Button>
-          )
+          </>
         }
       />
       <Panel title="Prossimi" className="p-0 [&>div]:px-4 [&>div]:pt-4">
@@ -75,7 +81,7 @@ export default async function EventsPage() {
       <Panel id="occasioni" title="Occasioni dei prossimi tre mesi" className="scroll-mt-20">
         <OccasionsCalendar
           occasions={upcomingOccasions(own, today, 90)}
-          settingsHref={can(ctx.role, 'campaigns', 'edit') ? '/impostazioni/occasioni' : undefined}
+          settingsHref={can(ctx.role, 'campaigns', 'edit') ? '/eventi/occasioni' : undefined}
         />
       </Panel>
       {past.length > 0 && (

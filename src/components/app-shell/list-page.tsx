@@ -15,6 +15,8 @@ type Props = {
   canExport: boolean
   filters?: React.ReactNode
   bulkActions?: React.ReactNode
+  /** Links to the settings of this part (tappa 10: the settings live next to their part). */
+  extraActions?: React.ReactNode
   children: React.ReactNode
 }
 
@@ -22,7 +24,7 @@ type Props = {
  * Every list page has the same header: title, then "Nuovo", "Importa" and "Esporta"
  * always visible (design §8). On narrow screens they stay visible as compact buttons.
  */
-export function ListPage({ title, description, help, newHref, importHref, exportControl, canExport, filters, bulkActions, children }: Props) {
+export function ListPage({ title, description, help, newHref, importHref, exportControl, canExport, filters, bulkActions, extraActions, children }: Props) {
   return (
     <div className="mx-auto max-w-7xl space-y-4 p-4 md:p-6">
       <PageHeader
@@ -51,6 +53,7 @@ export function ListPage({ title, description, help, newHref, importHref, export
                 Esporta
               </Button>
             )}
+            {extraActions}
           </>
         }
       />

@@ -1,5 +1,7 @@
 import { guard } from '@/lib/guard'
 import Link from 'next/link'
+import { FileText } from 'lucide-react'
+import { Button } from '@/components/ui/button'
 import { ListPage } from '@/components/app-shell/list-page'
 import { ExportMenu } from '@/components/export-menu'
 import { SelectableList } from '@/components/bulk/selectable-list'
@@ -32,6 +34,14 @@ export default async function ContactsPage({ searchParams }: PageProps<'/contatt
       importHref={can(ctx.role, 'contacts', 'edit') ? '/importa?tipo=persone' : undefined}
       canExport={can(ctx.role, 'contacts', 'export')}
       exportControl={<ExportMenu object="contact" />}
+      extraActions={
+        can(ctx.role, 'sites', 'view') && (
+          <Button size="sm" variant="outline" nativeButton={false} render={<Link href="/contatti/moduli" />}>
+            <FileText aria-hidden />
+            Moduli per il sito
+          </Button>
+        )
+      }
       filters={
         <div className="space-y-2">
           <ListSearch placeholder="Cerca per nome, email o telefono" />

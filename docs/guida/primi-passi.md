@@ -26,7 +26,7 @@ Mostra quello che conta oggi: i promemoria del giorno, le ricorrenze in arrivo (
 ## Da dove partire
 
 1. **Importa i clienti** che hai già in Excel o in un altro programma (vedi la guida Import ed export).
-2. Compila **Impostazioni → Dati dell'attività** e **Stile delle email** se mandi preventivi o email.
+2. Compila **Impostazioni → Dati dell'attività** e **Email e campagne → Stile delle email** se mandi preventivi o email.
 3. **Invita chi lavora con te** in **Impostazioni → Utenti** e scegli il ruolo di ognuno.
 
 ## Se qualcosa non va

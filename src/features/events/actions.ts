@@ -48,12 +48,12 @@ export async function quickAddPerson(
 
 export async function addOccasion(input: { name: string; month: number; day: number }): Promise<ActionResult<{ id: string }>> {
   const r = await addOccasionFor(await currentServiceCtx(), input)
-  if (r.ok) revalidatePath('/impostazioni/occasioni')
+  if (r.ok) revalidatePath('/eventi/occasioni')
   return r
 }
 
 export async function deleteOccasion(id: string): Promise<ActionResult<null>> {
   const r = await deleteOccasionFor(await currentServiceCtx(), id)
-  if (r.ok) revalidatePath('/impostazioni/occasioni')
+  if (r.ok) revalidatePath('/eventi/occasioni')
   return r
 }

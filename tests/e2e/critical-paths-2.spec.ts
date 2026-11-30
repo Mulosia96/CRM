@@ -8,7 +8,7 @@ test('1. turn on loyalty, set the rules, "Fedeltà" appears in the menu', async 
   await page.goto('/impostazioni/parti')
   await page.getByRole('switch', { name: 'Fedeltà' }).click()
   await expect(page.getByRole('switch', { name: 'Fedeltà' })).toBeChecked()
-  await page.goto('/impostazioni/fedelta')
+  await page.goto('/fedelta/regole')
   await page.getByLabel('Punti per ogni euro').fill('2')
   await page.getByRole('button', { name: 'Salva regole' }).click()
   await expect(page.getByText('Regole salvate')).toBeVisible()

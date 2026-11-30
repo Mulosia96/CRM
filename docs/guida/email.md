@@ -4,7 +4,7 @@ Guida per chi usa il CRM. È anche la base delle risposte dell'aiuto IA (tappa 9
 
 ## Prima di iniziare
 
-In **Impostazioni → Stile delle email** scegli logo, colore e piè di pagina: valgono per ogni email della tua attività.
+In **Email e campagne → Stile delle email** scegli logo, colore e piè di pagina: valgono per ogni email della tua attività.
 
 ## Mailing list
 

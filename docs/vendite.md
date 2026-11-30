@@ -21,7 +21,7 @@ La parte "Trattative e preventivi" si accende in **Impostazioni → Parti del CR
 
 ### Percorsi e fasi
 
-In **Impostazioni → Vendite** cambi le fasi (nome, ordine, probabilità di chiudere) e puoi creare altri percorsi, per esempio uno per i clienti nuovi e uno per i rinnovi. Al massimo 10 percorsi e 12 fasi per percorso. Una fase con trattative dentro si toglie solo dopo averle spostate.
+In **Trattative → Percorsi di vendita** cambi le fasi (nome, ordine, probabilità di chiudere) e puoi creare altri percorsi, per esempio uno per i clienti nuovi e uno per i rinnovi. Al massimo 10 percorsi e 12 fasi per percorso. Una fase con trattative dentro si toglie solo dopo averle spostate.
 
 ## Catalogo
 
@@ -35,7 +35,7 @@ Da **Trattative → Catalogo**: nome, descrizione, unità (ore, pezzi…), prezz
 4. **Anteprima PDF** mostra il preventivo come lo vedrà il cliente.
 5. **Invia al cliente** lo manda per email con il PDF allegato, oppure **Consegnato a mano** se l'hai dato di persona.
 
-Nel PDF ci sono il logo e il colore scelti in **Impostazioni → Stile delle email** e i dati di **Impostazioni → Dati dell'attività** (ragione sociale, partita IVA, indirizzo, IBAN). Compilali prima del primo preventivo.
+Nel PDF ci sono il logo e il colore scelti in **Email e campagne → Stile delle email** e i dati di **Impostazioni → Dati dell'attività** (ragione sociale, partita IVA, indirizzo, IBAN). Compilali prima del primo preventivo.
 
 ### Numero e versioni
 

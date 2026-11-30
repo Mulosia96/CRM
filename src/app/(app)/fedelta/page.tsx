@@ -1,6 +1,7 @@
 import { guardAny } from '@/lib/guard'
 import Link from 'next/link'
-import { Store } from 'lucide-react'
+import { Gift, Store } from 'lucide-react'
+import { can } from '@/features/members/permissions'
 import { Button } from '@/components/ui/button'
 import { withUserDb } from '@/db/client'
 import { birthdaysToday, loyaltyOverview } from '@/features/loyalty/desk'
@@ -25,10 +26,18 @@ export default async function LoyaltyPage() {
         title="Fedeltà"
         description="Raccolta punti, premi e livelli dei tuoi clienti."
         actions={
-          <Button size="lg" nativeButton={false} render={<Link href="/fedelta/cassa" />}>
-            <Store aria-hidden />
-            Apri la cassa
-          </Button>
+          <>
+            <Button size="lg" nativeButton={false} render={<Link href="/fedelta/cassa" />}>
+              <Store aria-hidden />
+              Apri la cassa
+            </Button>
+            {can(ctx.role, 'loyalty_rules', 'view') && (
+              <Button size="lg" variant="outline" nativeButton={false} render={<Link href="/fedelta/regole" />}>
+                <Gift aria-hidden />
+                Regole e premi
+              </Button>
+            )}
+          </>
         }
       />
       <section className="grid grid-cols-2 gap-3">

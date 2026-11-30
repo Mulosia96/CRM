@@ -32,7 +32,7 @@ Al massimo 20 automazioni accese per attività.
 ## Le regole che il CRM rispetta sempre
 
 - Le email partono solo a chi ha dato il **consenso** alle email promozionali e non si è disiscritto.
-- Partono solo tra le **8 e le 21** (la fascia si cambia in Impostazioni → Email). Fuori fascia aspettano l’apertura successiva.
+- Partono solo tra le **8 e le 21** (la fascia si cambia in Email e campagne → Stile delle email). Fuori fascia aspettano l’apertura successiva.
 - Il CRM **consiglia** di non mandare più di 3 email promozionali a settimana alla stessa persona: è un consiglio, non un limite.
 - Chi si **disiscrive** da un’email di automazione esce da tutte le automazioni. Chi va nel **cestino** esce; se lo ripristini non rientra da solo.
 
