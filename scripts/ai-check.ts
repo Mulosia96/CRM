@@ -23,7 +23,7 @@ async function main() {
     return
   }
   if (!key.startsWith('sk-ant-')) console.log('  ! La chiave non inizia con sk-ant-: controlla di aver copiato quella giusta.')
-  console.log(`  ✓ Chiave presente (finisce con …${key.slice(-4)})`)
+  console.log('  ✓ Chiave presente')
   console.log(`  ✓ Modello: ${model}${process.env.AI_HELP_MODEL ? `; chat di aiuto: ${process.env.AI_HELP_MODEL}` : ''}`)
   const client = new Anthropic({ maxRetries: 1, timeout: 30_000 })
   for (const m of [...new Set([model, process.env.AI_HELP_MODEL].filter((x): x is string => !!x))]) {

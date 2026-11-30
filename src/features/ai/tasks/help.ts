@@ -49,7 +49,7 @@ const schema = z.object({
 
 const SERIOUS_WORDS: [SeriousCategory, RegExp][] = [
   ['person_request', /cancellare i suoi dati|i suoi dati|chiede (di|i)/i],
-  ['data', /spariti|sparit[oa]|cancellat|persi|non (ci sono|trovo) più/i],
+  ['data', /spariti|sparit[oa]|cancellat|\bpers[oi]\b|non (ci sono|trovo) più/i],
   ['login', /non riesc[eo] (a |ad )?(entrare|accedere)|password/i],
   ['emails', /partit[ea] per errore|mandat[ea] per sbaglio|inviat[ea] per errore/i],
   ['payments', /pagament|addebit|fattur|carta/i],
