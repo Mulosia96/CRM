@@ -77,3 +77,15 @@ export async function findDuplicates() {
   const { findDuplicatesFor } = await import('./tasks/duplicates')
   return findDuplicatesFor(await currentServiceCtx())
 }
+
+export async function proposeSegments() {
+  const { proposeSegmentsFor } = await import('./tasks/segments')
+  return proposeSegmentsFor(await currentServiceCtx())
+}
+
+export async function saveProposedSegments(items: { name: string; definition: import('@/features/segments/types').FilterGroup }[]) {
+  const { saveProposedSegmentsFor } = await import('./tasks/segments')
+  const r = await saveProposedSegmentsFor(await currentServiceCtx(), items)
+  if (r.ok) revalidatePath('/segmenti')
+  return r
+}
