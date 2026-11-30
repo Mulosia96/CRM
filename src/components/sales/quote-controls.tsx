@@ -17,6 +17,7 @@ export function QuoteControls({
   canDelete,
   canSend,
   wonStage,
+  ai = false,
 }: {
   quoteId: string
   status: QuoteStatus
@@ -26,6 +27,8 @@ export function QuoteControls({
   canSend: boolean
   /** When the quote is accepted and its deal is still open: the stage "won" to offer. */
   wonStage: { dealId: string; stageId: string; dealTitle: string } | null
+  /** The assistant can write a reminder (plan tappa 9, Task 5). */
+  ai?: boolean
 }) {
   const router = useRouter()
   const [error, setError] = useState<string | null>(null)
@@ -109,7 +112,7 @@ export function QuoteControls({
           {error}
         </p>
       )}
-      {sending && <SendQuoteDialog quoteId={quoteId} isDraft={false} onClose={() => setSending(false)} />}
+      {sending && <SendQuoteDialog quoteId={quoteId} isDraft={false} ai={ai} onClose={() => setSending(false)} />}
     </div>
   )
 }

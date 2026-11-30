@@ -9,6 +9,7 @@ import { can } from '@/features/members/permissions'
 import { getAppContext } from '@/lib/context'
 import { guard } from '@/lib/guard'
 import { AutomationEmailEditor } from './automation-email-editor'
+import { assistantStateFor } from '@/features/ai/state'
 
 export const metadata = { title: 'Email dell’automazione' }
 
@@ -23,6 +24,7 @@ export default async function AutomationEmailPage({ params }: PageProps<'/automa
   const found = await withUserDb(ctx.userId, tx => getAutomation(tx, ctx.account.id, id))
   const email = found?.emails.find(e => e.id === emailId)
   if (!found || !email) notFound()
+  const assistant = await assistantStateFor({ accountId: ctx.account.id, role: ctx.role })
   const used = flatten(found.automation.steps as Step[]).some(s => s.type === 'email' && s.emailId === emailId)
   return (
     <div className="mx-auto max-w-7xl space-y-4 p-4 md:p-6">
@@ -38,6 +40,7 @@ export default async function AutomationEmailPage({ params }: PageProps<'/automa
         initial={{ subject: email.subject, preheader: email.preheader ?? '', blocks: cleanBlocks(email.blocks as Block[]) }}
         canEdit={can(ctx.role, 'automations', 'edit')}
         canTest={can(ctx.role, 'campaigns', 'edit')}
+        ai={assistant.show}
         used={used}
       />
     </div>

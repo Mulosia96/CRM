@@ -28,6 +28,7 @@ import { listOrders } from '@/features/orders/service'
 import { listTags, tagsOf } from '@/features/tags/service'
 import { hiddenKinds, listTimeline } from '@/features/timeline/service'
 import { getAppContext } from '@/lib/context'
+import { assistantStateFor } from '@/features/ai/state'
 import { formatDate, formatPhone, personName, whatsappHref } from '@/lib/format'
 import { ListsBox } from '@/components/mailing-lists/lists-box'
 import { listsOfContact } from '@/features/mailing-lists/service'
@@ -43,6 +44,7 @@ export default async function ContactPage({ params }: PageProps<'/contatti/[id]'
   const { id } = await params
   if (!UUID.test(id)) notFound()
   const ctx = await getAppContext()
+  const assistant = await assistantStateFor({ accountId: ctx.account.id, role: ctx.role })
   guard(ctx, 'contacts')
   const data = await withUserDb(ctx.userId, async tx => {
     const contact = await getContact(tx, ctx.account.id, id)
@@ -85,7 +87,7 @@ export default async function ContactPage({ params }: PageProps<'/contatti/[id]'
                 Scrivi su WhatsApp
               </Button>
             )}
-            {!readOnly && contact.email && <WriteEmailDialog contactId={contact.id} email={contact.email} />}
+            {!readOnly && contact.email && <WriteEmailDialog contactId={contact.id} email={contact.email} ai={assistant.show} />}
             {!readOnly && <DeleteRecordButton type="contact" id={contact.id} listHref="/contatti" />}
           </>
         }

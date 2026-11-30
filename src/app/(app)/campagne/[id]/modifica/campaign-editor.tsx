@@ -13,6 +13,7 @@ import { saveCampaignDraft, sendTestEmail } from '@/features/campaigns/actions'
 import { saveTemplate } from '@/features/email/actions'
 import type { Audience } from '@/db/schema'
 import type { EmailContent } from '@/features/email/blocks'
+import { EmailDraftButton } from '@/components/ai/email-draft-dialog'
 
 /** The draft of a campaign: its email in the block editor, saved by hand, with a test email and "save as template". */
 export function CampaignEditor({
@@ -23,6 +24,7 @@ export function CampaignEditor({
   lists,
   segments,
   canEdit,
+  ai = false,
 }: {
   id: string
   name: string
@@ -31,6 +33,8 @@ export function CampaignEditor({
   lists: { id: string; name: string; detail?: string }[]
   segments: { id: string; name: string }[]
   canEdit: boolean
+  /** The assistant can write drafts (plan tappa 9, Task 5). */
+  ai?: boolean
 }) {
   const router = useRouter()
   const [content, setContent] = useState(initial)
@@ -67,6 +71,7 @@ export function CampaignEditor({
           <Button variant="outline" disabled={pending} onClick={() => setTemplateName(templateName === null ? name : null)}>
             Salva come modello
           </Button>
+          {ai && <EmailDraftButton kind="campaign" content={content} onApply={setContent} />}
         </div>
       )}
       {templateName !== null && (

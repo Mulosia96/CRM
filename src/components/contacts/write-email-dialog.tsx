@@ -8,9 +8,10 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { sendSingleEmail } from '@/features/email/actions'
+import { TextDraftHelper } from '@/components/ai/text-draft-helper'
 
 /** "Scrivi un'email": a one-to-one message to the contact, in the style of the business. */
-export function WriteEmailDialog({ contactId, email }: { contactId: string; email: string }) {
+export function WriteEmailDialog({ contactId, email, ai = false }: { contactId: string; email: string; ai?: boolean }) {
   const [open, setOpen] = useState(false)
   const [subject, setSubject] = useState('')
   const [text, setText] = useState('')
@@ -57,6 +58,15 @@ export function WriteEmailDialog({ contactId, email }: { contactId: string; emai
               })
             }}
           >
+            {ai && (
+              <TextDraftHelper
+                target={{ kind: 'reply', contactId }}
+                onDraft={d => {
+                  setSubject(d.subject)
+                  setText(d.text)
+                }}
+              />
+            )}
             <div className="grid gap-1">
               <Label htmlFor="single-subject">Oggetto</Label>
               <Input id="single-subject" value={subject} onChange={e => setSubject(e.target.value)} maxLength={200} required />

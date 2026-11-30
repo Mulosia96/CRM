@@ -10,6 +10,7 @@ import { getAppContext } from '@/lib/context'
 import { guard } from '@/lib/guard'
 import { CampaignEditor } from './campaign-editor'
 import { formatDateTime } from '@/lib/format'
+import { assistantStateFor } from '@/features/ai/state'
 
 export const metadata = { title: 'Modifica campagna' }
 
@@ -31,6 +32,7 @@ export default async function EditCampaignPage({ params }: PageProps<'/campagne/
   const approvedIssue = !!campaign.automationId && campaign.status === 'scheduled'
   if (campaign.status !== 'draft' && !approvedIssue) redirect(`/campagne/${id}`)
   const content = contentOf(campaign)
+  const assistant = await assistantStateFor({ accountId: ctx.account.id, role: ctx.role })
   return (
     <div className="mx-auto max-w-7xl space-y-4 p-4 md:p-6">
       <PageHeader
@@ -61,6 +63,7 @@ export default async function EditCampaignPage({ params }: PageProps<'/campagne/
         lists={lists.map(l => ({ id: l.id, name: l.name, detail: l.subscribed === 1 ? '1 iscritto' : `${l.subscribed} iscritti` }))}
         segments={segments.map(s => ({ id: s.id, name: s.name }))}
         canEdit={can(ctx.role, 'campaigns', 'edit')}
+        ai={assistant.show}
       />
     </div>
   )
