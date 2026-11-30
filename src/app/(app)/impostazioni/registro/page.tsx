@@ -49,7 +49,7 @@ const ACTION_LABEL: Record<AuditAction, string> = {
   quote_sent: 'Preventivo inviato',
   quote_answered: 'Risposta a un preventivo',
   quote_cancelled: 'Preventivo annullato',
-  catalog_changed: 'Catalogo modificato',
+  catalog_changed: 'Prodotti modificati',
   business_changed: 'Dati dell’attività modificati',
   pipeline_changed: 'Percorsi di vendita modificati',
   legal_accepted: 'Condizioni e accordo sui dati accettati',

@@ -44,6 +44,7 @@ describe('navItems', () => {
       'loyalty',
       'deals',
       'reminders',
+      'products',
       'reports',
       'campaigns',
       'automations',

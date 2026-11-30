@@ -81,10 +81,13 @@ describe('the area "Trattative e preventivi"', () => {
     }
   })
 
-  test('the cash desk sees no deal, quote or catalogue item', async () => {
-    for (const table of [deals, quotes, quoteLines, catalogItems, salesPipelines]) {
+  test('the cash desk sees no deal or quote, but sees the products to put them in the orders (tappa 10)', async () => {
+    for (const table of [deals, quotes, quoteLines, salesPipelines]) {
       expect(await withUserDb(cassa, tx => tx.select().from(table))).toEqual([])
     }
+    const seen = await withUserDb(cassa, tx => tx.select().from(catalogItems))
+    expect(seen.every(i => i.accountId === a)).toBe(true)
+    expect(await withUserDb(cassa, tx => tx.update(catalogItems).set({ name: 'x' }).returning())).toEqual([])
   })
 
   test('read only sees the deals but cannot change them', async () => {

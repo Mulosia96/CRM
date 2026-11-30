@@ -1,7 +1,7 @@
 import 'server-only'
-import { and, asc, count, desc, eq, gte, lt, sql, sum, type SQL } from 'drizzle-orm'
+import { and, asc, count, desc, eq, gte, inArray, lt, sql, sum, type SQL } from 'drizzle-orm'
 import { withUserDb, type Tx } from '@/db/client'
-import { companies, contacts, orderLines, orders, type OrderChannel, type OrderStatus } from '@/db/schema'
+import { catalogItems, companies, contacts, orderLines, orders, type OrderChannel, type OrderStatus } from '@/db/schema'
 import { recordTimeline } from '@/features/timeline/service'
 import { fail, ok, type ActionResult } from '@/lib/action-result'
 import { formatEuro } from '@/lib/money'
@@ -27,7 +27,7 @@ export type OrderRow = {
   customer: string | null
 }
 
-export type OrderLineRow = { id: string; name: string; quantity: number; unitPriceCents: number; isReward: boolean }
+export type OrderLineRow = { id: string; productId: string | null; name: string; quantity: number; unitPriceCents: number; isReward: boolean }
 
 const columns = {
   id: orders.id,
@@ -55,14 +55,14 @@ export type PreparedOrder = {
   totalCents: number
   paidCents: number
   notes: string | null
-  lines: { name: string; quantity: number; unitPriceCents: number; isReward: boolean }[]
+  lines: { productId: string | null; name: string; quantity: number; unitPriceCents: number; isReward: boolean }[]
 }
 
 export function prepareOrder(input: OrderInput): ActionResult<PreparedOrder> {
   const parsed = orderInput.safeParse(input)
   if (!parsed.success) return fail(parsed.error.issues[0]?.message ?? 'Ordine non valido', 'invalid')
   const o = parsed.data
-  const lines = (o.lines ?? []).map(l => ({ ...l, isReward: l.isReward ?? false }))
+  const lines = (o.lines ?? []).map(l => ({ ...l, productId: l.productId ?? null, isReward: l.isReward ?? false }))
   const fromLines = lines.length > 0
   const totalCents = fromLines ? lines.reduce((s, l) => s + l.quantity * l.unitPriceCents, 0) : o.totalCents!
   const paidCents = fromLines ? lines.filter(l => !l.isReward).reduce((s, l) => s + l.quantity * l.unitPriceCents, 0) : o.totalCents!
@@ -93,6 +93,14 @@ export async function insertOrderTx(
   if (o.companyId) {
     const [c] = await tx.select({ id: companies.id }).from(companies).where(and(eq(companies.accountId, ctx.accountId), eq(companies.id, o.companyId)))
     if (!c) return fail('Azienda non trovata', 'not_found')
+  }
+  const productIds = [...new Set(o.lines.map(l => l.productId).filter((id): id is string => id !== null))]
+  if (productIds.length > 0) {
+    const found = await tx
+      .select({ id: catalogItems.id })
+      .from(catalogItems)
+      .where(and(eq(catalogItems.accountId, ctx.accountId), inArray(catalogItems.id, productIds)))
+    if (found.length !== productIds.length) return fail('Prodotto non trovato', 'not_found')
   }
   const [row] = await tx
     .insert(orders)
@@ -211,7 +219,7 @@ export async function getOrder(tx: Tx, accountId: string, id: string): Promise<(
     .where(and(eq(orders.accountId, accountId), eq(orders.id, id)))
   if (!o) return null
   const lines = await tx
-    .select({ id: orderLines.id, name: orderLines.name, quantity: orderLines.quantity, unitPriceCents: orderLines.unitPriceCents, isReward: orderLines.isReward })
+    .select({ id: orderLines.id, productId: orderLines.productId, name: orderLines.name, quantity: orderLines.quantity, unitPriceCents: orderLines.unitPriceCents, isReward: orderLines.isReward })
     .from(orderLines)
     .where(eq(orderLines.orderId, id))
     .orderBy(asc(orderLines.position))

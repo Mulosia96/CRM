@@ -186,15 +186,19 @@ test('the ready-made dashboard "Trattative" and the open deals on the start page
   await page.screenshot({ path: `/tmp/claude-0/shots/sales-dashboard-${info.project.name}.png`, fullPage: true })
 })
 
-test('the menu opens Preventivi and Catalogo under Trattative, and Ctrl+K offers the sales actions', async ({ page, loggedInOwner }, info) => {
+test('the menu opens Preventivi under Trattative and Prodotti in the main group, and Ctrl+K offers the sales actions', async ({ page, loggedInOwner }, info) => {
   test.skip(info.project.name === 'mobile', 'the sub-pages are in the computer menu')
   await setModules(loggedInOwner.accountId, { sales: true })
   await page.goto('/trattative')
   const nav = page.getByRole('navigation', { name: 'Menu principale' })
-  await nav.getByRole('link', { name: 'Catalogo' }).click()
-  await page.waitForURL('**/trattative/catalogo')
-  await expect(nav.getByRole('link', { name: 'Catalogo' })).toHaveAttribute('aria-current', 'page')
+  await nav.getByRole('link', { name: 'Preventivi' }).click()
+  await page.waitForURL('**/trattative/preventivi')
+  await expect(nav.getByRole('link', { name: 'Preventivi' })).toHaveAttribute('aria-current', 'page')
   await expect(nav.getByRole('link', { name: 'Trattative' })).not.toHaveAttribute('aria-current', 'page')
+  await nav.getByRole('link', { name: 'Prodotti' }).click()
+  await page.waitForURL('**/prodotti')
+  await page.goto('/trattative/catalogo')
+  await page.waitForURL('**/prodotti')
   await page.goto('/contatti')
   await expect(nav.getByRole('link', { name: 'Preventivi' })).toHaveCount(0)
 
@@ -222,7 +226,7 @@ test('a role without "Inviare" prepares a quote from the catalog and cannot give
 
   await login(page, seller.email)
   await page.goto(`/trattative/preventivi/${quote.id}`)
-  await page.getByLabel('Aggiungi dal catalogo').fill('fines')
+  await page.getByLabel('Aggiungi un prodotto').fill('fines')
   await page.getByRole('button', { name: /Finestra in PVC/ }).click()
   await expect(page.getByText('549,00 €').first()).toBeVisible() // 450 + 22%
   await page.getByRole('button', { name: 'Salva la bozza' }).click()

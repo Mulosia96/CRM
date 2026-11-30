@@ -16,7 +16,7 @@ import {
   type AnyPgColumn,
 } from 'drizzle-orm/pg-core'
 import { authenticatedRole, authUsers } from 'drizzle-orm/supabase'
-import { isMemberOf, isOwnerOf, isWritableMemberOf, mailPolicies, permissionPolicies, permittedTo } from './_policies'
+import { isMemberOf, isOwnerOf, isWritableMemberOf, mailPolicies, permissionPolicies, permittedTo, type Grant } from './_policies'
 import { accounts } from './accounts'
 import { companies, contacts, type CustomValues } from './contacts'
 
@@ -28,6 +28,16 @@ export type VatRate = 22 | 10 | 5 | 4 | 0
 export type QuoteStatus = 'draft' | 'sent' | 'accepted' | 'rejected' | 'expired' | 'cancelled' | 'replaced'
 
 const salesRead = { read: [['sales', 'view']] as ['sales', 'view'][], write: [['sales', 'edit']] as ['sales', 'edit'][] }
+/** Products are read by who sees them, makes quotes or writes orders; written by who edits them (tappa 10). */
+const productsAccess = {
+  read: [
+    ['products', 'view'],
+    ['sales', 'view'],
+    ['orders', 'edit'],
+    ['loyalty_desk', 'edit'],
+  ] as Grant[],
+  write: [['products', 'edit']] as Grant[],
+}
 
 export const salesPipelines = pgTable(
   'sales_pipelines',
@@ -136,6 +146,12 @@ export const catalogItems = pgTable(
     /** For VAT 0: the wording of the exemption shown on the quote ("Esente art. 10 DPR 633/72"). */
     vatNote: text('vat_note'),
     unit: text('unit'),
+    /** Prodotti (tappa 10, Task 4): code, category and photo for every plan; the purchase cost only with productPricing. */
+    code: text('code'),
+    category: text('category'),
+    imagePath: text('image_path'),
+    costCents: integer('cost_cents'),
+    /** Not active: kept for the old quotes and orders, not offered any more. */
     archivedAt: timestamp('archived_at', { withTimezone: true }),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
@@ -143,9 +159,54 @@ export const catalogItems = pgTable(
   t => [
     check('catalog_items_name_check', sql`length(trim(${t.name})) between 1 and 160`),
     check('catalog_items_price_check', sql`${t.unitPriceCents} >= 0`),
+    check('catalog_items_cost_check', sql`${t.costCents} is null or ${t.costCents} >= 0`),
     check('catalog_items_vat_check', sql`${t.vatRate} in (22,10,5,4,0)`),
     index('catalog_items_account_idx').on(t.accountId, t.name),
-    ...permissionPolicies('catalog_items', t.accountId, salesRead),
+    uniqueIndex('catalog_items_code_idx')
+      .on(t.accountId, sql`lower(${t.code})`)
+      .where(sql`${t.code} is not null`),
+    index('catalog_items_category_idx').on(t.accountId, t.category),
+    ...permissionPolicies('catalog_items', t.accountId, productsAccess),
+  ],
+).enableRLS()
+
+/** Listini (tappa 10, Task 4; Pro): another price of the same product, for example for companies. */
+export const priceLists = pgTable(
+  'price_lists',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    accountId: uuid('account_id')
+      .notNull()
+      .references(() => accounts.id, { onDelete: 'cascade' }),
+    name: text('name').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  t => [
+    check('price_lists_name_check', sql`length(trim(${t.name})) between 1 and 80`),
+    uniqueIndex('price_lists_name_idx').on(t.accountId, sql`lower(${t.name})`),
+    ...permissionPolicies('price_lists', t.accountId, productsAccess),
+  ],
+).enableRLS()
+
+export const productPrices = pgTable(
+  'product_prices',
+  {
+    accountId: uuid('account_id')
+      .notNull()
+      .references(() => accounts.id, { onDelete: 'cascade' }),
+    itemId: uuid('item_id')
+      .notNull()
+      .references(() => catalogItems.id, { onDelete: 'cascade' }),
+    priceListId: uuid('price_list_id')
+      .notNull()
+      .references(() => priceLists.id, { onDelete: 'cascade' }),
+    unitPriceCents: integer('unit_price_cents').notNull(),
+  },
+  t => [
+    primaryKey({ columns: [t.itemId, t.priceListId] }),
+    check('product_prices_price_check', sql`${t.unitPriceCents} >= 0`),
+    index('product_prices_list_idx').on(t.priceListId),
+    ...permissionPolicies('product_prices', t.accountId, productsAccess),
   ],
 ).enableRLS()
 

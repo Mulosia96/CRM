@@ -12,6 +12,8 @@ export const CHANNEL_LABEL: Record<(typeof CHANNELS)[number], string> = {
 export const ORDER_STATUS_LABEL = { pending: 'Da ritirare', completed: 'Completato', cancelled: 'Annullato' } as const
 
 export const orderLineInput = z.object({
+  /** The product of the catalogue (tappa 10, Task 4); the name and price stay as written in the order. */
+  productId: z.string().uuid().nullish(),
   name: z.string().trim().min(1, 'Ogni riga ha bisogno di un nome').max(200),
   quantity: z.number().int().min(1, 'La quantità deve essere almeno 1').max(999),
   unitPriceCents: z.number().int().min(0, 'Il prezzo non può essere negativo').max(1_000_000),

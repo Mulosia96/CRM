@@ -37,8 +37,8 @@ export default async function QuotesPage({ searchParams }: PageProps<'/trattativ
                 Nuovo preventivo
               </Button>
             )}
-            <Button size="sm" variant="outline" nativeButton={false} render={<Link href="/trattative/catalogo" />}>
-              Catalogo
+            <Button size="sm" variant="outline" nativeButton={false} render={<Link href="/prodotti" />}>
+              Prodotti
             </Button>
           </>
         }
@@ -58,7 +58,7 @@ export default async function QuotesPage({ searchParams }: PageProps<'/trattativ
       {rows.length === 0 ? (
         <EmptyState
           title={status ? `Nessun preventivo “${QUOTE_STATUS_LABEL[status].toLowerCase()}”` : 'Ancora nessun preventivo'}
-          text={status ? undefined : 'Parti da una trattativa o da un cliente: le righe si prendono dal catalogo o si scrivono a mano.'}
+          text={status ? undefined : 'Parti da una trattativa o da un cliente: le righe si prendono dai prodotti o si scrivono a mano.'}
         />
       ) : (
         <div className="overflow-x-auto rounded-xl border bg-card">

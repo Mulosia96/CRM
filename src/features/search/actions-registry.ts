@@ -59,11 +59,10 @@ export const APP_ACTIONS: AppAction[] = [
   },
   {
     id: 'catalog',
-    label: 'Catalogo di prodotti e servizi',
-    keywords: ['listino', 'prezzi', 'articoli', 'catalogo'],
-    href: '/trattative/catalogo',
-    module: 'sales',
-    permission: ['sales', 'view'],
+    label: 'Prodotti e servizi',
+    keywords: ['listino', 'prezzi', 'articoli', 'catalogo', 'prodotti', 'servizi'],
+    href: '/prodotti',
+    permission: ['products', 'view'],
   },
   {
     id: 'business-data',

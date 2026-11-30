@@ -89,3 +89,10 @@ export async function planHasAutomations(accountId: string): Promise<boolean> {
 export async function requireAutomationsPlan(accountId: string): Promise<ActionResult<never> | null> {
   return (await planHasAutomations(accountId)) ? null : fail(AUTOMATIONS_PRO_MESSAGE, 'limit_reached')
 }
+
+/** Purchase cost and price lists of the products (tappa 10, choice 4B): on the plans that include them. */
+export async function hasProductPricing(accountId: string): Promise<boolean> {
+  const p = await planOf(accountId)
+  if (!p) return true
+  return p.limits.productPricing ?? p.limits.automations
+}

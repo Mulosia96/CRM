@@ -119,6 +119,7 @@ const limitsInput = z.object({
   emailsMonth: z.number().int().min(0).nullable().optional(),
   automations: z.boolean().optional(),
   aiCredits: z.number().int().min(0).nullable().optional(),
+  productPricing: z.boolean().optional(),
 })
 
 /** Limits above (or below) the plan for one account; an empty object goes back to the plan's. */
@@ -240,6 +241,7 @@ const planInput = z.object({
     emailsMonth: z.number().int().min(0).nullable(),
     automations: z.boolean(),
     aiCredits: z.number().int().min(0).nullable(),
+    productPricing: z.boolean().optional(),
   }),
 })
 

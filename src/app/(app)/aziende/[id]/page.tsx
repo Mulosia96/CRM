@@ -11,6 +11,9 @@ import { Timeline } from '@/components/timeline/timeline'
 import { Badge } from '@/components/ui/badge'
 import { withUserDb } from '@/db/client'
 import { getCompany, peopleOfCompany } from '@/features/companies/service'
+import { CompanyPriceList } from '@/components/products/company-price-list'
+import { hasProductPricing } from '@/features/billing/limits'
+import { listPriceLists } from '@/features/products/service'
 import { listCustomFields } from '@/features/custom-fields/service'
 import { listOrders } from '@/features/orders/service'
 import { OrdersBox } from '@/components/orders/orders-box'
@@ -29,6 +32,7 @@ export default async function CompanyPage({ params }: PageProps<'/aziende/[id]'>
   if (!UUID.test(id)) notFound()
   const ctx = await getAppContext()
   guard(ctx, 'contacts')
+  const pricing = ctx.account.modules.sales && can(ctx.role, 'products', 'view') && (await hasProductPricing(ctx.account.id))
   const data = await withUserDb(ctx.userId, async tx => {
     const company = await getCompany(tx, ctx.account.id, id)
     if (!company) return null
@@ -42,6 +46,7 @@ export default async function CompanyPage({ params }: PageProps<'/aziende/[id]'>
       deals: ctx.account.modules.sales && can(ctx.role, 'sales', 'view') ? await dealsOf(tx, ctx.account.id, { companyId: id }) : null,
       orders:
         ctx.account.modules.orders && can(ctx.role, 'orders', 'view') ? await listOrders(tx, ctx.account.id, { companyId: id, page: 1, pageSize: 5 }) : null,
+      priceLists: pricing ? await listPriceLists(tx, ctx.account.id) : [],
     }
   })
   if (!data) notFound()
@@ -103,6 +108,9 @@ export default async function CompanyPage({ params }: PageProps<'/aziende/[id]'>
             {orders && <OrdersBox orders={orders.rows} total={orders.total} />}
             {data.deals && <DealsBox deals={data.deals} newHref={can(ctx.role, 'sales', 'edit') ? `/trattative/nuova?azienda=${company.id}` : undefined} />}
             <RecordReminders ctx={ctx} link={{ companyId: company.id }} />
+            {data.priceLists.length > 0 && (
+              <CompanyPriceList companyId={company.id} current={company.priceListId} lists={data.priceLists} readOnly={readOnly} />
+            )}
             <TagPicker entityType="company" entityId={company.id} all={allTags} current={tags} readOnly={readOnly} />
             <section className="space-y-3">
               <h2 className="font-medium">Persone</h2>

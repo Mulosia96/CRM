@@ -86,6 +86,8 @@ export const companies = pgTable(
     annualRevenueCents: bigint('annual_revenue_cents', { mode: 'number' }),
     stage: text('stage').$type<Stage>().notNull().default('lead'),
     stageChangedAt: timestamp('stage_changed_at', { withTimezone: true }).notNull().defaultNow(),
+    /** Listino of the company (tappa 10, Task 4; Pro): its prices in the quotes. FK in migration 0086 (price_lists is in sales.ts). */
+    priceListId: uuid('price_list_id'),
     notes: text('notes'),
     custom: jsonb('custom')
       .$type<CustomValues>()

@@ -14,7 +14,15 @@ export type BillingPeriod = 'month' | 'year'
 export type AccountPlanStatus = 'trialing' | 'active' | 'past_due' | 'read_only' | 'cancelled' | 'suspended'
 
 /** Limits of a plan (design §5.15). null = no limit. aiCredits: AI credits of the month (plan tappa 9, Task 3), 0 = no assistant. */
-export type PlanLimits = { users: number | null; contacts: number | null; emailsMonth: number | null; automations: boolean; aiCredits: number | null }
+export type PlanLimits = {
+  users: number | null
+  contacts: number | null
+  emailsMonth: number | null
+  automations: boolean
+  aiCredits: number | null
+  /** Purchase cost and price lists of the products (tappa 10, choice 4B): Pro yes, Base no. Missing = like automations. */
+  productPricing?: boolean
+}
 
 /** The plans on sale, with prices and limits that Simone changes from his panel (plan tappa 8, Task 1). */
 export const plans = pgTable(

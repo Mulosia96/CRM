@@ -7,12 +7,11 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
-import { searchCatalog } from '@/features/sales/catalog-actions'
-import type { CatalogItem } from '@/features/sales/catalog'
+import { findProducts } from '@/features/products/actions'
+import type { ProductChoice } from '@/features/products/service'
 import { markQuoteGiven, saveQuote } from '@/features/sales/quote-actions'
-import { quoteTotals, VAT_RATES, type VatRate } from '@/features/sales/totals'
+import { quoteTotals, VAT_RATES, vatLabel, type VatRate } from '@/features/sales/totals'
 import { formatEuro, parseEuroToCents } from '@/lib/money'
-import { vatLabel } from './catalog-manager'
 import { SendQuoteDialog } from './send-quote-dialog'
 
 // The editor of a draft quote (plan tappa 7, Task 5): lines typed or taken from the catalogue, totals as you type.
@@ -56,20 +55,20 @@ function safeTotals(rows: Row[], discount: string) {
   }
 }
 
-function CatalogSearch({ onPick }: { onPick: (i: CatalogItem) => void }) {
+function CatalogSearch({ quoteId, onPick }: { quoteId: string; onPick: (i: ProductChoice) => void }) {
   const id = useId()
   const [q, setQ] = useState('')
-  const [matches, setMatches] = useState<CatalogItem[]>([])
+  const [matches, setMatches] = useState<ProductChoice[]>([])
   useEffect(() => {
-    const t = setTimeout(async () => setMatches(q.trim().length >= 2 ? await searchCatalog(q) : []), 200)
+    const t = setTimeout(async () => setMatches(q.trim().length >= 2 ? await findProducts(q, quoteId) : []), 200)
     return () => clearTimeout(t)
-  }, [q])
+  }, [q, quoteId])
   return (
     <div className="space-y-1.5">
-      <Label htmlFor={id}>Aggiungi dal catalogo</Label>
-      <Input id={id} value={q} onChange={e => setQ(e.target.value)} placeholder="Cerca per nome, almeno 2 lettere" autoComplete="off" />
+      <Label htmlFor={id}>Aggiungi un prodotto</Label>
+      <Input id={id} value={q} onChange={e => setQ(e.target.value)} placeholder="Cerca per nome o codice, almeno 2 lettere" autoComplete="off" />
       {matches.length > 0 && (
-        <ul className="divide-y overflow-hidden rounded-lg border bg-card text-sm" aria-label="Voci del catalogo">
+        <ul className="divide-y overflow-hidden rounded-lg border bg-card text-sm" aria-label="Prodotti trovati">
           {matches.slice(0, 8).map(m => (
             <li key={m.id}>
               <button
@@ -81,7 +80,10 @@ function CatalogSearch({ onPick }: { onPick: (i: CatalogItem) => void }) {
                   setMatches([])
                 }}
               >
-                <span className="min-w-0 truncate">{m.name}</span>
+                <span className="min-w-0 truncate">
+                  {m.code && <span className="text-muted-foreground">{m.code} · </span>}
+                  {m.name}
+                </span>
                 <span className="shrink-0 tabular-nums text-muted-foreground">
                   {formatEuro(m.unitPriceCents)}
                   {m.unit && ` / ${m.unit}`}
@@ -91,7 +93,7 @@ function CatalogSearch({ onPick }: { onPick: (i: CatalogItem) => void }) {
           ))}
         </ul>
       )}
-      {q.trim().length >= 2 && matches.length === 0 && <p className="text-xs text-muted-foreground">Nessuna voce trovata: scrivi la riga a mano qui sotto.</p>}
+      {q.trim().length >= 2 && matches.length === 0 && <p className="text-xs text-muted-foreground">Nessun prodotto trovato: scrivi la riga a mano qui sotto.</p>}
     </div>
   )
 }
@@ -320,6 +322,7 @@ export function QuoteEditor({
         </ol>
         <div className="grid gap-3 sm:grid-cols-[1fr_auto] sm:items-end">
           <CatalogSearch
+            quoteId={quoteId}
             onPick={item => {
               setDirty(true)
               setRows(rs => [

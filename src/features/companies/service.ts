@@ -18,6 +18,7 @@ export type CompanyRow = {
   name: string
   vatNumber: string | null
   vatCountry: string
+  priceListId: string | null
   taxCode: string | null
   email: string | null
   phone: string | null
@@ -37,6 +38,7 @@ const columns = {
   name: companies.name,
   vatNumber: companies.vatNumber,
   vatCountry: companies.vatCountry,
+  priceListId: companies.priceListId,
   taxCode: companies.taxCode,
   email: companies.email,
   phone: companies.phone,
