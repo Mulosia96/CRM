@@ -26,12 +26,17 @@ export function AiSettingsForm({ initial, examples, max }: { initial: { enabled:
     >
       <div className="flex items-start justify-between gap-4">
         <div>
-          <Label htmlFor="ai-enabled">Assistente acceso</Label>
+          <p id="ai-enabled-label" className="text-sm font-medium">
+            Assistente acceso
+          </p>
           <p id="ai-enabled-hint" className="text-sm text-muted-foreground">
             Se lo spegni, nessuno dell’attività lo vede e nessun dato parte verso il servizio IA. La chat di aiuto resta.
           </p>
         </div>
-        <Switch id="ai-enabled" checked={enabled} onCheckedChange={v => setEnabled(v)} aria-describedby="ai-enabled-hint" />
+        <Switch
+          // Base UI moves the id to its hidden input, so the name goes on the switch itself.
+          aria-labelledby="ai-enabled-label"
+          checked={enabled} onCheckedChange={v => setEnabled(v)} aria-describedby="ai-enabled-hint" />
       </div>
       <div className="space-y-1.5">
         <Label htmlFor="ai-tone">Il tono della tua attività</Label>

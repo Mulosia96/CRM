@@ -83,6 +83,64 @@ for (const theme of ['dark', 'light'] as const) {
     }
   })
 
+  test(`the assistant pages have no accessibility violations, theme ${theme}`, async ({ page, loggedInOwner }) => {
+    test.setTimeout(180_000)
+    const { accountId, userId } = loggedInOwner
+    await setTheme(userId, theme)
+    await addContact(accountId, { firstName: 'mario', phone: '+393451112222', city: 'milano' })
+    await addContact(accountId, { firstName: 'Mario', phone: '+393451112222' })
+    const check = async (what: string) => {
+      await expect(page.locator('html')).toHaveClass(new RegExp(`\\b${theme}\\b`))
+      // Buttons fade back from "disabled" when a request ends: measure the colours once the transitions are over.
+      await page.waitForFunction(() => document.getAnimations().every(a => a.playState !== 'running'))
+      expect((await violations(page)).map(v => `${what} ${v}`)).toEqual([])
+    }
+
+    for (const path of ['/impostazioni/assistente', '/contatti/sistema', '/contatti/biglietto', '/contatti/doppioni', '/segmenti/proposte', '/aiuto']) {
+      await page.goto(path)
+      await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+      await check(path)
+    }
+
+    await page.goto('/contatti')
+    await page.getByRole('button', { name: 'Assistente' }).click()
+    await expect(page.getByRole('dialog')).toBeVisible()
+    await check('assistant panel')
+    await page.keyboard.press('Escape')
+
+    await page.goto('/contatti')
+    await page.waitForLoadState('networkidle')
+    for (const row of await page.getByRole('checkbox', { name: 'Seleziona riga' }).all()) await row.check()
+    await page.getByRole('button', { name: 'Fatti aiutare' }).click()
+    await page.getByRole('button', { name: 'Proponi le correzioni' }).click()
+    await expect(page.getByRole('button', { name: /^Salva \d+ modific/ })).toBeVisible()
+    await check('fill dialog')
+    await page.keyboard.press('Escape')
+
+    await page.goto('/contatti/sistema')
+    await page.getByLabel('L’elenco').fill('Mario Rossi 345 1234567')
+    await page.getByRole('button', { name: 'Sistema l’elenco' }).click()
+    await expect(page.getByRole('button', { name: 'Continua con l’import' })).toBeVisible()
+    await check('tidy result')
+
+    await page.goto('/contatti/biglietto')
+    await page.getByLabel('Foto del biglietto').setInputFiles({ name: 'b.jpg', mimeType: 'image/jpeg', buffer: Buffer.from([0xff, 0xd8, 0xff, 1]) })
+    await page.getByRole('button', { name: 'Leggi il biglietto' }).click()
+    await expect(page.getByRole('button', { name: 'Salva il contatto' })).toBeVisible()
+    await check('card form')
+
+    await page.goto('/contatti/doppioni')
+    await page.getByRole('button', { name: 'Cerca i doppioni' }).click()
+    await expect(page.getByRole('button', { name: 'Unisci' })).toBeVisible()
+    await check('duplicates')
+
+    await page.goto('/aiuto')
+    await page.getByLabel('La tua domanda').fill('come esporto i contatti?')
+    await page.getByRole('button', { name: 'Chiedi' }).click()
+    await expect(page.getByRole('list', { name: 'Conversazione' })).toBeVisible()
+    await check('help chat')
+  })
+
   test(`the sales pages have no accessibility violations, theme ${theme}`, async ({ page, loggedInOwner }) => {
     test.setTimeout(120_000)
     const { accountId, userId } = loggedInOwner

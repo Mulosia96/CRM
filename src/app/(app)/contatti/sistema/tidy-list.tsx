@@ -57,7 +57,8 @@ export function TidyList() {
           <h2 id="tidy-result" className="text-lg font-semibold">
             {result.rows.length === 1 ? 'Ho trovato 1 persona' : `Ho trovato ${result.rows.length} persone`}
           </h2>
-          <div className="overflow-x-auto rounded-xl border bg-card">
+          {/* A wide table scrolls sideways: the region takes the focus, so it scrolls with the keyboard too. */}
+          <div className="overflow-x-auto rounded-xl border bg-card" role="region" aria-labelledby="tidy-result" tabIndex={0}>
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b bg-muted/40 text-left">

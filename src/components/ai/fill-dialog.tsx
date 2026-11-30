@@ -64,7 +64,7 @@ export function FillButton({ selected, onDone }: { selected: string[]; onDone: (
           )}
           {proposals && proposals.length === 0 && <p role="status">Questi contatti vanno già bene: nessuna correzione da proporre.</p>}
           {proposals && proposals.length > 0 && (
-            <div className="overflow-x-auto rounded-lg border">
+            <div className="overflow-x-auto rounded-lg border" role="region" aria-label="Correzioni proposte" tabIndex={0}>
               <table className="w-full text-sm">
                 <thead>
                   <tr className="border-b bg-muted/40 text-left">
