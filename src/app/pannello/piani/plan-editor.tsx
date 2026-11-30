@@ -37,6 +37,7 @@ export function PlanEditor({ plan }: { plan: Plan }) {
                 contacts: limit(get('contacts')),
                 emailsMonth: limit(get('emails')),
                 automations: f.get('automations') === 'on',
+                aiCredits: limit(get('aiCredits')),
               },
             })
             setMsg(r.ok ? { ok: true, text: 'Piano salvato' } : { ok: false, text: r.error })
@@ -57,7 +58,7 @@ export function PlanEditor({ plan }: { plan: Plan }) {
             <Input id={`${k}-yearly`} name="yearly" inputMode="decimal" defaultValue={euros(plan.yearlyCents)} />
           </div>
         </div>
-        <div className="grid grid-cols-3 gap-3">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           <div className="space-y-1">
             <Label htmlFor={`${k}-users`}>Utenti</Label>
             <Input id={`${k}-users`} name="users" type="number" min={1} defaultValue={plan.limits.users ?? ''} placeholder="senza limite" />
@@ -69,6 +70,10 @@ export function PlanEditor({ plan }: { plan: Plan }) {
           <div className="space-y-1">
             <Label htmlFor={`${k}-emails`}>Email al mese</Label>
             <Input id={`${k}-emails`} name="emails" type="number" min={0} defaultValue={plan.limits.emailsMonth ?? ''} placeholder="senza limite" />
+          </div>
+          <div className="space-y-1">
+            <Label htmlFor={`${k}-ai`}>Crediti IA al mese</Label>
+            <Input id={`${k}-ai`} name="aiCredits" type="number" min={0} defaultValue={plan.limits.aiCredits ?? ''} placeholder="senza limite" />
           </div>
         </div>
         <label className="flex items-center gap-2 text-sm">

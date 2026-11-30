@@ -29,6 +29,7 @@ export function AccountActions(props: {
   const [users, setUsers] = useState(props.custom.users?.toString() ?? '')
   const [contacts, setContacts] = useState(props.custom.contacts?.toString() ?? '')
   const [emails, setEmails] = useState(props.custom.emailsMonth?.toString() ?? '')
+  const [aiCredits, setAiCredits] = useState(props.custom.aiCredits?.toString() ?? '')
   const run = (fn: () => Promise<{ ok: boolean; error?: string } | undefined | void>, done: string) =>
     start(async () => {
       setMsg(null)
@@ -67,7 +68,7 @@ export function AccountActions(props: {
         </div>
         <fieldset className="space-y-2">
           <legend className="text-sm font-medium">Limiti personalizzati (vuoto = quelli del piano)</legend>
-          <div className="grid grid-cols-3 gap-2">
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
             <Label className="flex flex-col items-start gap-1 text-xs">
               Utenti
               <Input type="number" min={0} value={users} onChange={e => setUsers(e.target.value)} />
@@ -80,12 +81,16 @@ export function AccountActions(props: {
               Email al mese
               <Input type="number" min={0} value={emails} onChange={e => setEmails(e.target.value)} />
             </Label>
+            <Label className="flex flex-col items-start gap-1 text-xs">
+              Crediti IA al mese
+              <Input type="number" min={0} value={aiCredits} onChange={e => setAiCredits(e.target.value)} />
+            </Label>
           </div>
           <Button
             variant="outline"
             disabled={pending}
             onClick={() =>
-              run(() => adminSetLimits(id, { users: numOrNull(users), contacts: numOrNull(contacts), emailsMonth: numOrNull(emails) }), 'Limiti salvati')
+              run(() => adminSetLimits(id, { users: numOrNull(users), contacts: numOrNull(contacts), emailsMonth: numOrNull(emails), aiCredits: numOrNull(aiCredits) }), 'Limiti salvati')
             }
           >
             Salva i limiti

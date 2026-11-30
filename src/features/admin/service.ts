@@ -10,6 +10,7 @@ import { recordAudit } from '@/features/audit/record'
 import { pauseAutomationsOutsidePlan } from '@/features/billing/apply'
 import { effectiveLimits } from '@/features/billing/status'
 import { usageOf, usageOfMany, type Usage } from '@/features/billing/usage'
+import { aiUsageOfMany } from '@/features/ai/credits'
 import { fail, ok, type ActionResult } from '@/lib/action-result'
 
 // What Simone does from his panel (plan tappa 8, Task 9). Runs as the system: the caller checked requireAdmin.
@@ -24,6 +25,9 @@ export type AdminAccountRow = {
   freeUntil: Date | null
   contacts: number
   emailsMonth: number
+  /** AI credits used this month and their estimated cost in millionths of a dollar (plan tappa 9, Task 3). */
+  aiCredits: number
+  aiCostMicroUsd: number
   limits: PlanLimits
   createdAt: Date
   lastSignInAt: Date | null
@@ -55,7 +59,7 @@ export async function listAccounts(filter: { status?: string; near?: boolean } =
     order by a.created_at desc`)) as unknown as RawRow[]
   const out: AdminAccountRow[] = []
   const shown = filter.status ? rows.filter(r => r.status === filter.status) : rows
-  const usages = await usageOfMany(shown.map(r => r.id))
+  const [usages, ai] = await Promise.all([usageOfMany(shown.map(r => r.id)), aiUsageOfMany(shown.map(r => r.id))])
   for (const r of shown) {
     const limits = effectiveLimits(r.plan_limits, r.custom_limits)
     const usage: Usage = usages.get(r.id)!
@@ -70,6 +74,8 @@ export async function listAccounts(filter: { status?: string; near?: boolean } =
       freeUntil: r.free_until ? new Date(r.free_until) : null,
       contacts: usage.contacts,
       emailsMonth: usage.emailsMonth,
+      aiCredits: ai.get(r.id)?.credits ?? 0,
+      aiCostMicroUsd: ai.get(r.id)?.cost ?? 0,
       limits,
       createdAt: new Date(r.created_at),
       lastSignInAt: r.last_sign_in_at ? new Date(r.last_sign_in_at) : null,
@@ -112,6 +118,7 @@ const limitsInput = z.object({
   contacts: z.number().int().min(0).nullable().optional(),
   emailsMonth: z.number().int().min(0).nullable().optional(),
   automations: z.boolean().optional(),
+  aiCredits: z.number().int().min(0).nullable().optional(),
 })
 
 /** Limits above (or below) the plan for one account; an empty object goes back to the plan's. */
@@ -232,6 +239,7 @@ const planInput = z.object({
     contacts: z.number().int().min(1).nullable(),
     emailsMonth: z.number().int().min(0).nullable(),
     automations: z.boolean(),
+    aiCredits: z.number().int().min(0).nullable(),
   }),
 })
 
@@ -263,3 +271,4 @@ export async function alerts() {
     suspendedSends: suspendedSends.map(s => ({ accountId: s.account_id, name: s.name, at: new Date(s.suspended_at) })),
   }
 }
+

@@ -3,7 +3,7 @@ import { PageHeader } from '@/components/layout/page-header'
 import { Panel } from '@/components/layout/panel'
 import { accountDetail } from '@/features/admin/service'
 import { formatDateTime } from '@/lib/format'
-import { STATUS_LABEL, date, ofLimit } from '../../labels'
+import { STATUS_LABEL, date, ofLimit, usd } from '../../labels'
 import { AccountActions } from './account-actions'
 
 export const metadata = { title: 'Account' }
@@ -51,6 +51,12 @@ export default async function PanelAccountPage({ params }: PageProps<'/pannello/
           <div>
             <dt className="text-muted-foreground">Email del mese</dt>
             <dd className="tabular-nums">{ofLimit(a.usage.emailsMonth, a.limits.emailsMonth)}</dd>
+          </div>
+          <div>
+            <dt className="text-muted-foreground">Crediti IA del mese</dt>
+            <dd className="tabular-nums">
+              {ofLimit(a.aiCredits, a.limits.aiCredits)} · costo stimato {usd(a.aiCostMicroUsd)}
+            </dd>
           </div>
           <div>
             <dt className="text-muted-foreground">Cliente Stripe</dt>

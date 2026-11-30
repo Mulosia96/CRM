@@ -12,7 +12,7 @@ const base: SubscriptionView = {
   cancelAt: null,
   deleteAfter: null,
   freeUntil: null,
-  limits: { users: 10, contacts: 25000, emailsMonth: 10000, automations: true },
+  limits: { users: 10, contacts: 25000, emailsMonth: 10000, automations: true, aiCredits: 300 },
 }
 
 describe('subscription status', () => {

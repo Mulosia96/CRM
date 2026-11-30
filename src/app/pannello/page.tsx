@@ -2,7 +2,7 @@ import Link from 'next/link'
 import { PageHeader } from '@/components/layout/page-header'
 import { Panel } from '@/components/layout/panel'
 import { listAccounts } from '@/features/admin/service'
-import { STATUS_LABEL, date, ofLimit } from './labels'
+import { STATUS_LABEL, date, ofLimit, usd } from './labels'
 
 export const metadata = { title: 'Account' }
 
@@ -11,9 +11,13 @@ export default async function PanelAccountsPage({ searchParams }: PageProps<'/pa
   const { stato, limiti } = await searchParams
   const status = typeof stato === 'string' && stato in STATUS_LABEL ? stato : undefined
   const rows = await listAccounts({ status, near: limiti === '1' })
+  const aiCost = rows.reduce((t, r) => t + r.aiCostMicroUsd, 0)
   return (
     <>
-      <PageHeader title="Account" description={`${rows.length} account${status || limiti ? ' con questi filtri' : ''}.`} />
+      <PageHeader
+        title="Account"
+        description={`${rows.length} account${status || limiti ? ' con questi filtri' : ''}. Costo stimato dell’IA questo mese: ${usd(aiCost)}.`}
+      />
       <form className="flex flex-wrap items-end gap-3 text-sm" method="get">
         <label className="space-y-1">
           <span className="block">Stato</span>
@@ -44,6 +48,7 @@ export default async function PanelAccountsPage({ searchParams }: PageProps<'/pa
               <th className="p-3 font-medium">Stato</th>
               <th className="p-3 font-medium">Contatti</th>
               <th className="p-3 font-medium">Email del mese</th>
+              <th className="p-3 font-medium">Crediti IA</th>
               <th className="p-3 font-medium">Creato</th>
               <th className="p-3 font-medium">Ultimo accesso</th>
             </tr>
@@ -61,6 +66,10 @@ export default async function PanelAccountsPage({ searchParams }: PageProps<'/pa
                 <td className="p-3">{STATUS_LABEL[r.status]}</td>
                 <td className="p-3 tabular-nums">{ofLimit(r.contacts, r.limits.contacts)}</td>
                 <td className="p-3 tabular-nums">{ofLimit(r.emailsMonth, r.limits.emailsMonth)}</td>
+                <td className="p-3 tabular-nums">
+                  {ofLimit(r.aiCredits, r.limits.aiCredits)}
+                  {r.aiCostMicroUsd > 0 && <span className="block text-xs text-muted-foreground">{usd(r.aiCostMicroUsd)}</span>}
+                </td>
                 <td className="p-3">{date(r.createdAt)}</td>
                 <td className="p-3">{date(r.lastSignInAt)}</td>
               </tr>
