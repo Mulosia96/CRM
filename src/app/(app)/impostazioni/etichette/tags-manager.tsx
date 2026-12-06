@@ -28,7 +28,7 @@ function ColorSelect({ id, value, onChange }: { id: string; value: string; onCha
   )
 }
 
-export function TagsManager({ tags, canManage }: { tags: Tag[]; canManage: boolean }) {
+export function TagsManager({ tags, uses = {}, canManage }: { tags: Tag[]; uses?: Record<string, string[]>; canManage: boolean }) {
   const [name, setName] = useState('')
   const [color, setColor] = useState('teal')
   const [error, setError] = useState<string | null>(null)
@@ -48,7 +48,7 @@ export function TagsManager({ tags, canManage }: { tags: Tag[]; canManage: boole
       <ul className="divide-y overflow-hidden rounded-xl border bg-card">
         {tags.length === 0 && <li className="p-3 text-sm text-muted-foreground">Ancora nessuna etichetta.</li>}
         {tags.map(t => (
-          <TagRow key={t.id} tag={t} pending={pending} run={run} canManage={canManage} />
+          <TagRow key={t.id} tag={t} usedIn={uses[t.id] ?? []} pending={pending} run={run} canManage={canManage} />
         ))}
       </ul>
       <form
@@ -82,11 +82,13 @@ export function TagsManager({ tags, canManage }: { tags: Tag[]; canManage: boole
 
 function TagRow({
   tag,
+  usedIn,
   pending,
   run,
   canManage,
 }: {
   tag: Tag
+  usedIn: string[]
   pending: boolean
   run: (fn: () => Promise<{ ok: boolean; error?: string }>) => void
   canManage: boolean
@@ -109,7 +111,8 @@ function TagRow({
               size="sm"
               disabled={pending}
               onClick={() => {
-                if (confirm(`Eliminare l'etichetta "${tag.name}"? Verrà tolta da tutti i contatti e le aziende.`)) run(() => deleteTag(tag.id))
+                if (confirm(`Eliminare l'etichetta "${tag.name}"? Verrà tolta da tutti i contatti e le aziende.${usedIn.length ? `\n\nÈ usata in: ${usedIn.join(', ')}.` : ''}`))
+                  run(() => deleteTag(tag.id))
               }}
             >
               Elimina

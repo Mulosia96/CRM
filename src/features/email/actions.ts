@@ -15,13 +15,13 @@ import { saveTemplateFor } from './templates-saved'
 
 export async function saveEmailStyle(style: EmailStyle): Promise<ActionResult<null>> {
   const r = await saveEmailSettingsFor(await currentServiceCtx(), style)
-  if (r.ok) revalidatePath('/impostazioni/email')
+  if (r.ok) revalidatePath('/campagne/stile')
   return r
 }
 
 export async function saveSendingRules(rules: SendingRules): Promise<ActionResult<null>> {
   const r = await saveSendingRulesFor(await currentServiceCtx(), rules)
-  if (r.ok) revalidatePath('/impostazioni/email')
+  if (r.ok) revalidatePath('/campagne/stile')
   return r
 }
 

@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { Plus } from 'lucide-react'
+import { Palette, Plus } from 'lucide-react'
 import { CampaignStatusBadge } from '@/components/campaigns/campaign-status'
 import { EmptyState } from '@/components/layout/empty-state'
 import { PageHeader } from '@/components/layout/page-header'
@@ -27,12 +27,18 @@ export default async function CampaignsPage({ searchParams }: PageProps<'/campag
         title="Email e campagne"
         description="Le email a molte persone: una lista, un segmento o tutti e due. Prima di ogni invio vedi a chi parte."
         actions={
-          can(ctx.role, 'campaigns', 'edit') && (
-            <Button nativeButton={false} render={<Link href="/campagne/nuova" />}>
-              <Plus aria-hidden />
-              Nuova campagna
+          <>
+            {can(ctx.role, 'campaigns', 'edit') && (
+              <Button nativeButton={false} render={<Link href="/campagne/nuova" />}>
+                <Plus aria-hidden />
+                Nuova campagna
+              </Button>
+            )}
+            <Button variant="outline" nativeButton={false} render={<Link href="/campagne/stile" />}>
+              <Palette aria-hidden />
+              Stile delle email
             </Button>
-          )
+          </>
         }
       />
       <Panel className="p-0">

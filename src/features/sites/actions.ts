@@ -20,12 +20,12 @@ export async function revokeSiteKey(id: string): Promise<ActionResult<null>> {
 
 export async function createForm(input: FormInput): Promise<ActionResult<{ id: string }>> {
   const r = await createFormFor(await currentServiceCtx(), input)
-  revalidatePath('/impostazioni/moduli')
+  revalidatePath('/contatti/moduli')
   return r
 }
 
 export async function updateForm(id: string, input: FormInput): Promise<ActionResult<null>> {
   const r = await updateFormFor(await currentServiceCtx(), id, input)
-  revalidatePath('/impostazioni/moduli')
+  revalidatePath('/contatti/moduli')
   return r
 }

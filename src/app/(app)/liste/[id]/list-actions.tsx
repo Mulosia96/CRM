@@ -7,7 +7,20 @@ import { Input } from '@/components/ui/input'
 import { deleteList, updateList } from '@/features/mailing-lists/actions'
 
 /** Rename and delete a list, each shown only to roles that may do it. */
-export function ListActions({ id, name: initial, canRename, canDelete }: { id: string; name: string; canRename: boolean; canDelete: boolean }) {
+export function ListActions({
+  id,
+  name: initial,
+  canRename,
+  canDelete,
+  usedIn = [],
+}: {
+  id: string
+  name: string
+  canRename: boolean
+  canDelete: boolean
+  /** Where the list is used, said before the delete. */
+  usedIn?: string[]
+}) {
   const router = useRouter()
   const [editing, setEditing] = useState(false)
   const [name, setName] = useState(initial)
@@ -47,7 +60,8 @@ export function ListActions({ id, name: initial, canRename, canDelete }: { id: s
           variant="ghost"
           disabled={pending}
           onClick={() => {
-            if (!confirm(`Eliminare la lista “${initial}”? Le persone e i loro consensi restano.`)) return
+            const where = usedIn.length ? `\n\nÈ usata in:\n${usedIn.join('\n')}` : ''
+            if (!confirm(`Eliminare la lista “${initial}”? Le persone e i loro consensi restano.${where}`)) return
             startTransition(async () => {
               const r = await deleteList(id)
               if (!r.ok) return setError(r.error)

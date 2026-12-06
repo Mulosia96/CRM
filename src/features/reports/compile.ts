@@ -65,6 +65,7 @@ const personFields = (prefix: string, alias = 'pc', prov = 'pp'): Record<string,
   [`${prefix}province`]: sql.raw(`${prov}.code`),
   [`${prefix}region`]: sql.raw(`${prov}.region`),
   [`${prefix}source`]: sql.raw(`${alias}.source`),
+  [`${prefix}stage`]: sql.raw(`${alias}.stage`),
 })
 
 const tagJoin = (accountId: string, type: 'contact' | 'company', id: SQL) => sql`
@@ -114,6 +115,7 @@ function sourceSql(key: SourceKey, o: CompileOpts, defs: Record<string, string>)
         fields: {
           created_at: local(sql`companies.created_at`),
           industry: tidy(sql`companies.industry`),
+          stage: sql`companies.stage`,
           city: tidy(sql`companies.address ->> 'city'`),
           province: sql`cp.code`,
           region: sql`cp.region`,

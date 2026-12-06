@@ -1,5 +1,6 @@
 'use client'
 
+import { STAGE_LABEL, STAGES } from '@/features/stages/stages'
 import { useState, useTransition } from 'react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -55,6 +56,7 @@ export function BulkBar({ entityType, selected, tags, customDefs, staticSegments
   const fields: { value: BulkField; label: string }[] = [
     { value: 'address.city', label: 'Città' },
     { value: 'address.province', label: 'Provincia' },
+    { value: 'stage', label: 'Fase' },
     ...customDefs.map(d => ({ value: `custom.${d.key}` as BulkField, label: d.label })),
   ]
 
@@ -138,7 +140,18 @@ export function BulkBar({ entityType, selected, tags, customDefs, staticSegments
               </option>
             ))}
           </select>
-          <Input aria-label="Nuovo valore" className="h-8 max-w-56" placeholder="Nuovo valore" value={value} onChange={e => setValue(e.target.value)} />
+          {field === 'stage' ? (
+            <select aria-label="Nuova fase" className="h-9 rounded-lg border border-input bg-card px-2 text-sm" value={value} onChange={e => setValue(e.target.value)}>
+              <option value="">Scegli una fase</option>
+              {STAGES.map(s => (
+                <option key={s} value={s}>
+                  {STAGE_LABEL[s]}
+                </option>
+              ))}
+            </select>
+          ) : (
+            <Input aria-label="Nuovo valore" className="h-8 max-w-56" placeholder="Nuovo valore" value={value} onChange={e => setValue(e.target.value)} />
+          )}
           <Button
             size="sm"
             disabled={pending}

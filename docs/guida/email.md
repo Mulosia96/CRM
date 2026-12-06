@@ -4,11 +4,13 @@ Guida per chi usa il CRM. È anche la base delle risposte dell'aiuto IA (tappa 9
 
 ## Prima di iniziare
 
-In **Impostazioni → Stile delle email** scegli logo, colore e piè di pagina: valgono per ogni email della tua attività.
+In **Email e campagne → Stile delle email** scegli logo, colore e piè di pagina: valgono per ogni email della tua attività.
 
 ## Mailing list
 
 In **Mailing list** crei gli elenchi a cui le persone si iscrivono ("Newsletter", "Offerte"). Chi si iscrive da un modulo del sito riceve un'email di conferma e entra nella lista solo dopo aver cliccato (doppia conferma).
+
+La pagina di una lista ha il riquadro **Collegato a**: le campagne, le automazioni, gli eventi e i moduli del sito che la usano. Prima di eliminarla il CRM ti dice dove è usata; se la usa un'automazione accesa, non si elimina.
 
 ## Una campagna
 

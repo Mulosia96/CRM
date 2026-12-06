@@ -4,6 +4,7 @@ import type { Tx } from '@/db/client'
 import {
   automations,
   campaigns,
+  catalogItems,
   companies,
   contacts,
   dashboards,
@@ -15,6 +16,7 @@ import {
   reports,
   salesStages,
   segments,
+  tasks,
   type Modules,
 } from '@/db/schema'
 import { QUOTE_STATUS_LABEL, quoteNumber } from '@/features/sales/quotes'
@@ -26,7 +28,7 @@ import { formatEuro } from '@/lib/money'
 import { escapeLike } from '@/lib/sql-helpers'
 
 export type SearchResult = {
-  type: 'contact' | 'company' | 'segment' | 'order' | 'deal' | 'quote' | 'campaign' | 'automation' | 'list' | 'event' | 'dashboard' | 'report'
+  type: 'contact' | 'company' | 'segment' | 'order' | 'deal' | 'quote' | 'product' | 'task' | 'campaign' | 'automation' | 'list' | 'event' | 'dashboard' | 'report'
   id: string
   title: string
   subtitle: string
@@ -44,7 +46,7 @@ export async function searchAll(
   accountId: string,
   q: string,
   role: RoleGrant,
-  modules?: Partial<Pick<Modules, 'campaigns' | 'events' | 'sales'>>,
+  modules?: Partial<Pick<Modules, 'campaigns' | 'events' | 'sales' | 'orders'>>,
 ): Promise<SearchResult[]> {
   const text = q.trim()
   if (text.length < 2) return []
@@ -61,6 +63,9 @@ export async function searchAll(
   const seesReports = can(role, 'reports', 'view')
   // Deals and quotes: off unless the part is on (it is off for shops that sell only to people).
   const seesSales = (modules?.sales ?? false) && can(role, 'sales', 'view')
+  // Products: shown when the orders or the sales part is on, like the menu.
+  const seesProducts = (modules ? Boolean(modules.orders || modules.sales) : true) && can(role, 'products', 'view')
+  const seesTasks = can(role, 'tasks', 'view')
   const customer = sql<
     string | null
   >`coalesce(nullif(trim(concat_ws(' ', ${contacts.firstName}, ${contacts.lastName})), ''), ${contacts.email}, ${companies.name})`
@@ -70,7 +75,7 @@ export async function searchAll(
     ilike(companies.name, pattern),
   )
 
-  const [people, orgs, segs, ords, dls, qts, camps, autos, lists, evts, dash, reps] = await Promise.all([
+  const [people, orgs, segs, ords, dls, qts, prods, tsks, camps, autos, lists, evts, dash, reps] = await Promise.all([
     seesContacts
       ? tx
           .select({ id: contacts.id, firstName: contacts.firstName, lastName: contacts.lastName, email: contacts.email, phone: contacts.phone })
@@ -159,6 +164,22 @@ export async function searchAll(
             ),
           )
           .orderBy(desc(quotes.createdAt))
+          .limit(PER_TYPE)
+      : [],
+    seesProducts
+      ? tx
+          .select({ id: catalogItems.id, name: catalogItems.name, code: catalogItems.code, category: catalogItems.category, unitPriceCents: catalogItems.unitPriceCents, archivedAt: catalogItems.archivedAt })
+          .from(catalogItems)
+          .where(and(eq(catalogItems.accountId, accountId), or(ilike(catalogItems.name, pattern), ilike(catalogItems.code, pattern), ilike(catalogItems.category, pattern))))
+          .orderBy(sql`${catalogItems.archivedAt} is not null`, asc(catalogItems.name))
+          .limit(PER_TYPE)
+      : [],
+    seesTasks
+      ? tx
+          .select({ id: tasks.id, title: tasks.title, dueOn: tasks.dueOn, status: tasks.status })
+          .from(tasks)
+          .where(and(eq(tasks.accountId, accountId), ilike(tasks.title, pattern)))
+          .orderBy(sql`${tasks.status} = 'done'`, asc(tasks.dueOn))
           .limit(PER_TYPE)
       : [],
     seesCampaigns
@@ -260,6 +281,20 @@ export async function searchAll(
         href: `/trattative/preventivi/${q.id}`,
       }
     }),
+    ...prods.map(p => ({
+      type: 'product' as const,
+      id: p.id,
+      title: p.name,
+      subtitle: [p.code, p.category, formatEuro(p.unitPriceCents), p.archivedAt && 'archiviato'].filter(Boolean).join(' · '),
+      href: `/prodotti/${p.id}`,
+    })),
+    ...tsks.map(t => ({
+      type: 'task' as const,
+      id: t.id,
+      title: t.title,
+      subtitle: [t.status === 'done' ? 'Fatta' : 'Attività', t.dueOn && `entro il ${formatDate(t.dueOn)}`].filter(Boolean).join(' · '),
+      href: `/attivita?apri=${t.id}`,
+    })),
     ...camps.map(c => ({
       type: 'campaign' as const,
       id: c.id,

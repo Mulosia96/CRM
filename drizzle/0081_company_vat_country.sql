@@ -1,0 +1,1 @@
+ALTER TABLE "companies" ADD COLUMN "vat_country" text DEFAULT 'IT' NOT NULL;

@@ -16,6 +16,7 @@ type Props = {
   tags: Choice[]
   segments: Choice[]
   companies: Choice[]
+  products?: Choice[]
   initial: FilterGroup | null
   error?: string
 }
@@ -30,7 +31,7 @@ function emptyCondition(catalog: FieldSpec[]): FilterCondition {
 }
 
 /** Filter editor above a list: conditions and groups (up to 3 levels), applied through the URL. */
-export function FilterBuilder({ objectType, catalog, tags, segments, companies, initial, error }: Props) {
+export function FilterBuilder({ objectType, catalog, tags, segments, companies, products = [], initial, error }: Props) {
   const router = useRouter()
   const pathname = usePathname()
   const params = useSearchParams()
@@ -72,7 +73,7 @@ export function FilterBuilder({ objectType, catalog, tags, segments, companies, 
       </div>
       {open && (
         <div className="space-y-3 rounded-xl border bg-card p-3">
-          <GroupEditor group={group} depth={1} catalog={catalog} choices={{ tags, segments, companies }} onChange={setGroup} />
+          <GroupEditor group={group} depth={1} catalog={catalog} choices={{ tags, segments, companies, products }} onChange={setGroup} />
           <div className="flex flex-wrap items-center gap-2 border-t pt-3">
             <Button size="sm" onClick={() => apply(group)}>
               Applica
@@ -115,7 +116,7 @@ export function FilterBuilder({ objectType, catalog, tags, segments, companies, 
   )
 }
 
-export type Choices = { tags: Choice[]; segments: Choice[]; companies: Choice[] }
+export type Choices = { tags: Choice[]; segments: Choice[]; companies: Choice[]; products?: Choice[] }
 
 export function GroupEditor({
   group,
@@ -189,7 +190,7 @@ function ConditionEditor({
 }) {
   const spec = catalog.find(s => s.field === condition.field) ?? catalog[0]
   const selectClass = 'h-9 rounded-lg border border-input bg-card px-2 text-sm'
-  const listFor = spec.type === 'tags' ? choices.tags : spec.type === 'segment' ? choices.segments : spec.type === 'company' ? choices.companies : null
+  const listFor = spec.type === 'tags' ? choices.tags : spec.type === 'segment' ? choices.segments : spec.type === 'company' ? choices.companies : spec.type === 'product' ? (choices.products ?? []) : null
 
   let valueInput: React.ReactNode = null
   if (!NO_VALUE.includes(condition.op)) {

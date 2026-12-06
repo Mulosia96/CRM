@@ -1,4 +1,5 @@
 import 'server-only'
+import { isStage } from '@/features/stages/stages'
 import { and, asc, desc, eq, gt, inArray, isNotNull, isNull, sql } from 'drizzle-orm'
 import { withUserDb, type Tx } from '@/db/client'
 import {
@@ -35,8 +36,8 @@ const tableOf = (t: RecordType) => (t === 'contact' ? contacts : companies)
 
 /** Columns an undo puts back. Ids, account, creation data and search text are never touched. */
 const RESTORABLE: Record<RecordType, string[]> = {
-  contact: ['firstName', 'lastName', 'email', 'phone', 'birthDate', 'address', 'notes', 'custom', 'source', 'deletedAt'],
-  company: ['name', 'vatNumber', 'taxCode', 'address', 'website', 'phone', 'email', 'industry', 'annualRevenueCents', 'notes', 'custom', 'deletedAt'],
+  contact: ['firstName', 'lastName', 'email', 'phone', 'birthDate', 'address', 'notes', 'custom', 'source', 'stage', 'deletedAt'],
+  company: ['name', 'vatNumber', 'vatCountry', 'taxCode', 'address', 'website', 'phone', 'email', 'industry', 'annualRevenueCents', 'notes', 'custom', 'stage', 'deletedAt'],
 }
 
 function restorableValues(type: RecordType, snapshot: Snapshot): Record<string, unknown> {
@@ -442,7 +443,7 @@ export async function bulkTagFor(
   })
 }
 
-export type BulkField = 'address.city' | 'address.province' | `custom.${string}`
+export type BulkField = 'address.city' | 'address.province' | 'stage' | `custom.${string}`
 
 /** Sets one field to the same value on many rows (the "Modifica un campo" bulk action). */
 export async function bulkUpdateFieldFor(
@@ -466,6 +467,10 @@ export async function bulkUpdateFieldFor(
         else delete address[key]
         return { address }
       }
+    } else if (field === 'stage') {
+      const stage = rawValue.trim()
+      if (!isStage(stage)) return fail('Scegli una fase', 'invalid')
+      apply = () => ({ stage })
     } else if (field.startsWith('custom.')) {
       const key = field.slice('custom.'.length)
       const checked = await checkCustomValues(tx, ctx.accountId, type, { [key]: rawValue })

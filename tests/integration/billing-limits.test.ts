@@ -29,7 +29,7 @@ import { siteUpsertContact } from '@/features/site-api/contacts'
 import { withSite } from '@/features/site-api/http'
 import { createSiteKeyFor } from '@/features/sites/service'
 import type { ServiceCtx } from '@/lib/service-ctx'
-import { createTestAccount, createTestUser, resetDb } from './helpers'
+import { createTestAccount, createTestUser, resetDb, testVat } from './helpers'
 
 let ctx: ServiceCtx
 
@@ -46,7 +46,7 @@ describe('plan limits', () => {
     await limits({ contacts: 3 })
     const a = await createContactFor(ctx, { firstName: 'Anna', email: 'anna@example.com' })
     const b = await createContactFor(ctx, { firstName: 'Anna', email: 'anna2@example.com', force: true })
-    expect((await createCompanyFor(ctx, { name: 'Pinna srl' })).ok).toBe(true)
+    expect((await createCompanyFor(ctx, { name: 'Pinna srl', vatNumber: testVat(9) })).ok).toBe(true)
     const refused = await createContactFor(ctx, { firstName: 'Bruno' })
     expect(refused).toMatchObject({ ok: false, code: 'limit_reached', error: expect.stringContaining('3 contatti') })
     if (!a.ok || !b.ok) throw new Error('setup')

@@ -3,6 +3,7 @@ import { bigint, boolean, check, date, index, jsonb, pgTable, primaryKey, text, 
 import { authUsers } from 'drizzle-orm/supabase'
 import { mailPolicies, memberPolicies, sitePolicies } from './_policies'
 import { accounts } from './accounts'
+import type { Stage } from '@/features/stages/stages'
 
 export type Address = { street?: string; city?: string; zip?: string; province?: string; country?: string }
 export type ContactSource = 'manual' | 'import' | 'site' | 'form' | 'event' | 'ai'
@@ -32,6 +33,9 @@ export const contacts = pgTable(
       .default(sql`'{}'::jsonb`),
     notes: text('notes'),
     source: text('source').$type<ContactSource>().notNull().default('manual'),
+    /** Fase del lead (tappa 10, Task 3): see features/stages/stages.ts. */
+    stage: text('stage').$type<Stage>().notNull().default('lead'),
+    stageChangedAt: timestamp('stage_changed_at', { withTimezone: true }).notNull().defaultNow(),
     custom: jsonb('custom')
       .$type<CustomValues>()
       .notNull()
@@ -44,6 +48,8 @@ export const contacts = pgTable(
   },
   t => [
     check('contacts_source_check', sql`${t.source} in ('manual','import','site','form','event','ai')`),
+    check('contacts_stage_check', sql`${t.stage} in ('subscriber','lead','mql','sql','opportunity','customer','loyal','other')`),
+    index('contacts_account_stage_idx').on(t.accountId, t.stage),
     index('contacts_account_email_idx').on(t.accountId, t.email),
     index('contacts_account_phone_idx').on(t.accountId, t.phone),
     index('contacts_account_deleted_idx').on(t.accountId, t.deletedAt),
@@ -65,6 +71,8 @@ export const companies = pgTable(
       .references(() => accounts.id, { onDelete: 'cascade' }),
     name: text('name').notNull(),
     vatNumber: text('vat_number'),
+    /** Country of the partita IVA (tappa 10, Task 2): ISO code, EL for Greece, XX for others. */
+    vatCountry: text('vat_country').notNull().default('IT'),
     taxCode: text('tax_code'),
     address: jsonb('address')
       .$type<Address>()
@@ -76,6 +84,10 @@ export const companies = pgTable(
     industry: text('industry'),
     /** "Fatturato annuo" (design 2026-11-02 §7.1), in cents; reports divide companies by bands of it. */
     annualRevenueCents: bigint('annual_revenue_cents', { mode: 'number' }),
+    stage: text('stage').$type<Stage>().notNull().default('lead'),
+    stageChangedAt: timestamp('stage_changed_at', { withTimezone: true }).notNull().defaultNow(),
+    /** Listino of the company (tappa 10, Task 4; Pro): its prices in the quotes. FK in migration 0086 (price_lists is in sales.ts). */
+    priceListId: uuid('price_list_id'),
     notes: text('notes'),
     custom: jsonb('custom')
       .$type<CustomValues>()
@@ -91,6 +103,8 @@ export const companies = pgTable(
     index('companies_account_deleted_idx').on(t.accountId, t.deletedAt),
     index('companies_account_city_idx').on(t.accountId, sql`lower((${t.address} ->> 'city'))`),
     index('companies_account_vat_idx').on(t.accountId, t.vatNumber),
+    check('companies_stage_check', sql`${t.stage} in ('subscriber','lead','mql','sql','opportunity','customer','loyal','other')`),
+    index('companies_account_stage_idx').on(t.accountId, t.stage),
     check('companies_annual_revenue_check', sql`${t.annualRevenueCents} is null or ${t.annualRevenueCents} >= 0`),
     index('companies_search_trgm_idx').using('gin', sql`${t.searchText} gin_trgm_ops`),
     ...memberPolicies('companies', t.accountId),

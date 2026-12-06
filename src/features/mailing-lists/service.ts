@@ -1,4 +1,5 @@
 import 'server-only'
+import { activeAutomationsUsing, blockedByAutomations } from '@/features/links/service'
 import { and, count, desc, eq, inArray, isNotNull, isNull, sql } from 'drizzle-orm'
 import { z } from 'zod'
 import { adminDb } from '@/db/admin'
@@ -77,13 +78,15 @@ export async function updateListFor(ctx: ServiceCtx, id: string, input: { name: 
 export async function deleteListFor(ctx: ServiceCtx, id: string): Promise<ActionResult<null>> {
   const denied = requirePermission(ctx, 'lists', 'delete')
   if (denied) return denied
-  const rows = await withUserDb(ctx.userId, tx =>
-    tx
+  return withUserDb(ctx.userId, async tx => {
+    const blocked = blockedByAutomations(await activeAutomationsUsing(tx, ctx.accountId, id), 'La lista')
+    if (blocked) return fail(blocked.replace('è usato', 'è usata').replace('eliminarlo', 'eliminarla'), 'conflict')
+    const rows = await tx
       .delete(mailingLists)
       .where(and(eq(mailingLists.accountId, ctx.accountId), eq(mailingLists.id, id)))
-      .returning({ id: mailingLists.id }),
-  )
-  return rows.length ? ok(null) : fail('Lista non trovata', 'not_found')
+      .returning({ id: mailingLists.id })
+    return rows.length ? ok(null) : fail('Lista non trovata', 'not_found')
+  })
 }
 
 /**

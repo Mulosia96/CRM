@@ -42,12 +42,16 @@ export function blankStep(type: Step['type'], steps: Step[], defaults: { emailId
       return { id, type, condition: { match: 'all', conditions: [{ field: 'email.clicked_previous', op: 'eq', value: true }] }, yes: [], no: [] }
     case 'tag':
       return { id, type, action: 'add', tagId: defaults.tagId ?? '' }
+    case 'stage':
+      return { id, type, stage: 'sql' }
     case 'list':
       return { id, type, action: 'subscribe', listId: defaults.listId ?? '' }
     case 'notify':
       return { id, type, to: { role: 'owner' }, message: 'Chiama {{nome|questo cliente}}' }
     case 'reminder':
       return { id, type, title: 'Richiamare {{nome|il cliente}}', inDays: 0, assignTo: 'deal_owner' }
+    case 'task':
+      return { id, type, title: 'Contattare {{nome|il cliente}}', inDays: 1, assignTo: 'owner', priority: 'normal' }
     case 'end':
       return { id, type }
   }

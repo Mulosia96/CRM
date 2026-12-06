@@ -91,3 +91,6 @@ export function quoteTotals(lines: TotalsLine[], discountPercent: number | strin
     totalCents: taxable + vat,
   }
 }
+
+/** The VAT rate as shown in the forms and the lists of products. */
+export const vatLabel = (r: VatRate) => (r === 0 ? 'Esente (0%)' : `${r}%`)

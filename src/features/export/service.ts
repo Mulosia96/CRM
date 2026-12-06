@@ -37,6 +37,8 @@ import { contactTextMatch } from '@/features/contacts/service'
 import { fail, ok, type ActionResult } from '@/lib/action-result'
 import { formatDate, formatPhone, personName, SOURCE_LABEL } from '@/lib/format'
 import type { ServiceCtx } from '@/lib/service-ctx'
+import { isStage, STAGE_LABEL } from '@/features/stages/stages'
+import { formatVat } from '@/lib/vat'
 import { toCsv } from './csv'
 import { toXlsx } from './xlsx'
 
@@ -56,18 +58,20 @@ const CONTACT_COLUMNS: Column[] = [
   { key: 'birthDate', label: 'Data di nascita', value: r => formatDate((r.birthDate as string) ?? null) },
   { key: 'notes', label: 'Note', value: r => String(r.notes ?? '') },
   { key: 'source', label: 'Origine', value: r => SOURCE_LABEL[String(r.source)] ?? String(r.source ?? '') },
+  { key: 'stage', label: 'Fase', value: r => (isStage(r.stage) ? STAGE_LABEL[r.stage] : '') },
   { key: 'createdAt', label: 'Creato il', value: r => formatDate(r.createdAt as Date) },
   { key: 'tags', label: 'Etichette', value: (_, t) => t },
 ]
 
 const COMPANY_COLUMNS: Column[] = [
   { key: 'name', label: 'Ragione sociale', value: r => String(r.name ?? '') },
-  { key: 'vatNumber', label: 'Partita IVA', value: r => String(r.vatNumber ?? '') },
+  { key: 'vatNumber', label: 'Partita IVA', value: r => formatVat((r.vatNumber as string) ?? null, (r.vatCountry as string) ?? null) },
   { key: 'taxCode', label: 'Codice fiscale', value: r => String(r.taxCode ?? '') },
   { key: 'email', label: 'Email', value: r => String(r.email ?? '') },
   { key: 'phone', label: 'Telefono', value: r => formatPhone((r.phone as string) ?? null) },
   { key: 'website', label: 'Sito web', value: r => String(r.website ?? '') },
   { key: 'industry', label: 'Settore', value: r => String(r.industry ?? '') },
+  { key: 'stage', label: 'Fase', value: r => (isStage(r.stage) ? STAGE_LABEL[r.stage] : '') },
   { key: 'annualRevenue', label: 'Fatturato annuo (€)', value: r => (r.annualRevenueCents == null ? '' : String(Number(r.annualRevenueCents) / 100)) },
   { key: 'street', label: 'Indirizzo', value: r => r.address.street ?? '' },
   { key: 'city', label: 'Città', value: r => r.address.city ?? '' },

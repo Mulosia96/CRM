@@ -26,6 +26,8 @@ export type TimelineKind =
   /** Sales (tappa 7): a deal created, moved, won or lost; a quote sent, opened, answered. Only with sales.view. */
   | 'deal'
   | 'quote'
+  /** Fase del lead changed (tappa 10, Task 3), written by the trigger stage_history: { from, to, reason }. */
+  | 'stage'
 
 export const timelineEvents = pgTable(
   'timeline_events',
@@ -119,6 +121,7 @@ export type AuditAction =
   | 'ai_draft_used'
   | 'ai_changes_saved'
   | 'ai_segments_saved'
+  | 'stage_rules_changed'
 
 /** Sensitive operations. Owners read it; members can only append; nobody edits or deletes. */
 export const auditLog = pgTable(

@@ -1,5 +1,6 @@
 'use client'
 
+import { isStage, STAGE_LABEL } from '@/features/stages/stages'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useState, useTransition } from 'react'
@@ -33,6 +34,17 @@ const QUOTE_TEXT: Record<string, (d: Data) => string> = {
   expired: d => `Preventivo ${String(d.number ?? '')} scaduto`,
   cancelled: d => `Preventivo ${String(d.number ?? '')} annullato`,
 }
+
+const STAGE_REASON: Record<string, string> = {
+  form: 'ha compilato un modulo',
+  deal: 'trattativa aperta',
+  order: 'primo ordine',
+  loyal: 'terzo ordine',
+  automation: 'da un’automazione',
+}
+
+const LIST_SOURCE: Record<string, string> = { manual: 'a mano', import: 'import', segment: 'da un segmento', automation: 'da un’automazione', event: 'da un evento' }
+const sourceText = (v: unknown) => LIST_SOURCE[String(v)] ?? String(v)
 
 function describe(e: TimelineEntry): string {
   const d = e.data
@@ -70,13 +82,18 @@ function describe(e: TimelineEntry): string {
     case 'event_status':
       return `${d.status === 'present' ? 'Presente a' : d.status === 'registered' ? 'Iscritto a' : 'Invitato a'} “${String(d.eventName ?? '')}”`
     case 'list_subscribed':
-      return `Iscritto alla lista “${String(d.listName ?? '')}”${d.source ? ` (${String(d.source)})` : ''}`
+      return `Iscritto alla lista “${String(d.listName ?? '')}”${d.source ? ` (${sourceText(d.source)})` : ''}`
     case 'list_unsubscribed':
       return `Disiscritto dalla lista “${String(d.listName ?? '')}”${d.source ? ` (${String(d.source)})` : ''}`
     case 'deal':
       return DEAL_TEXT[String(d.op)]?.(d) ?? `Trattativa “${String(d.title ?? '')}”`
     case 'quote':
       return QUOTE_TEXT[String(d.op)]?.(d) ?? `Preventivo ${String(d.number ?? '')}`
+    case 'stage': {
+      const label = (s: unknown) => (isStage(s) ? STAGE_LABEL[s] : String(s ?? ''))
+      const why = STAGE_REASON[String(d.reason)]
+      return `Fase: da ${label(d.from)} a ${label(d.to)}${why ? ` (${why})` : ''}`
+    }
     default:
       return e.kind
   }

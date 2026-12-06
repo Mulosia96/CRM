@@ -3,7 +3,7 @@ import { addList, setModules } from './seed'
 
 test('a form pasted in another page sends the person to the CRM', async ({ page, loggedInOwner }, info) => {
   void loggedInOwner // logs in the owner
-  await page.goto('/impostazioni/moduli')
+  await page.goto('/contatti/moduli')
   await page.getByLabel('Nome del modulo').fill('Contatti dal sito')
   await page.getByRole('button', { name: 'Crea modulo' }).click()
   await expect(page.getByRole('heading', { name: 'Contatti dal sito' })).toBeVisible()
@@ -48,7 +48,7 @@ test('a form that subscribes to a list sends the confirmation email; the button 
   const { accountId } = loggedInOwner
   await setModules(accountId, { campaigns: true })
   await addList(accountId, 'Newsletter')
-  await page.goto('/impostazioni/moduli')
+  await page.goto('/contatti/moduli')
   await page.getByLabel('Nome del modulo').fill('Iscriviti alla newsletter')
   await page.getByLabel('Iscrivi alla lista').selectOption({ label: 'Newsletter' })
   await page.getByRole('button', { name: 'Crea modulo' }).click()

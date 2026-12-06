@@ -16,12 +16,14 @@ export type FilterOp =
   | 'not_has_tag'
   | 'in_segment'
   | 'linked_to_company'
+  | 'has_product'
+  | 'not_has_product'
 
 export type FilterCondition = { field: string; op: FilterOp; value?: unknown }
 export type FilterGroup = { match: 'all' | 'any'; conditions: (FilterCondition | FilterGroup)[] }
 export type ObjectType = 'contact' | 'company'
 
-export type FieldType = 'text' | 'number' | 'date' | 'select' | 'boolean' | 'tags' | 'segment' | 'company' | 'consent'
+export type FieldType = 'text' | 'number' | 'date' | 'select' | 'boolean' | 'tags' | 'segment' | 'company' | 'consent' | 'product'
 
 export type FieldSpec = { field: string; label: string; type: FieldType; ops: FilterOp[]; options?: string[]; optionLabels?: Record<string, string> }
 
@@ -43,6 +45,8 @@ export const OP_LABEL: Record<FilterOp, string> = {
   not_has_tag: 'non ha l’etichetta',
   in_segment: 'è nel segmento',
   linked_to_company: 'lavora per',
+  has_product: 'comprendono',
+  not_has_product: 'non comprendono',
 }
 
 export function isGroup(c: FilterCondition | FilterGroup): c is FilterGroup {

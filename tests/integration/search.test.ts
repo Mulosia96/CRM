@@ -11,7 +11,7 @@ import { createQuoteFor, markQuoteGivenFor, saveQuoteFor } from '@/features/sale
 import { searchAll } from '@/features/search/search'
 import { saveSegmentFor } from '@/features/segments/service'
 import type { ServiceCtx } from '@/lib/service-ctx'
-import { createTestAccount, createTestUser, memberWithRole, resetDb } from './helpers'
+import { createTestAccount, createTestUser, memberWithRole, resetDb, testVat } from './helpers'
 
 let ctx: ServiceCtx
 
@@ -30,7 +30,7 @@ test('a phone written with spaces finds the contact', async () => {
 })
 
 test('a VAT number finds the company', async () => {
-  await createCompanyFor(ctx, { name: 'Rossi srl', vatNumber: 'IT01234567890' })
+  await createCompanyFor(ctx, { name: 'Rossi srl', vatNumber: '01234567897' })
   const r = await search('01234567')
   expect(r).toEqual([expect.objectContaining({ type: 'company', title: 'Rossi srl' })])
 })
@@ -109,7 +109,7 @@ describe('campaigns, lists and events', () => {
 
 describe('deals and quotes', () => {
   test('found by title, number and customer, only with the part on and sales.view', async () => {
-    const rossi = await createCompanyFor(ctx, { name: 'Rossi srl' })
+    const rossi = await createCompanyFor(ctx, { name: 'Rossi srl', vatNumber: testVat(8) })
     if (!rossi.ok) throw new Error(rossi.error)
     const deal = await createDealFor(ctx, { title: 'Bagno nuovo', valueCents: 400000, companyId: rossi.data.id })
     if (!deal.ok) throw new Error(deal.error)

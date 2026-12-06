@@ -5,6 +5,7 @@ import { mailPolicies, permissionPolicies, sitePolicies } from './_policies'
 import { accounts } from './accounts'
 import { companies, contacts } from './contacts'
 import { siteKeys } from './sites'
+import { catalogItems } from './sales'
 
 export type OrderChannel = 'banco' | 'sito' | 'telefono' | 'altro'
 export type OrderStatus = 'pending' | 'completed' | 'cancelled'
@@ -71,6 +72,8 @@ export const orderLines = pgTable(
       .notNull()
       .references(() => accounts.id, { onDelete: 'cascade' }),
     name: text('name').notNull(),
+    /** The product of the line (tappa 10, Task 4), when chosen from Prodotti; free lines have none. */
+    productId: uuid('product_id').references(() => catalogItems.id, { onDelete: 'set null' }),
     quantity: integer('quantity').notNull(),
     unitPriceCents: integer('unit_price_cents').notNull(),
     isReward: boolean('is_reward').notNull().default(false),
@@ -80,6 +83,9 @@ export const orderLines = pgTable(
     check('order_lines_quantity_check', sql`${t.quantity} > 0`),
     check('order_lines_price_check', sql`${t.unitPriceCents} >= 0`),
     index('order_lines_order_idx').on(t.orderId),
+    index('order_lines_product_idx')
+      .on(t.accountId, t.productId)
+      .where(sql`${t.productId} is not null`),
     ...permissionPolicies('order_lines', t.accountId, {
       read: [
         ['orders', 'view'],

@@ -7,7 +7,7 @@ import { accounts, deletedAccounts, subscriptions } from '@/db/schema'
 // The end of a cancelled subscription (plan tappa 8, Task 7): 30 days of read-only to download everything, then the
 // data is deleted for good. Only the id, the plan and the dates stay, in deleted_accounts.
 
-const BUCKETS = ['email-images']
+const BUCKETS = ['email-images', 'product-images']
 
 /** Uploaded files are kept under "<accountId>/" in each bucket. */
 async function deleteFiles(accountId: string) {

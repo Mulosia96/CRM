@@ -1,0 +1,1 @@
+CREATE INDEX "tasks_notice_idx" ON "tasks" USING btree ("due_on") WHERE "tasks"."status" <> 'done' and "tasks"."due_notified_on" is null and "tasks"."assigned_user_id" is not null;

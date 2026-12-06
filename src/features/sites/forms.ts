@@ -215,7 +215,8 @@ async function saveSubmission(accountId: string, formId: string, body: unknown):
       )
     if (form.requireConsentEmail && !consentEmail) return fail('Per inviare il modulo serve il consenso', 'invalid')
     const site = { accountId }
-    const { contactId } = await findOrCreatePerson(tx, site, p, 'form')
+    // Someone new from a newsletter signup starts as Iscritto; from any other form as Lead (tappa 10, Task 3).
+    const { contactId } = await findOrCreatePerson(tx, site, p, 'form', form.listId ? 'subscriber' : 'lead')
     // With a mailing list the consent is recorded by the confirmation click (double opt-in), not now.
     if (form.listId) {
       if (consentEmail && p.email) await askConfirmation(tx, accountId, form, contactId, p.email)
@@ -231,7 +232,7 @@ async function saveSubmission(accountId: string, formId: string, body: unknown):
       entityId: contactId,
       kind: 'form',
       actorUserId: null,
-      data: { formId, formName: form.name, message: asked.has('message') ? (message ?? null) : null, source: 'sito' },
+      data: { formId, formName: form.name, message: asked.has('message') ? (message ?? null) : null, source: 'sito', list: form.listId !== null },
     })
     return ok({ message: form.successMessage })
   })

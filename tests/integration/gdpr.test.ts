@@ -20,7 +20,7 @@ import { compileFilter } from '@/features/segments/compile'
 import { createTagFor, setEntityTagsFor } from '@/features/tags/service'
 import { addNoteFor } from '@/features/timeline/service'
 import type { ServiceCtx } from '@/lib/service-ctx'
-import { createTestAccount, createTestUser, resetDb, memberWithRole } from './helpers'
+import { createTestAccount, createTestUser, resetDb, memberWithRole, testVat } from './helpers'
 
 let ctx: ServiceCtx
 
@@ -90,7 +90,7 @@ describe('right to be forgotten', () => {
   test('erasePerson leaves no row mentioning the contact', async () => {
     const id = await person()
     const tag = await createTagFor(ctx, { name: 'VIP', color: 'amber' })
-    const company = await createCompanyFor(ctx, { name: 'Rossi srl' })
+    const company = await createCompanyFor(ctx, { name: 'Rossi srl', vatNumber: testVat(6) })
     if (!tag.ok || !company.ok) throw new Error('setup')
     await setEntityTagsFor(ctx, 'contact', id, [tag.data.id])
     await linkContactCompanyFor(ctx, id, company.data.id, null, true)

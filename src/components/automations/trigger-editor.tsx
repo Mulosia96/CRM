@@ -5,12 +5,16 @@ import { Label } from '@/components/ui/label'
 import type { AutomationKind } from '@/db/schema'
 import type { Trigger, TriggerType } from '@/features/automations/schema'
 import { selectClass, type Allowed, type Choices, type Option } from './types'
+import { STAGE_LABEL, STAGES } from '@/features/stages/stages'
+
+const STAGE_OPTIONS: Option[] = STAGES.map(s => ({ id: s, name: STAGE_LABEL[s] }))
 
 const LABEL: Partial<Record<TriggerType, string>> = {
   list_joined: 'Si iscrive a una lista',
   segment_entered: 'Entra in un segmento',
   form_submitted: 'Compila un modulo del sito',
   tag_added: 'Riceve un’etichetta',
+  stage_changed: 'Cambia fase',
   birthday: 'Compleanno',
   anniversary: 'Anniversario',
   date_field: 'Una data della scheda',
@@ -30,7 +34,7 @@ const LABEL: Partial<Record<TriggerType, string>> = {
 export function triggerTypes(kind: AutomationKind, allowed: Allowed): TriggerType[] {
   if (kind === 'newsletter') return ['audience']
   if (kind === 'sequence') return ['list_joined', 'segment_entered', 'form_submitted']
-  const all: TriggerType[] = ['list_joined', 'segment_entered', 'form_submitted', 'tag_added', 'birthday', 'anniversary', 'date_field']
+  const all: TriggerType[] = ['list_joined', 'segment_entered', 'form_submitted', 'tag_added', 'stage_changed', 'birthday', 'anniversary', 'date_field']
   if (allowed.loyalty) all.push('points_reached', 'reward_unlocked', 'level_up')
   if (allowed.orders) all.push('first_order', 'order_completed', 'no_order_for')
   if (allowed.campaigns) all.push('clicked_campaign', 'inactive_email')
@@ -50,6 +54,8 @@ export function defaultTrigger(type: TriggerType, c: Choices): Trigger {
       return { type, formId: null }
     case 'tag_added':
       return { type, tagId: first(c.tags) }
+    case 'stage_changed':
+      return { type, stage: 'customer' }
     case 'birthday':
       return { type, daysBefore: 0 }
     case 'anniversary':
@@ -181,6 +187,9 @@ export function TriggerEditor({
         <Pick id="t-form" label="Modulo" value={t.formId ?? ''} options={choices.forms} any="Qualsiasi modulo" onChange={v => set({ formId: v || null })} />
       )}
       {t.type === 'tag_added' && <Pick id="t-tag" label="Etichetta" value={t.tagId} options={choices.tags} onChange={v => set({ tagId: v })} />}
+      {t.type === 'stage_changed' && (
+        <Pick id="t-stage" label="Fase" value={t.stage ?? ''} options={STAGE_OPTIONS} any="Qualsiasi fase" onChange={v => set({ stage: v || null })} />
+      )}
       {(t.type === 'birthday' || t.type === 'anniversary' || t.type === 'date_field') && (
         <Num id="t-before" label="Quanti giorni prima (0 = il giorno stesso)" value={t.daysBefore} min={0} max={30} onChange={v => set({ daysBefore: v })} />
       )}

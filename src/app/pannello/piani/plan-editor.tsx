@@ -38,6 +38,7 @@ export function PlanEditor({ plan }: { plan: Plan }) {
                 emailsMonth: limit(get('emails')),
                 automations: f.get('automations') === 'on',
                 aiCredits: limit(get('aiCredits')),
+                productPricing: f.get('productPricing') === 'on',
               },
             })
             setMsg(r.ok ? { ok: true, text: 'Piano salvato' } : { ok: false, text: r.error })
@@ -79,6 +80,10 @@ export function PlanEditor({ plan }: { plan: Plan }) {
         <label className="flex items-center gap-2 text-sm">
           <input type="checkbox" name="automations" defaultChecked={plan.limits.automations} className="accent-primary" />
           Automazioni comprese
+        </label>
+        <label className="flex items-center gap-2 text-sm">
+          <input type="checkbox" name="productPricing" defaultChecked={plan.limits.productPricing ?? plan.limits.automations} className="accent-primary" />
+          Costo d’acquisto e listini dei prodotti
         </label>
         {msg && (
           <p role={msg.ok ? 'status' : 'alert'} className={`text-sm ${msg.ok ? '' : 'text-destructive'}`}>

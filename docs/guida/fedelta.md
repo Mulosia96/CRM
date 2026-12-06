@@ -8,7 +8,7 @@ I clienti iscritti raccolgono **punti** quando comprano e li usano per avere dei
 
 ## Le regole
 
-In **Impostazioni → Regole della fedeltà**:
+In **Fedeltà → Regole e premi**:
 
 - **Punti per ogni euro** speso e l'arrotondamento.
 - **Bonus di benvenuto** per chi si iscrive.

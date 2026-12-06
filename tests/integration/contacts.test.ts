@@ -7,7 +7,7 @@ import { contacts } from '@/db/schema'
 import { createCompanyFor, linkContactCompanyFor } from '@/features/companies/service'
 import { createContactFor, listContacts, updateContactFor } from '@/features/contacts/service'
 import type { ServiceCtx } from '@/lib/service-ctx'
-import { createTestAccount, createTestUser, resetDb } from './helpers'
+import { createTestAccount, createTestUser, resetDb, testVat } from './helpers'
 
 let ctx: ServiceCtx
 
@@ -67,8 +67,8 @@ test('invalid email is rejected', async () => {
 
 test('a contact can have only one primary company', async () => {
   const id = await mario()
-  const a = await createCompanyFor(ctx, { name: 'Rossi srl' })
-  const b = await createCompanyFor(ctx, { name: 'Bianchi spa' })
+  const a = await createCompanyFor(ctx, { name: 'Rossi srl', vatNumber: testVat(10) })
+  const b = await createCompanyFor(ctx, { name: 'Bianchi spa', vatNumber: testVat(11) })
   if (!a.ok || !b.ok) throw new Error('company')
   await linkContactCompanyFor(ctx, id, a.data.id, 'titolare', true)
   await linkContactCompanyFor(ctx, id, b.data.id, null, true)

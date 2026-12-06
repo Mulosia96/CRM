@@ -5,6 +5,8 @@ import { signToken } from '@/features/email/tokens'
 import {
   addContact,
   addDraftCampaign,
+  addEvent,
+  addStaticSegment,
   addList,
   addOrder,
   addPendingSubscription,
@@ -58,11 +60,17 @@ for (const theme of ['dark', 'light'] as const) {
     const anna = await addContact(accountId, { firstName: 'Anna', phone: '+393451234567', city: 'Cagliari' })
     await addOrder(accountId, { contactId: anna, totalCents: 2500 })
     await addOrder(accountId, { contactId: anna, totalCents: 1200, status: 'pending' })
+    const fixed = await addStaticSegment(accountId, 'Cena di Natale', [anna])
 
     for (const path of [
       '/inizio',
       '/contatti',
       `/contatti/${anna}`,
+      '/contatti/fasi',
+      '/attivita',
+      '/attivita?vista=colonne',
+      '/segmenti/nuovo',
+      `/segmenti/${fixed}`,
       '/ordini',
       '/fedelta/cassa',
       '/impostazioni',
@@ -159,11 +167,13 @@ for (const theme of ['dark', 'light'] as const) {
       '/trattative',
       '/trattative?vista=tabella',
       '/trattative/nuova',
-      '/trattative/catalogo',
+      '/prodotti',
+      '/prodotti/nuovo',
+      '/prodotti/importa',
       '/trattative/preventivi',
       quote,
       '/promemoria',
-      '/impostazioni/vendite',
+      '/trattative/impostazioni',
       '/impostazioni/attivita',
     ]) {
       await page.goto(path)
@@ -184,6 +194,7 @@ for (const theme of ['dark', 'light'] as const) {
     await subscribe(accountId, list, anna)
     const draft = await addDraftCampaign(accountId, 'Novità di novembre', [list])
     const message = await addSentCampaignEmail(accountId, anna, 'anna@example.com', [list])
+    const event = await addEvent(accountId, 'Festa di Natale')
 
     for (const path of [
       '/campagne',
@@ -193,7 +204,8 @@ for (const theme of ['dark', 'light'] as const) {
       `/liste/${list}`,
       '/eventi',
       '/eventi/nuovo',
-      '/impostazioni/email',
+      `/eventi/${event}`,
+      '/campagne/stile',
     ]) {
       await page.goto(path)
       await expect(page.locator('html')).toHaveClass(new RegExp(`\\b${theme}\\b`))

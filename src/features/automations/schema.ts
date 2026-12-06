@@ -5,6 +5,7 @@ import { compileFilter, FilterError, type CompileCtx } from '@/features/segments
 import { isGroup, type FilterCondition, type FilterGroup } from '@/features/segments/types'
 import { LEVEL_ORDER } from '@/features/loyalty/rules'
 import { BUILT_MODULES } from '@/features/accounts/modules'
+import { STAGES, type Stage } from '@/features/stages/stages'
 
 // The start and the steps of an automation (design 2026-11-02 §6.2–6.3), as saved in automations.trigger / .steps.
 // No 'server-only': the step editor validates as you type with the same rules.
@@ -22,6 +23,8 @@ export const triggerSchema = z.discriminatedUnion('type', [
     formId: uuid.nullable().default(null),
   }),
   z.object({ type: z.literal('tag_added'), tagId: uuid }),
+  // lead stages (tappa 10): a person reaches a stage (or any change)
+  z.object({ type: z.literal('stage_changed'), stage: z.enum(STAGES).nullable().default(null) }),
   // dates
   z.object({ type: z.literal('birthday'), daysBefore }),
   z.object({
@@ -91,6 +94,7 @@ export const EVENT_TRIGGERS: TriggerType[] = [
   'list_joined',
   'form_submitted',
   'tag_added',
+  'stage_changed',
   'points_reached',
   'reward_unlocked',
   'level_up',
@@ -140,6 +144,8 @@ export type Step =
       no: Step[]
     }
   | { id: string; type: 'tag'; action: 'add' | 'remove'; tagId: string }
+  /** Puts the person in a stage (tappa 10), forward or back: the business chose it. */
+  | { id: string; type: 'stage'; stage: Stage }
   | {
       id: string
       type: 'list'
@@ -160,6 +166,15 @@ export type Step =
       inDays: number
       /** Who it is for: the owner of the deal (else the owner of the account), the owner, or one colleague. */
       assignTo: 'deal_owner' | 'owner' | string
+    }
+  /** An activity of the team (tappa 10, Task 5), about the person; also without the sales part. */
+  | {
+      id: string
+      type: 'task'
+      title: string
+      inDays: number
+      assignTo: 'deal_owner' | 'owner' | string
+      priority: 'low' | 'normal' | 'high'
     }
   | { id: string; type: 'end' }
 export type StepType = Step['type']
@@ -189,6 +204,7 @@ export const stepSchema: z.ZodType<Step> = z.lazy(() =>
       action: z.enum(['add', 'remove']),
       tagId: uuid,
     }),
+    z.object({ id: stepId, type: z.literal('stage'), stage: z.enum(STAGES) }),
     z.object({
       id: stepId,
       type: z.literal('list'),
@@ -207,6 +223,14 @@ export const stepSchema: z.ZodType<Step> = z.lazy(() =>
       title: z.string().trim().min(1).max(200),
       inDays: z.number().int().min(0).max(90),
       assignTo: z.union([z.enum(['deal_owner', 'owner']), uuid]),
+    }),
+    z.object({
+      id: stepId,
+      type: z.literal('task'),
+      title: z.string().trim().min(1).max(200),
+      inDays: z.number().int().min(0).max(90),
+      assignTo: z.union([z.enum(['deal_owner', 'owner']), uuid]),
+      priority: z.enum(['low', 'normal', 'high']),
     }),
     z.object({ id: stepId, type: z.literal('end') }),
   ]),
@@ -388,6 +412,9 @@ export function validateAutomation(
           })
         else if (!ctx.tags.has(step.tagId)) errors.push({ stepId: step.id, message: 'L’etichetta non esiste' })
         break
+      case 'stage':
+        if (!can(ctx.role, 'contacts', 'edit')) errors.push({ stepId: step.id, message: 'Non puoi cambiare la fase delle persone' })
+        break
       case 'list':
         if (!can(ctx.role, 'lists', 'edit'))
           errors.push({
@@ -413,6 +440,11 @@ export function validateAutomation(
         break
       case 'reminder':
         if (!ctx.modules.sales) errors.push({ stepId: step.id, message: 'I promemoria richiedono le trattative accese' })
+        else if (step.assignTo !== 'deal_owner' && step.assignTo !== 'owner' && ctx.users && !ctx.users.has(step.assignTo))
+          errors.push({ stepId: step.id, message: 'Il collega scelto non lavora più con te' })
+        break
+      case 'task':
+        if (!can(ctx.role, 'tasks', 'edit')) errors.push({ stepId: step.id, message: 'Non puoi creare attività' })
         else if (step.assignTo !== 'deal_owner' && step.assignTo !== 'owner' && ctx.users && !ctx.users.has(step.assignTo))
           errors.push({ stepId: step.id, message: 'Il collega scelto non lavora più con te' })
         break

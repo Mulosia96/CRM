@@ -1,4 +1,5 @@
 import 'server-only'
+import type { Stage } from '@/features/stages/stages'
 import { checkLimit } from '@/features/billing/limits'
 import { and, asc, count, desc, eq, isNull, ne, sql, type SQL } from 'drizzle-orm'
 import { withUserDb, type Tx } from '@/db/client'
@@ -16,6 +17,8 @@ export type CompanyRow = {
   id: string
   name: string
   vatNumber: string | null
+  vatCountry: string
+  priceListId: string | null
   taxCode: string | null
   email: string | null
   phone: string | null
@@ -23,6 +26,7 @@ export type CompanyRow = {
   industry: string | null
   annualRevenueCents: number | null
   notes: string | null
+  stage: Stage
   address: Address
   custom: CustomValues
   createdAt: Date
@@ -33,6 +37,8 @@ const columns = {
   id: companies.id,
   name: companies.name,
   vatNumber: companies.vatNumber,
+  vatCountry: companies.vatCountry,
+  priceListId: companies.priceListId,
   taxCode: companies.taxCode,
   email: companies.email,
   phone: companies.phone,
@@ -40,6 +46,7 @@ const columns = {
   industry: companies.industry,
   annualRevenueCents: companies.annualRevenueCents,
   notes: companies.notes,
+  stage: companies.stage,
   address: companies.address,
   custom: companies.custom,
   createdAt: companies.createdAt,
@@ -70,12 +77,39 @@ export async function listCompanies(tx: Tx, accountId: string, opts: ListOptions
   return { rows, total }
 }
 
+/** Companies saved before the partita IVA became required (tappa 10, Task 2) and still without it. */
+export async function countWithoutVat(tx: Tx, accountId: string): Promise<number> {
+  const [{ n }] = await tx
+    .select({ n: count() })
+    .from(companies)
+    .where(and(eq(companies.accountId, accountId), isNull(companies.deletedAt), sql`coalesce(${companies.vatNumber}, '') = ''`))
+  return n
+}
+
 export async function getCompany(tx: Tx, accountId: string, id: string): Promise<CompanyRow | null> {
   const [row] = await tx
     .select(columns)
     .from(companies)
     .where(and(eq(companies.accountId, accountId), eq(companies.id, id), isNull(companies.deletedAt)))
   return row ?? null
+}
+
+/** Another company of the account (not in the bin) with the same partita IVA: the form says so and links to it. */
+async function sameVat(tx: Tx, accountId: string, vat: string, country: string, exceptId?: string) {
+  const [row] = await tx
+    .select({ id: companies.id, name: companies.name })
+    .from(companies)
+    .where(
+      and(
+        eq(companies.accountId, accountId),
+        eq(companies.vatNumber, vat),
+        eq(companies.vatCountry, country),
+        isNull(companies.deletedAt),
+        exceptId ? ne(companies.id, exceptId) : undefined,
+      ),
+    )
+    .limit(1)
+  return row ? fail(`C’è già un’azienda con questa partita IVA: ${row.name}`, 'conflict', { id: row.id }) : null
 }
 
 export async function createCompanyFor(ctx: ServiceCtx, input: CompanyInput): Promise<ActionResult<{ id: string }>> {
@@ -88,6 +122,8 @@ export async function createCompanyFor(ctx: ServiceCtx, input: CompanyInput): Pr
   const over = await checkLimit(ctx.accountId, 'contacts')
   if (over) return over
   return withUserDb(ctx.userId, async tx => {
+    const dup = await sameVat(tx, ctx.accountId, data.vatNumber, data.vatCountry)
+    if (dup) return dup
     const checked = await checkCustomValues(tx, ctx.accountId, 'company', custom)
     if (!checked.ok) return fail(checked.error, 'invalid')
     const [row] = await tx
@@ -107,6 +143,8 @@ export async function updateCompanyFor(ctx: ServiceCtx, id: string, input: Compa
   const { custom, annualRevenue, ...rest } = parsed.data
   const data = annualRevenue === undefined ? rest : { ...rest, annualRevenueCents: annualRevenue }
   return withUserDb(ctx.userId, async tx => {
+    const dup = await sameVat(tx, ctx.accountId, data.vatNumber, data.vatCountry, id)
+    if (dup) return dup
     const checked = await checkCustomValues(tx, ctx.accountId, 'company', custom)
     if (!checked.ok) return fail(checked.error, 'invalid')
     const updated = await tx

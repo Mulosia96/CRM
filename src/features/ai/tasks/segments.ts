@@ -147,7 +147,7 @@ export async function proposeSegmentsFor(ctx: ServiceCtx): Promise<ActionResult<
   if (denied) return denied
   const input = await withUserDb(ctx.userId, async tx => {
     const numbers = await accountNumbers(tx, ctx)
-    const fields = fieldCatalog('contact', await listCustomFields(tx, ctx.accountId, 'contact'), ctx.role).filter(f => f.type !== 'segment' && f.type !== 'company')
+    const fields = fieldCatalog('contact', await listCustomFields(tx, ctx.accountId, 'contact'), ctx.role).filter(f => f.type !== 'segment' && f.type !== 'company' && f.type !== 'product')
     return `OGGI: ${romeDate(new Date())}\n\nNUMERI:\n${numbers}\n\nFILTRI DISPONIBILI:\n${filterCatalogText(fields)}`
   })
   // The request to the AI runs outside any transaction; each proposed group is then checked and counted with the role.

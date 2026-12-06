@@ -3,6 +3,8 @@ import { AutomationStatusBadge, KIND_LABEL } from '@/components/automations/auto
 import { PageHeader } from '@/components/layout/page-header'
 import type { Allowed, Choices } from '@/components/automations/types'
 import { withUserDb } from '@/db/client'
+import { LinkedTo } from '@/components/links/linked-to'
+import { linksOf } from '@/features/links/service'
 import type { Schedule } from '@/features/automations/cadence'
 import { describeTrigger } from '@/features/automations/describe'
 import { validateAutomation, type Step, type Trigger } from '@/features/automations/schema'
@@ -54,7 +56,8 @@ export default async function AutomationPage({ params }: PageProps<'/automazioni
       levels: modules.loyalty ? LEVEL_ORDER.map(k => ({ id: k, name: LEVEL_LABEL[k] })) : [],
     }
     const check = validateAutomation({ kind: found.automation.kind, trigger: found.automation.trigger, steps }, await validationCtxFor(tx, acc, id, ctx.role))
-    return { ...found, steps, choices, errors: check.ok ? [] : check.errors, people: await peopleOnSteps(tx, id, steps) }
+    const links = await linksOf(tx, { accountId: acc, role: ctx.role, modules }, 'automation', id)
+    return { ...found, steps, choices, links, errors: check.ok ? [] : check.errors, people: await peopleOnSteps(tx, id, steps) }
   })
   if (!data) notFound()
   const members = await listMembers({ userId: ctx.userId, accountId: acc, role: ctx.role })
@@ -67,6 +70,7 @@ export default async function AutomationPage({ params }: PageProps<'/automazioni
     orders: modules.orders,
     campaigns: modules.campaigns,
     sales: modules.sales,
+    tasks: can(ctx.role, 'tasks', 'edit'),
   }
   const trigger = a.trigger as Trigger
   return (
@@ -101,6 +105,7 @@ export default async function AutomationPage({ params }: PageProps<'/automazioni
         initialErrors={data.errors}
         canEdit={can(ctx.role, 'automations', 'edit')}
       />
+      <LinkedTo groups={data.links} empty={null} />
     </div>
   )
 }

@@ -10,13 +10,15 @@ import { can } from '@/features/members/permissions'
 import { getAppContext } from '@/lib/context'
 import { formatDate } from '@/lib/format'
 import { guard } from '@/lib/guard'
+import { LinkedTo } from '@/components/links/linked-to'
+import { linksOf, usedInLines } from '@/features/links/service'
 import { ListActions } from './list-actions'
 
 export const metadata = { title: 'Mailing list' }
 
 const UUID = /^[0-9a-f-]{36}$/i
 const STATUS = { subscribed: 'Iscritto', pending: 'Da confermare', unsubscribed: 'Disiscritto' } as const
-const SOURCE = { manual: 'A mano', import: 'Import', form: 'Modulo del sito', segment: 'Segmento', automation: 'Automazione' } as const
+const SOURCE = { manual: 'A mano', import: 'Import', form: 'Modulo del sito', segment: 'Segmento', automation: 'Automazione', event: 'Evento' } as const
 
 export default async function MailingListPage({ params, searchParams }: PageProps<'/liste/[id]'>) {
   const { id } = await params
@@ -27,10 +29,15 @@ export default async function MailingListPage({ params, searchParams }: PageProp
   const data = await withUserDb(ctx.userId, async tx => {
     const list = (await listMailingLists(tx, ctx.account.id)).find(l => l.id === id)
     if (!list) return null
-    return { list, stats: await listStats(tx, ctx.account.id, id), members: await listMembers(tx, ctx.account.id, id, page) }
+    return {
+      list,
+      stats: await listStats(tx, ctx.account.id, id),
+      members: await listMembers(tx, ctx.account.id, id, page),
+      links: await linksOf(tx, { accountId: ctx.account.id, role: ctx.role, modules: ctx.account.modules }, 'list', id),
+    }
   })
   if (!data) notFound()
-  const { list, stats, members } = data
+  const { list, stats, members, links } = data
 
   return (
     <div className="mx-auto max-w-5xl space-y-4 p-4 md:p-6">
@@ -42,7 +49,10 @@ export default async function MailingListPage({ params, searchParams }: PageProp
         }
         actions={
           (can(ctx.role, 'lists', 'edit') || can(ctx.role, 'lists', 'delete')) && (
-            <ListActions id={list.id} name={list.name} canRename={can(ctx.role, 'lists', 'edit')} canDelete={can(ctx.role, 'lists', 'delete')} />
+            <ListActions
+              id={list.id}
+              name={list.name}
+              usedIn={usedInLines(links)} canRename={can(ctx.role, 'lists', 'edit')} canDelete={can(ctx.role, 'lists', 'delete')} />
           )
         }
       />
@@ -63,6 +73,7 @@ export default async function MailingListPage({ params, searchParams }: PageProp
           </ul>
         </Panel>
       )}
+      <LinkedTo groups={links} empty="Nessuna campagna, automazione, evento o modulo usa questa lista." />
       <Panel title="Persone" className="p-0 [&>div]:px-4 [&>div]:pt-4">
         {members.rows.length === 0 ? (
           <EmptyState title="Nessuno nella lista." text="Iscrivi le persone dalla loro scheda, selezionandole nell’elenco dei contatti o con un import." />

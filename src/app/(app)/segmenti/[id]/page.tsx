@@ -5,12 +5,15 @@ import { notFound } from 'next/navigation'
 import { withUserDb } from '@/db/client'
 import { listCustomFields } from '@/features/custom-fields/service'
 import { fieldCatalog } from '@/features/segments/fields'
-import { countSegment, listSegments } from '@/features/segments/service'
+import { countSegment, listSegments, staticMembers } from '@/features/segments/service'
 import { isGroup, OP_LABEL, type FilterGroup } from '@/features/segments/types'
 import { listTags } from '@/features/tags/service'
 import { getAppContext } from '@/lib/context'
 import { SegmentActions } from './segment-actions'
+import { StaticMembers } from './static-members'
 import { PageHeader } from '@/components/layout/page-header'
+import { LinkedTo } from '@/components/links/linked-to'
+import { linksOf, usedInLines } from '@/features/links/service'
 
 const UUID = /^[0-9a-f-]{36}$/i
 
@@ -35,10 +38,12 @@ export default async function SegmentPage({ params }: PageProps<'/segmenti/[id]'
     if (!seg) return null
     const defs = await listCustomFields(tx, ctx.account.id, seg.objectType)
     const tags = await listTags(tx, ctx.account.id)
-    return { seg, segs, defs, tags, count: await countSegment(tx, ctx.account.id, id, ctx.role) }
+    const members = seg.kind === 'static' ? await staticMembers(tx, ctx.account.id, id, seg.objectType) : null
+    const links = await linksOf(tx, { accountId: ctx.account.id, role: ctx.role, modules: ctx.account.modules }, 'segment', id)
+    return { seg, segs, defs, tags, members, links, count: await countSegment(tx, ctx.account.id, id, ctx.role) }
   })
   if (!data) notFound()
-  const { seg, segs, defs, tags, count } = data
+  const { seg, segs, defs, tags, count, members, links } = data
   const catalog = fieldCatalog(seg.objectType, defs)
   const names = new Map<string, string>([...tags.map(t => [t.id, t.name] as const), ...segs.map(s => [s.id, s.name] as const)])
   const label = (f: string) => catalog.find(c => c.field === f)?.label ?? f
@@ -68,8 +73,19 @@ export default async function SegmentPage({ params }: PageProps<'/segmenti/[id]'
       <Link href={listHref} className="inline-block underline">
         Apri l’elenco del segmento
       </Link>
+      {members && (
+        <StaticMembers
+          segmentId={seg.id}
+          objectType={seg.objectType}
+          members={members.rows}
+          total={members.total}
+          canEdit={can(ctx.role, 'segments', 'edit')}
+        />
+      )}
+      <LinkedTo groups={links} empty="Nessuna campagna, lista o automazione usa questo segmento." />
       {(can(ctx.role, 'segments', 'edit') || can(ctx.role, 'segments', 'delete')) && (
         <SegmentActions
+          usedIn={usedInLines(links)}
           id={seg.id}
           name={seg.name}
           canRename={can(ctx.role, 'segments', 'edit')}

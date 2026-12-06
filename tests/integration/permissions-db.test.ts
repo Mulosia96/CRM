@@ -42,8 +42,10 @@ describe('marketing does not see orders and points, even asking the database', (
       { accountId, entityType: 'contact', entityId: anna, kind: 'note', data: { text: 'Ciao' } },
     ])
     const kinds = (preset: PresetKey) => as(preset, async tx => (await tx.select({ kind: timelineEvents.kind }).from(timelineEvents)).map(e => e.kind).sort())
-    expect(await kinds('marketing')).toEqual(['note'])
-    expect(await kinds('cassa')).toEqual(['loyalty_joined', 'note', 'order', 'points'])
+    // The completed order of the setup moved Anna to "Cliente" (tappa 10): the stage is a field of the person,
+    // visible to every role like the person; the order itself stays hidden.
+    expect(await kinds('marketing')).toEqual(['note', 'stage'])
+    expect(await kinds('cassa')).toEqual(['loyalty_joined', 'note', 'order', 'points', 'stage'])
   })
 
   test('select returns nothing', async () => {

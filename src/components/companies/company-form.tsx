@@ -1,5 +1,6 @@
 'use client'
 
+import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useState, useTransition } from 'react'
 import { Button } from '@/components/ui/button'
@@ -10,10 +11,16 @@ import { CustomFieldsInputs, toFormValues } from '@/components/custom-fields/cus
 import { createCompany, updateCompany } from '@/features/companies/actions'
 import type { CustomFieldDef, CustomValue } from '@/features/custom-fields/validate'
 import type { CompanyInput } from '@/features/companies/schema'
+import { VAT_COUNTRIES } from '@/lib/vat'
+import { StageSelect } from '@/components/stages/stage-select'
+import type { Stage } from '@/features/stages/stages'
+
+const selectClass = 'h-9 w-full rounded-lg border border-input bg-card px-2 text-sm'
 
 export type CompanyFormValues = {
   name: string
   vatNumber: string
+  vatCountry: string
   taxCode: string
   email: string
   phone: string
@@ -25,11 +32,13 @@ export type CompanyFormValues = {
   zip: string
   province: string
   notes: string
+  stage: Stage
 }
 
 export const EMPTY_COMPANY: CompanyFormValues = {
   name: '',
   vatNumber: '',
+  vatCountry: 'IT',
   taxCode: '',
   email: '',
   phone: '',
@@ -41,11 +50,13 @@ export const EMPTY_COMPANY: CompanyFormValues = {
   zip: '',
   province: '',
   notes: '',
+  stage: 'lead',
 }
 
 const LABELS: Record<keyof CompanyFormValues, string> = {
   name: 'Ragione sociale',
   vatNumber: 'Partita IVA',
+  vatCountry: 'Paese della partita IVA',
   taxCode: 'Codice fiscale',
   email: 'Email',
   phone: 'Telefono',
@@ -57,6 +68,7 @@ const LABELS: Record<keyof CompanyFormValues, string> = {
   zip: 'CAP',
   province: 'Provincia',
   notes: 'Note',
+  stage: 'Fase',
 }
 
 type Props = {
@@ -75,16 +87,19 @@ export function CompanyForm({ companyId, initial, customDefs = [], initialCustom
   const [values, setValues] = useState(initial)
   const [custom, setCustom] = useState(() => toFormValues(customDefs, initialCustom))
   const [error, setError] = useState<string | null>(null)
+  const [sameId, setSameId] = useState<string | null>(null)
   const [saved, setSaved] = useState(false)
   const [pending, startTransition] = useTransition()
 
   function save() {
     setError(null)
+    setSameId(null)
     setSaved(false)
     startTransition(async () => {
       const base: CompanyInput = {
         name: values.name,
         vatNumber: values.vatNumber,
+        vatCountry: values.vatCountry,
         taxCode: values.taxCode,
         email: values.email,
         phone: values.phone,
@@ -93,11 +108,16 @@ export function CompanyForm({ companyId, initial, customDefs = [], initialCustom
         annualRevenue: values.annualRevenue,
         address: { street: values.street, city: values.city, zip: values.zip, province: values.province },
         notes: values.notes,
+        stage: values.stage,
         ...(customDefs.length > 0 ? { custom } : {}),
       }
       const input = extendInput ? extendInput(base) : base
       const result = companyId ? await updateCompany(companyId, input) : await createCompany(input)
-      if (!result.ok) return setError(result.error)
+      if (!result.ok) {
+        const other = result.code === 'conflict' && result.data && typeof result.data === 'object' && 'id' in result.data ? String(result.data.id) : null
+        setSameId(other)
+        return setError(result.error)
+      }
       if (companyId) {
         setSaved(true)
         router.refresh()
@@ -131,8 +151,29 @@ export function CompanyForm({ companyId, initial, customDefs = [], initialCustom
       <fieldset disabled={readOnly} className="min-w-0 space-y-4">
         <div className="grid gap-4 sm:grid-cols-2">
           {text('name', { required: true })}
-          {text('vatNumber')}
+          <div className="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-2">
+            <div className="space-y-2">
+              <Label htmlFor="company-vatCountry">Paese</Label>
+              <select
+                id="company-vatCountry"
+                className={selectClass}
+                value={values.vatCountry}
+                onChange={e => setValues({ ...values, vatCountry: e.target.value })}
+              >
+                {VAT_COUNTRIES.map(c => (
+                  <option key={c.code} value={c.code}>
+                    {c.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+            {text('vatNumber', { required: true, inputMode: values.vatCountry === 'IT' ? 'numeric' : undefined, 'aria-describedby': 'company-vat-help' })}
+          </div>
+          <p id="company-vat-help" className="-mt-2 text-xs text-muted-foreground sm:col-span-2">
+            La partita IVA serve per ogni azienda. Per un’azienda estera scegli il Paese.
+          </p>
           {text('taxCode')}
+          <StageSelect id="company-stage" value={values.stage} onChange={stage => setValues({ ...values, stage })} />
           {text('industry')}
           {text('annualRevenue', { inputMode: 'decimal', placeholder: 'es. 120.000' })}
           {text('email', { type: 'email' })}
@@ -154,6 +195,14 @@ export function CompanyForm({ companyId, initial, customDefs = [], initialCustom
         {error && (
           <p role="alert" className="text-sm text-destructive">
             {error}
+            {sameId && (
+              <>
+                {' '}
+                <Link href={`/aziende/${sameId}`} className="underline">
+                  Apri l’azienda
+                </Link>
+              </>
+            )}
           </p>
         )}
         {saved && (

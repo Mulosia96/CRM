@@ -10,10 +10,12 @@ import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { findContacts } from '@/features/contacts/actions'
 import { createOrder } from '@/features/orders/actions'
+import { findProducts } from '@/features/products/actions'
+import type { ProductChoice } from '@/features/products/service'
 import { CHANNEL_LABEL, CHANNELS } from '@/features/orders/schema'
 import { formatEuro, parseEuroToCents } from '@/lib/money'
 
-type Line = { name: string; quantity: string; price: string }
+type Line = { productId: string | null; name: string; quantity: string; price: string }
 type Customer = { id: string; label: string }
 
 /** New order typed in the CRM: by total or by lines; completed at once unless "da ritirare". */
@@ -39,13 +41,13 @@ export function OrderForm({ initialCustomer }: { initialCustomer: Customer | nul
     return () => clearTimeout(id)
   }, [q])
 
-  const parsedLines = lines.map(l => ({ name: l.name, quantity: Number(l.quantity) || 0, unitPriceCents: parseEuroToCents(l.price) }))
+  const parsedLines = lines.map(l => ({ productId: l.productId, name: l.name, quantity: Number(l.quantity) || 0, unitPriceCents: parseEuroToCents(l.price) }))
   const linesTotal = parsedLines.reduce((s, l) => s + l.quantity * (l.unitPriceCents ?? 0), 0)
 
   function submit(e: React.FormEvent) {
     e.preventDefault()
     setError(null)
-    let payload: { totalCents?: number; lines?: { name: string; quantity: number; unitPriceCents: number }[] }
+    let payload: { totalCents?: number; lines?: { productId: string | null; name: string; quantity: number; unitPriceCents: number }[] }
     if (lines.length > 0) {
       if (parsedLines.some(l => l.unitPriceCents === null)) return setError('Controlla i prezzi delle righe, per esempio 4,50')
       payload = { lines: parsedLines.map(l => ({ ...l, unitPriceCents: l.unitPriceCents! })) }
@@ -154,9 +156,12 @@ export function OrderForm({ initialCustomer }: { initialCustomer: Customer | nul
           </p>
         </div>
       )}
-      <Button type="button" variant="outline" size="sm" onClick={() => setLines([...lines, { name: '', quantity: '1', price: '' }])}>
+      <ProductPicker
+        onPick={p => setLines([...lines, { productId: p.id, name: p.name, quantity: '1', price: (p.unitPriceCents / 100).toLocaleString('it-IT', { minimumFractionDigits: 2 }) }])}
+      />
+      <Button type="button" variant="outline" size="sm" onClick={() => setLines([...lines, { productId: null, name: '', quantity: '1', price: '' }])}>
         <Plus aria-hidden />
-        Aggiungi riga
+        Aggiungi riga scritta a mano
       </Button>
 
       <label className="flex items-start gap-3 text-sm">
@@ -178,5 +183,45 @@ export function OrderForm({ initialCustomer }: { initialCustomer: Customer | nul
         Salva ordine
       </Button>
     </form>
+  )
+}
+
+/** Products of the catalogue (tappa 10, Task 4): a pick adds a line with name and price already written. */
+function ProductPicker({ onPick }: { onPick: (p: ProductChoice) => void }) {
+  const [q, setQ] = useState('')
+  const [matches, setMatches] = useState<ProductChoice[]>([])
+  useEffect(() => {
+    const t = setTimeout(async () => setMatches(q.trim().length >= 2 ? await findProducts(q) : []), 200)
+    return () => clearTimeout(t)
+  }, [q])
+  return (
+    <div className="space-y-2">
+      <Label htmlFor="order-product">Aggiungi un prodotto</Label>
+      <Input id="order-product" placeholder="Cerca per nome o codice" value={q} onChange={e => setQ(e.target.value)} autoComplete="off" />
+      {q.trim().length >= 2 && (
+        <ul className="divide-y overflow-hidden rounded-xl border bg-card" aria-label="Prodotti trovati">
+          {matches.length === 0 && <li className="p-2 text-sm text-muted-foreground">Nessun prodotto trovato: aggiungi una riga scritta a mano.</li>}
+          {matches.slice(0, 8).map(m => (
+            <li key={m.id}>
+              <button
+                type="button"
+                className="flex w-full justify-between gap-2 p-2 text-left text-sm hover:bg-muted"
+                onClick={() => {
+                  onPick(m)
+                  setQ('')
+                  setMatches([])
+                }}
+              >
+                <span className="min-w-0 truncate">
+                  {m.code && <span className="text-muted-foreground">{m.code} · </span>}
+                  {m.name}
+                </span>
+                <span className="shrink-0 tabular-nums text-muted-foreground">{formatEuro(m.unitPriceCents)}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
   )
 }

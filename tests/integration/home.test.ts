@@ -11,7 +11,7 @@ import { homeStats, type Period } from '@/features/home/stats'
 import type { RoleGrant } from '@/features/members/permissions'
 import { saveSegmentFor } from '@/features/segments/service'
 import type { ServiceCtx } from '@/lib/service-ctx'
-import { createTestAccount, createTestUser, resetDb } from './helpers'
+import { createTestAccount, createTestUser, resetDb, testVat } from './helpers'
 
 let ctx: ServiceCtx
 
@@ -157,7 +157,7 @@ test('contacts in the trash do not count; totals, sources and segments as before
   await contact('Bruno')
   const gone = await contact('Carla')
   await adminDb.update(contacts).set({ deletedAt: new Date() }).where(eq(contacts.id, gone))
-  await createCompanyFor(ctx, { name: 'Rossi srl' })
+  await createCompanyFor(ctx, { name: 'Rossi srl', vatNumber: testVat(5) })
   await saveSegmentFor(ctx, { name: 'Tutti', objectType: 'contact', kind: 'dynamic', definition: { match: 'all', conditions: [] } })
   const s = await stats()
   expect(s).toMatchObject({ contacts: 2, companies: 1 })

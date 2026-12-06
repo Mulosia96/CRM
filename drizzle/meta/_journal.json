@@ -568,6 +568,104 @@
       "when": 1796032113044,
       "tag": "0080_ai_credits",
       "breakpoints": true
+    },
+    {
+      "idx": 81,
+      "version": "7",
+      "when": 1796050312979,
+      "tag": "0081_company_vat_country",
+      "breakpoints": true
+    },
+    {
+      "idx": 82,
+      "version": "7",
+      "when": 1796050660205,
+      "tag": "0082_lead_stages",
+      "breakpoints": true
+    },
+    {
+      "idx": 83,
+      "version": "7",
+      "when": 1796050663934,
+      "tag": "0083_lead_stage_rules",
+      "breakpoints": true
+    },
+    {
+      "idx": 84,
+      "version": "7",
+      "when": 1796050993139,
+      "tag": "0084_stage_automation_step",
+      "breakpoints": true
+    },
+    {
+      "idx": 85,
+      "version": "7",
+      "when": 1796051263902,
+      "tag": "0085_products",
+      "breakpoints": true
+    },
+    {
+      "idx": 86,
+      "version": "7",
+      "when": 1796051275529,
+      "tag": "0086_products_tasks_roles",
+      "breakpoints": true
+    },
+    {
+      "idx": 87,
+      "version": "7",
+      "when": 1796051467974,
+      "tag": "0087_product_in_use",
+      "breakpoints": true
+    },
+    {
+      "idx": 88,
+      "version": "7",
+      "when": 1796051545262,
+      "tag": "0088_product_images_bucket",
+      "breakpoints": true
+    },
+    {
+      "idx": 89,
+      "version": "7",
+      "when": 1796052160058,
+      "tag": "0089_tasks",
+      "breakpoints": true
+    },
+    {
+      "idx": 90,
+      "version": "7",
+      "when": 1796052165704,
+      "tag": "0090_tasks_rules",
+      "breakpoints": true
+    },
+    {
+      "idx": 91,
+      "version": "7",
+      "when": 1796052274229,
+      "tag": "0091_tasks_notice_index",
+      "breakpoints": true
+    },
+    {
+      "idx": 92,
+      "version": "7",
+      "when": 1796052556497,
+      "tag": "0092_task_guard_invoker",
+      "breakpoints": true
+    },
+    {
+      "idx": 93,
+      "version": "7",
+      "when": 1796053439254,
+      "tag": "0093_links",
+      "breakpoints": true
+    },
+    {
+      "idx": 94,
+      "version": "7",
+      "when": 1796054021171,
+      "tag": "0094_stage_from_orders_bulk",
+      "breakpoints": true
     }
   ]
 }
