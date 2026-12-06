@@ -1,6 +1,6 @@
 # Tappa 12 — Report a 360°: piano di sviluppo
 
-> **Stato (2026-12-06):** proposta generale approvata da Simone il 2026-11-30 ([nuove richieste](2026-11-30-nuove-richieste.md) §Tappa 12). Questo è il piano dettagliato. Scelte da confermare (in fondo).
+> **Stato (2026-12-06):** proposta generale approvata da Simone il 2026-11-30 ([nuove richieste](2026-11-30-nuove-richieste.md) §Tappa 12). Questo è il piano dettagliato. Scelte confermate da Simone il 2026-12-06: 1A, 2B, 3A, 4A, 5A, 6A, 7A, 8A.
 
 **Goal:** ogni parte del CRM ha i suoi numeri già pronti. Chi apre "Report pronti" trova un modello per ogni domanda tipica (come vanno le email? quanti lead diventano clienti e in quanto tempo? chi del team è in ritardo?) già riempito con i propri dati, senza costruire niente.
 
@@ -75,10 +75,10 @@ Contratti (tappa 14) e landing (tappa 13): vedi scelta 6.
 - Guida `docs/report.md` aggiornata (Report pronti, fonti nuove).
 - Aggiornare `PROGETTO.md`, `STATO.md`, `CLAUDE.md`; aprire la PR.
 
-## Scelte (da confermare)
+## Scelte (confermate il 2026-12-06)
 
 1. **Aprire un modello.** A: si apre in anteprima con i dati veri e si salva solo con "Tienila" (niente dashboard doppie create per errore). B: come oggi, un clic crea subito la dashboard.
-2. **Storia delle fasi.** Il registro dei cambi di fase c'è dal 2026-11-30. A: i report sulle fasi partono da lì, con una riga che lo spiega. B: per il passato si stima dalla data di creazione e dal primo ordine (meno precisa).
+2. **Storia delle fasi (2B).** Il registro dei cambi di fase c'è dal 2026-11-30. Per il passato si stima: entrata come lead alla data di creazione, cliente al primo ordine (o trattativa vinta), fedele quando entra nella fedeltà. I passaggi stimati sono segnati come tali nel report, con una riga che lo spiega.
 3. **Tempo tra le fasi.** A: il tempo tipico (la metà delle persone ci mette meno, la metà di più: non lo falsano i casi rari). B: la media semplice.
 4. **Attività del team.** A: i numeri di tutti li vede chi vede i report; gli altri vedono solo i propri. B: i numeri dei colleghi solo il titolare. C: tutti vedono tutto.
 5. **Moduli.** A: per ora solo gli invii; visite e % arrivano con i moduli nuovi della tappa 13. B: contare già le visite dei moduli nel sito (serve aggiornare il codice del modulo sui siti).
