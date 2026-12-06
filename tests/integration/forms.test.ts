@@ -18,7 +18,13 @@ let formId: string
 
 const base: FormInput = {
   name: 'Contatti',
-  fields: ['name', 'email', 'phone', 'message'],
+  items: [
+    { key: 'name', label: 'Nome e cognome', required: false },
+    { key: 'email', label: 'Email', required: false },
+    { key: 'phone', label: 'Telefono', required: false },
+    { key: 'message', label: 'Messaggio', required: false },
+  ],
+  privacyUrl: 'https://pizzeria.example/privacy',
   consentText: 'Voglio ricevere le offerte',
   requireConsentEmail: false,
   successMessage: 'Grazie!',
@@ -96,7 +102,7 @@ describe('embedded form', () => {
   })
 
   test('a form needs the email or the phone among its fields; only the owner creates forms', async () => {
-    expect(await createFormFor(a, { ...base, fields: ['name', 'message'] })).toMatchObject({ ok: false, code: 'invalid' })
+    expect(await createFormFor(a, { ...base, items: [{ key: 'name', label: 'Nome', required: false }] })).toMatchObject({ ok: false, code: 'invalid' })
     expect(await createFormFor({ ...a, role: grantFor('collaboratore') }, base)).toMatchObject({ ok: false, code: 'forbidden' })
   })
 

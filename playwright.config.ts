@@ -15,6 +15,6 @@ export default defineConfig({
     url: 'http://localhost:3000',
     reuseExistingServer: true,
     timeout: 120_000,
-    env: { WORKER_IN_WEB: '1', EMAIL_TRANSPORT: 'smtp', SMTP_URL: 'smtp://127.0.0.1:54325' },
+    env: { WORKER_IN_WEB: '1', EMAIL_TRANSPORT: 'smtp', SMTP_URL: 'smtp://127.0.0.1:54325', FORMS_EMAIL_CHECK: 'off' },
   },
 })

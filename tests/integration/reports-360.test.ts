@@ -128,7 +128,7 @@ test('tasks: to do, late, on time; by who they are assigned to', async () => {
 })
 
 test('forms: submissions, and the people a form brought in', async () => {
-  const [form] = await adminDb.insert(forms).values({ accountId, name: 'Contatti', fields: ['name', 'email'] }).returning()
+  const [form] = await adminDb.insert(forms).values({ accountId, name: 'Contatti', items: [{ key: 'name', label: 'Nome e cognome', required: false }, { key: 'email', label: 'Email', required: false }] }).returning()
   await adminDb.insert(timelineEvents).values([
     { accountId, entityType: 'contact', entityId: fresh, kind: 'form', data: { formId: form.id, formName: 'Contatti' } },
     { accountId, entityType: 'contact', entityId: old, kind: 'form', data: { formId: form.id, formName: 'Contatti' } },

@@ -148,7 +148,7 @@ describe('confirmation of a subscription from a form', () => {
     await adminDb.delete(consents).where(eq(consents.contactId, anna))
     const [form] = await adminDb
       .insert(forms)
-      .values({ accountId, name: 'Iscrizione sito', fields: ['email'], consentText: 'Voglio la newsletter della pizzeria' })
+      .values({ accountId, name: 'Iscrizione sito', items: [{ key: 'email', label: 'Email', required: false }], consentText: 'Voglio la newsletter della pizzeria' })
       .returning({ id: forms.id })
     const { token, hash } = confirmToken()
     const [sub] = await adminDb
