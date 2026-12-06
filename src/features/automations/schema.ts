@@ -252,7 +252,7 @@ export function findStep(steps: Step[], id: string): Step | undefined {
   return flatten(steps).find(s => s.id === id)
 }
 
-function depthOf(steps: Step[]): number {
+export function depthOf(steps: Step[]): number {
   return Math.max(0, ...steps.map(s => (s.type === 'branch' ? 1 + Math.max(depthOf(s.yes), depthOf(s.no)) : 0)))
 }
 

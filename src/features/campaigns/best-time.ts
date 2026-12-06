@@ -2,7 +2,7 @@ import { addDays, romeDay, romeLocalToUtc, utcToRomeLocal } from '@/lib/rome-tim
 
 // Orario consigliato (plan tappa 11, choice 3A): the day of the week and the hour when the people of the business
 // clicked most in the last 6 months, with at least 200 clicks; otherwise Tuesday to Thursday at 10. Always inside
-// the window of the promotional emails. Pure: the query that counts the clicks is in send-time.ts.
+// the window of the promotional emails. Pure: the query that counts the clicks is in wizard.ts.
 
 export const MIN_CLICKS = 200
 const WEEKDAYS = ['domenica', 'lunedì', 'martedì', 'mercoledì', 'giovedì', 'venerdì', 'sabato']
