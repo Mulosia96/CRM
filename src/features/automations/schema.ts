@@ -85,6 +85,19 @@ export const triggerSchema = z.discriminatedUnion('type', [
     type: z.literal('deal_stuck'),
     days: z.number().int().min(1).max(365),
   }),
+  // events of the CRM (tappa 11): some days before the start or after the end, for its people (choice 7)
+  z.object({
+    type: z.literal('event_date'),
+    eventId: uuid.nullable().default(null),
+    statuses: z
+      .array(z.enum(['invited', 'registered', 'present']))
+      .min(1)
+      .max(3),
+    when: z.enum(['before', 'after']),
+    days: z.number().int().min(0).max(60),
+  }),
+  // by hand (tappa 11): from the page of a person or a selection of the contacts
+  z.object({ type: z.literal('manual') }),
 ])
 export type Trigger = z.infer<typeof triggerSchema>
 export type TriggerType = Trigger['type']
@@ -103,7 +116,7 @@ export const EVENT_TRIGGERS: TriggerType[] = [
   'clicked_campaign',
 ]
 /** Starts checked once a day at 6:00 Rome time. */
-export const DAILY_TRIGGERS: TriggerType[] = ['birthday', 'anniversary', 'date_field', 'no_order_for', 'inactive_email', 'quote_no_reply', 'deal_stuck']
+export const DAILY_TRIGGERS: TriggerType[] = ['birthday', 'anniversary', 'date_field', 'no_order_for', 'inactive_email', 'quote_no_reply', 'deal_stuck', 'event_date']
 /** Starts tied to a date: their emails do not leave after that day. */
 export const DATED_TRIGGERS: TriggerType[] = ['birthday', 'anniversary', 'date_field']
 
@@ -319,6 +332,8 @@ export type ValidationCtx = {
   campaigns: Set<string>
   /** Custom date fields of people (date_field start). */
   dateFields: Set<string>
+  /** Events of the account (event_date start); without it the id is not checked. */
+  events?: Set<string>
   /** Members of the account (reminder step for one colleague); without it the id is not checked. */
   users?: Set<string>
   /** For checking the conditions of the branches with the segment rules; without it only the shape is checked. */
@@ -358,6 +373,8 @@ export function validateAutomation(
     if (tr.type === 'reward_unlocked' && tr.rewardId && !ctx.rewards.has(tr.rewardId)) errors.push({ message: 'Il premio non esiste' })
     if (tr.type === 'clicked_campaign' && tr.campaignId && !ctx.campaigns.has(tr.campaignId)) errors.push({ message: 'La campagna non esiste' })
     if (tr.type === 'date_field' && !ctx.dateFields.has(tr.fieldKey)) errors.push({ message: 'Il campo con la data non esiste' })
+    if (tr.type === 'event_date' && !ctx.modules.events) errors.push({ message: 'Questa partenza richiede gli eventi accesi' })
+    if (tr.type === 'event_date' && tr.eventId && ctx.events && !ctx.events.has(tr.eventId)) errors.push({ message: 'L’evento non esiste' })
     if (['points_reached', 'reward_unlocked', 'level_up'].includes(tr.type) && !ctx.modules.loyalty)
       errors.push({ message: 'Questa partenza richiede la fedeltà accesa' })
     if (['first_order', 'order_completed', 'no_order_for'].includes(tr.type) && !ctx.modules.orders)

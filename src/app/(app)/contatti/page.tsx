@@ -13,13 +13,21 @@ import { getAppContext } from '@/lib/context'
 import { withUserDb } from '@/db/client'
 import { listMailingLists } from '@/features/mailing-lists/service'
 import { assistantStateFor } from '@/features/ai/state'
+import { EnrollByHand } from '@/components/automations/enroll-by-hand'
+import { manualAutomations } from '@/features/automations/manual'
+import { currentServiceCtx } from '@/lib/service-ctx'
 
 export const metadata = { title: 'Contatti' }
 
 export default async function ContactsPage({ searchParams }: PageProps<'/contatti'>) {
   const ctx = await getAppContext()
   guard(ctx, 'contacts')
-  const data = await loadListPage(ctx, 'contact', await searchParams)
+  const params = await searchParams
+  const data = await loadListPage(ctx, 'contact', params)
+  const str = (v: unknown) => (typeof v === 'string' && v ? v : undefined)
+  const narrowed = !!(str(params.q) || str(params.filtro) || str(params.segmento))
+  const manual =
+    ctx.account.modules.campaigns && can(ctx.role, 'automations', 'send') ? await manualAutomations(await currentServiceCtx()) : []
   const mailingLists =
     ctx.account.modules.campaigns && can(ctx.role, 'lists', 'edit')
       ? (await withUserDb(ctx.userId, tx => listMailingLists(tx, ctx.account.id))).map(l => ({ id: l.id, name: l.name }))
@@ -69,6 +77,16 @@ export default async function ContactsPage({ searchParams }: PageProps<'/contatt
             initial={data.filter}
             error={data.error}
           />
+          {narrowed && data.total > 0 && manual.length > 0 && (
+            <details className="rounded-xl border bg-card p-3">
+              <summary className="cursor-pointer text-sm font-medium">
+                Metti in automazione {data.total === 1 ? 'la persona trovata' : `tutte le ${data.total.toLocaleString('it-IT')} persone trovate`}
+              </summary>
+              <div className="mt-3">
+                <EnrollByHand automations={manual} target={{ list: { q: str(params.q), filtro: str(params.filtro), segmento: str(params.segmento) } }} label="Metti tutte" />
+              </div>
+            </details>
+          )}
         </div>
       }
     >
@@ -81,6 +99,7 @@ export default async function ContactsPage({ searchParams }: PageProps<'/contatt
         staticSegments={data.segments.filter(s => s.kind === 'static')}
         isOwner={can(ctx.role, 'contacts', 'delete')}
         mailingLists={mailingLists}
+        manualAutomations={manual}
         ai={(await assistantStateFor({ accountId: ctx.account.id, role: ctx.role })).show && can(ctx.role, 'contacts', 'edit')}
       />
       <Pagination page={data.page} pageSize={PAGE_SIZE} total={data.total} />

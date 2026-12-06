@@ -4,16 +4,20 @@ import Link from 'next/link'
 import { useState, useTransition } from 'react'
 import { exitFromAutomation } from '@/features/automations/actions'
 import { formatDate } from '@/lib/format'
+import { EnrollByHand } from './enroll-by-hand'
 
 /** "Automazioni in corso" on a contact page: where the person is inside now, and how to take them out. */
 export function AutomationsBox({
   contactId,
   enrollments,
   canExit,
+  manual = [],
 }: {
   contactId: string
   enrollments: { id: string; automationId: string; name: string; enteredAt: Date }[]
   canExit: boolean
+  /** Automations switched on that start by hand (only for who can switch them on). */
+  manual?: { id: string; name: string }[]
 }) {
   const [error, setError] = useState<string | null>(null)
   const [pending, startTransition] = useTransition()
@@ -52,6 +56,7 @@ export function AutomationsBox({
           {error}
         </p>
       )}
+      <EnrollByHand automations={manual} target={{ contactIds: [contactId] }} />
     </section>
   )
 }

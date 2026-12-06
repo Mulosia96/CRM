@@ -4,7 +4,9 @@ import { PageHeader } from '@/components/layout/page-header'
 import { notFound } from 'next/navigation'
 import { MessageCircle } from 'lucide-react'
 import { AutomationsBox } from '@/components/automations/automations-box'
+import { currentServiceCtx } from '@/lib/service-ctx'
 import { enrollmentsOfContact } from '@/features/automations/activate'
+import { manualAutomations } from '@/features/automations/manual'
 import { WriteEmailDialog } from '@/components/contacts/write-email-dialog'
 import { CompanyLinks } from '@/components/contacts/company-links'
 import { ContactForm } from '@/components/contacts/contact-form'
@@ -158,7 +160,14 @@ export default async function ContactPage({ params }: PageProps<'/contatti/[id]'
                 hasConsent={consents.email_marketing.status === 'granted'}
               />
             )}
-            {automations && <AutomationsBox contactId={contact.id} enrollments={automations} canExit={can(ctx.role, 'automations', 'send')} />}
+            {automations && (
+              <AutomationsBox
+                contactId={contact.id}
+                enrollments={automations}
+                canExit={can(ctx.role, 'automations', 'send')}
+                manual={can(ctx.role, 'automations', 'send') ? await manualAutomations(await currentServiceCtx()) : []}
+              />
+            )}
             {events && <EventsBox events={events} />}
             <LinkedTo groups={data.linked} empty={null} />
             <TagPicker entityType="contact" entityId={contact.id} all={allTags} current={tags} readOnly={readOnly} />

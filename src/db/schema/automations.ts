@@ -267,3 +267,35 @@ export const automationRunsState = pgTable('automation_runs_state', {
   value: text('value').notNull(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 }).enableRLS()
+
+/**
+ * "Metti in automazione" for more than 1,000 people at once (plan tappa 11, choice 8B): the people chosen, entered
+ * by the worker in blocks; whoever asked gets a notice when it is done.
+ */
+export const automationManualJobs = pgTable(
+  'automation_manual_jobs',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    accountId: uuid('account_id')
+      .notNull()
+      .references(() => accounts.id, { onDelete: 'cascade' }),
+    automationId: uuid('automation_id')
+      .notNull()
+      .references(() => automations.id, { onDelete: 'cascade' }),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => authUsers.id, { onDelete: 'cascade' }),
+    contactIds: uuid('contact_ids').array().notNull(),
+    done: integer('done').notNull().default(0),
+    entered: integer('entered').notNull().default(0),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    finishedAt: timestamp('finished_at', { withTimezone: true }),
+  },
+  t => [
+    index('automation_manual_jobs_pending_idx')
+      .on(t.createdAt)
+      .where(sql`${t.finishedAt} is null`),
+    ...permissionPolicies('automation_manual_jobs', t.accountId, { read: [['automations', 'view']], write: [['automations', 'send']] }),
+    ...mailPolicies('automation_manual_jobs', t.accountId, ['select', 'update']),
+  ],
+).enableRLS()

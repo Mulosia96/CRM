@@ -133,6 +133,22 @@ export async function candidates(tx: Tx, accountId: string, t: Trigger, today: s
         context: { dealId: r.id, stageId: r.stage_id, dealTitle: r.title },
       }))
     }
+    case 'event_date': {
+      // Before: the day it starts is today + N; after: the day it ended is today − N (Rome). Once per event.
+      const day = t.when === 'before' ? addDays(today, t.days) : addDays(today, -t.days)
+      const column = t.when === 'before' ? sql`e.starts_on` : sql`e.ends_on`
+      const found = await rows<{ contact_id: string; event_id: string; name: string }>(sql`
+        select ep.contact_id, e.id as event_id, e.name from event_people ep
+        join events e on e.id = ep.event_id and e.account_id = ep.account_id
+        join contacts c on c.id = ep.contact_id and c.account_id = ep.account_id and c.deleted_at is null and c.email is not null
+        where ep.account_id = ${accountId} and ${column} = ${day}::date
+          and ep.status in (${sql.join(
+            t.statuses.map(x => sql`${x}`),
+            sql`, `,
+          )})
+          ${t.eventId ? sql`and e.id = ${t.eventId}` : sql``}`)
+      return found.map(r => ({ contactId: r.contact_id, entryKey: `event:${r.event_id}`, context: { eventId: r.event_id, eventName: r.name, date: day } }))
+    }
     default:
       return []
   }

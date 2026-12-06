@@ -246,3 +246,10 @@ export async function addBirthdayAutomation(accountId: string, name = 'Auguri'):
 export async function setBirthDate(contactId: string, date: string) {
   await db()`update public.contacts set birth_date = ${date} where id = ${contactId}`
 }
+
+/** An automation switched on that starts by hand, with one wait (plan tappa 11, Task 4). */
+export async function addManualAutomation(accountId: string, name = 'Richiamo'): Promise<string> {
+  const [a] = await db()`insert into public.automations (account_id, name, kind, status, activated_at, trigger, steps)
+    values (${accountId}, ${name}, 'trigger', 'active', now(), ${db().json({ type: 'manual' })}, ${db().json([{ id: 'w1', type: 'wait', days: 3 }])}) returning id`
+  return a.id
+}

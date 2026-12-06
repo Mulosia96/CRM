@@ -1,5 +1,5 @@
 import { expect, test } from './fixtures'
-import { addList, setModules } from './seed'
+import { addContactWithEmail, addList, addManualAutomation, setModules } from './seed'
 
 test('the welcome from its template: the diagram shows its steps, a step is added and saved, an email opens in the editor', async ({
   page,
@@ -115,4 +115,25 @@ test('switch on from the summary, then pause and switch off', async ({ page, log
   await expect(page.getByRole('heading', { name: 'Le persone' })).toBeVisible({ timeout: 30_000 })
   await page.getByRole('link', { name: /Entrate/ }).click()
   await expect(page.getByText('Nessuno qui.')).toBeVisible()
+})
+
+test('by hand: from the page of a person and from a search of the contacts', async ({ page, loggedInOwner }, info) => {
+  test.skip(info.project.name === 'mobile', 'checked on the computer')
+  test.setTimeout(90_000)
+  const { accountId } = loggedInOwner
+  await setModules(accountId, { campaigns: true })
+  await addManualAutomation(accountId, 'Richiamo')
+  const anna = await addContactWithEmail(accountId, 'Anna', `anna-${Date.now()}@example.com`)
+  await addContactWithEmail(accountId, 'Annalisa', `annalisa-${Date.now()}@example.com`)
+
+  await page.goto(`/contatti/${anna}`)
+  await page.getByLabel('Automazione').selectOption({ label: 'Richiamo' })
+  await page.getByRole('button', { name: 'Metti in automazione' }).click()
+  await expect(page.getByText('È entrata 1 persona.')).toBeVisible({ timeout: 30_000 })
+  await expect(page.getByRole('link', { name: 'Richiamo' })).toBeVisible()
+
+  await page.goto('/contatti?q=anna')
+  await page.getByText('Metti in automazione tutte le 2 persone trovate').click()
+  await page.getByRole('button', { name: 'Metti tutte' }).click()
+  await expect(page.getByText(/^È entrata 1 persona; 1 persona no: già dentro/)).toBeVisible({ timeout: 30_000 })
 })
