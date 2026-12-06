@@ -201,7 +201,7 @@ Valgono tutti quelli delle tappe 1–9. In più:
 
 1. Il nome tecnico della tabella resta `catalog_items` (meno rischi); nelle pagine si chiama Prodotti.
 2. Fase iniziale di una persona nuova: Lead se creata a mano, dal sito o dall'import; Iscritto se entra solo da una lista o da un modulo di iscrizione.
-3. "Cliente fedele" da solo quando la persona raggiunge il secondo livello della fedeltà, oppure al terzo ordine completato.
+3. "Cliente fedele" da solo al terzo ordine completato (il livello della fedeltà non sposta la fase: le tessere hanno regole diverse per ogni attività).
 4. Chi ha solo il permesso di vedere le attività può comunque segnare come fatta un'attività assegnata a sé.
 5. Le regole delle fasi girano nel database (trigger), così valgono anche per i siti collegati e le automazioni.
 

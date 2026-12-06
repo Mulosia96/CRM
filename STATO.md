@@ -1,13 +1,13 @@
 # Stato: CRM
-aggiornato: 2026-11-30
-fase: tappe 1–9 in main (tappa 9 con l'IA finta); proposta delle tappe 10–16 da approvare (PR nuova); tappa 4 aspetta la prova di invio vero
+aggiornato: 2026-12-06
+fase: tappe 1–9 in main; tappa 10 (riordino e collegamenti) costruita, PR da rivedere; tappe 11–16 pianificate; tappa 4 aspetta la prova di invio vero
 <!-- Scheda letta dal cruscotto della Regia (C:\Users\Simone\Documents\Regia). Aggiornala a fine sessione. Non cambiare i titoli delle sezioni. -->
 
 ## In una riga
 CRM per piccole attività commerciali: clienti, trattative, tessera fedeltà, email e campagne, eventi.
 
 ## Prossimo passo
-Simone approva o corregge la proposta delle tappe 10–16 (docs/superpowers/plans/2026-11-30-nuove-richieste.md) e sceglie un nome. Le tappe del design sono finite: cosa accendere (dominio, email, Stripe, IA vera) è in docs/da-attivare.md.
+Simone rivede e unisce la PR della tappa 10; poi il piano della tappa 11 (automazioni a diagramma e campagne in 5 passi). Le tappe del design sono finite: cosa accendere (dominio, email, Stripe, IA vera) è in docs/da-attivare.md.
 
 ## Problemi aperti
 - `npm audit` segnala altre dipendenze da aggiornare (tra cui nodemailer e mjml): compito a parte.
@@ -16,7 +16,7 @@ Simone approva o corregge la proposta delle tappe 10–16 (docs/superpowers/plan
 - Assistente IA: i costi e i pesi dei crediti sono stime finché non si fa la prova con la chiave vera.
 
 ## Aspetta Simone
-- Approvare la proposta delle tappe 10–16 (8 scelte in fondo) e scegliere il nome del CRM.
+- Rivedere e unire la PR della tappa 10. Il nome del CRM quando vuole.
 - Quando vuole spendere per l'IA: account Anthropic con tetto di spesa e chiave (docs/ia.md); fino ad allora online l'assistente non si vede.
 - Prima di aprire agli altri: i titolari riaccettano l'accordo sul trattamento (versione 2, per l'IA).
 - Quando vuole: aprire un account Stripe in modalità di prova (gratis, senza partita IVA) e seguire docs/stripe.md; poi la prova completa insieme.

@@ -1,8 +1,8 @@
-import { eq } from 'drizzle-orm'
+import { eq, sql } from 'drizzle-orm'
 import { beforeEach, describe, expect, test } from 'vitest'
 import { adminDb } from '@/db/admin'
 import { withUserDb } from '@/db/client'
-import { contacts, orders } from '@/db/schema'
+import { contacts, orderLines, orders } from '@/db/schema'
 import { createContactFor } from '@/features/contacts/service'
 import { grantFor } from '@/features/members/permissions'
 import { createOrderFor } from '@/features/orders/service'
@@ -106,3 +106,30 @@ describe('static segment', () => {
     expect(await withUserDb(otherCtx.userId, tx => segmentCandidates(tx, otherCtx.accountId, s.data.id, 'contact', 'an'))).toEqual([])
   })
 })
+
+test('25.000 contacts: stage and product bought under 1 second', async () => {
+  const p = await saveProductFor(ctx, null, { name: 'Caffè', unitPriceCents: 900, vatRate: 22 })
+  if (!p.ok) throw new Error(p.error)
+  const stages = ['lead', 'mql', 'sql', 'customer'] as const
+  for (let i = 0; i < 25_000; i += 2_500) {
+    const inserted = await adminDb
+      .insert(contacts)
+      .values(Array.from({ length: 2_500 }, (_, j) => ({ accountId: ctx.accountId, firstName: `Persona ${i + j}`, stage: stages[(i + j) % 4] })))
+      .returning({ id: contacts.id })
+    // One person in ten bought: 2.500 orders with the product, the others with a line written by hand.
+    const buyers = inserted.filter((_, j) => j % 10 === 0)
+    const placed = await adminDb
+      .insert(orders)
+      .values(buyers.map(b => ({ accountId: ctx.accountId, contactId: b.id, channel: 'banco' as const, status: 'completed' as const, totalCents: 900, paidCents: 900 })))
+      .returning({ id: orders.id })
+    await adminDb
+      .insert(orderLines)
+      .values(placed.map((o, j) => ({ accountId: ctx.accountId, orderId: o.id, name: 'Caffè', productId: j % 2 === 0 ? p.data.id : null, quantity: 1, unitPriceCents: 900 })))
+  }
+  await adminDb.execute(sql`analyze contacts; analyze orders; analyze order_lines`)
+  const started = performance.now()
+  const n = await count('contact', all({ field: 'stage', op: 'eq', value: 'customer' }, { field: 'orders.product', op: 'has_product', value: p.data.id }))
+  const elapsed = performance.now() - started
+  expect(n).toBeGreaterThan(0)
+  expect(elapsed).toBeLessThan(1000)
+}, 180_000)
