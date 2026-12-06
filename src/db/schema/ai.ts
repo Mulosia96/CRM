@@ -5,7 +5,7 @@ import { isOwnerOf } from './_policies'
 import { accounts } from './accounts'
 
 /** The jobs of the assistant (plan tappa 9) and the help chat. */
-export const AI_TASKS = ['email', 'tidy', 'fill', 'duplicates', 'card', 'report', 'segments', 'help'] as const
+export const AI_TASKS = ['email', 'tidy', 'fill', 'duplicates', 'card', 'report', 'segments', 'help', 'social'] as const
 export type AiTask = (typeof AI_TASKS)[number]
 
 /** reserved: credits held while the request runs; done: used; failed: nothing counted. */
@@ -37,7 +37,7 @@ export const aiUsage = pgTable(
   },
   t => [
     index('ai_usage_account_idx').on(t.accountId, t.createdAt),
-    check('ai_usage_task_check', sql`${t.task} in ('email','tidy','fill','duplicates','card','report','segments','help')`),
+    check('ai_usage_task_check', sql`${t.task} in ('email','tidy','fill','duplicates','card','report','segments','help','social')`),
     check('ai_usage_status_check', sql`${t.status} in ('reserved','done','failed')`),
     check('ai_usage_credits_check', sql`${t.credits} >= 0`),
     pgPolicy('ai_usage_select', { for: 'select', to: authenticatedRole, using: isOwnerOf(t.accountId) }),

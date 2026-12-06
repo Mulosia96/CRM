@@ -91,3 +91,25 @@ describe('states', () => {
     expect(isLate({ status: 'scheduled', scheduledAt: '2026-12-09T09:00:00Z' }, now)).toBe(false)
   })
 })
+
+describe('calendar', async () => {
+  const { monthCells, mondayOf, occasionsBetween, rangeOf, socialFilters, socialQuery } = await import('./calendar')
+  test('a month from Monday, a week, the range', () => {
+    const cells = monthCells('2027-02')
+    expect(cells.slice(0, 1)).toEqual(['2027-02-01'])
+    expect(cells.length).toBe(28)
+    expect(monthCells('2026-12').filter(Boolean)).toHaveLength(31)
+    expect(mondayOf('2026-12-06')).toBe('2026-11-30')
+    expect(rangeOf('settimana', '2026-12-06')).toEqual({ from: '2026-11-30', to: '2026-12-07' })
+    expect(rangeOf('mese', '2026-12-06')).toEqual({ from: '2026-12-01', to: '2027-01-01' })
+  })
+  test('occasions of the range, also of the business and across the year', () => {
+    const o = occasionsBetween([{ name: 'Anniversario', month: 12, day: 30 }], '2026-12-28', '2027-01-04')
+    expect(o.map(x => `${x.date} ${x.name}`)).toEqual(['2026-12-30 Anniversario', '2026-12-31 San Silvestro', '2027-01-01 Capodanno'])
+  })
+  test('filters back and forth', () => {
+    const f = socialFilters({ canale: 'instagram', stato: 'due', responsabile: 'x', dal: '2026-12-01', cerca: ' natale ' })
+    expect(f).toEqual({ channel: 'instagram', state: 'due', ownerUserId: null, from: '2026-12-01', to: null, q: 'natale' })
+    expect(socialQuery(f, { vista: 'elenco' })).toBe('?canale=instagram&stato=due&dal=2026-12-01&cerca=natale&vista=elenco')
+  })
+})

@@ -26,7 +26,7 @@ import { can, requirePermission } from '@/features/members/permissions'
 import { fail, ok, type ActionResult } from '@/lib/action-result'
 import { romeDay, romeLocalToUtc, utcToRomeLocal } from '@/lib/rome-time'
 import type { ServiceCtx } from '@/lib/service-ctx'
-import { isLate, isPhoto, isVideo, mediaProblem, postState, SOCIAL_CHANNELS, type SocialPostState } from './channels'
+import { isLate, isPhoto, mediaProblem, postState, SOCIAL_CHANNELS, type SocialPostState } from './channels'
 
 // Social (tappa 16): the service of the pages. Drafts need "edit"; scheduling, moving a scheduled post and marking it
 // published or skipped need "send"; deleting the posts of the others needs "delete" (own posts: "edit" is enough).
