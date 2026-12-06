@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, test } from 'vitest'
 import { eq } from 'drizzle-orm'
 import { adminDb } from '@/db/admin'
-import { automationEnrollments, automationManualJobs, automations, consents, contacts, eventPeople, events, notifications } from '@/db/schema'
+import { automationEnrollments, automationManualJobs, automations, consents, contacts, eventPeople, events, notifications, subscriptions } from '@/db/schema'
 import { runDaily } from '@/features/automations/daily'
 import { enrollByHandFor, processManualJobs } from '@/features/automations/manual'
 import { grantFor } from '@/features/members/permissions'
@@ -136,5 +136,23 @@ describe('by hand', () => {
     const [n] = await adminDb.select().from(notifications).where(eq(notifications.userId, owner.userId))
     expect(n).toMatchObject({ title: '“Richiamo”: sono entrate 1200 persone', href: `/automazioni/${auto.id}/risultati` })
     expect(await processManualJobs()).toBe(0)
+  })
+
+  test('another business cannot use an automation or people that are not its own; nothing enters in read-only', async () => {
+    const anna = await person('Anna')
+    const auto = await automation({ type: 'manual' })
+    const o2 = await createTestUser()
+    const other = (await createTestAccount(o2.userId, 'Altro')).accountId
+    const stranger: ServiceCtx = { userId: o2.userId, accountId: other, role: grantFor('titolare') }
+    expect(await enrollByHandFor(stranger, auto.id, { contactIds: [anna] })).toMatchObject({ ok: false, code: 'not_found' })
+    const [mine] = await adminDb
+      .insert(automations)
+      .values({ accountId: other, name: 'Mia', kind: 'trigger', status: 'active', trigger: { type: 'manual' }, steps: [{ id: 'end', type: 'end' }], activatedAt: new Date() })
+      .returning()
+    // Anna is not a person of the other business: nobody to put in.
+    expect(await enrollByHandFor(stranger, mine.id, { contactIds: [anna] })).toMatchObject({ ok: false, code: 'invalid' })
+    await adminDb.update(subscriptions).set({ status: 'read_only' }).where(eq(subscriptions.accountId, accountId))
+    expect(await enrollByHandFor(owner, auto.id, { contactIds: [anna] })).toMatchObject({ ok: false, code: 'forbidden' })
+    expect(await entries(auto.id)).toHaveLength(0)
   })
 })

@@ -1,5 +1,6 @@
 'use client'
 
+import { useRouter } from 'next/navigation'
 import { useEffect, useRef, useState, useTransition } from 'react'
 import { LayoutTemplate, Send } from 'lucide-react'
 import { EmailDraftButton } from '@/components/ai/email-draft-dialog'
@@ -36,6 +37,7 @@ export function ContentStep({
   canEdit: boolean
   ai: boolean
 }) {
+  const router = useRouter()
   const [content, setContent] = useState(initial)
   const [chosen, setChosen] = useState(initiallyChosen)
   const [picking, setPicking] = useState(!initiallyChosen)
@@ -119,7 +121,15 @@ export function ContentStep({
           <Button variant="outline" disabled={pending} onClick={() => setTemplateName(templateName === null ? content.subject : null)}>
             Salva come modello
           </Button>
-          <Button variant="outline" disabled={pending} onClick={() => setPicking(true)}>
+          <Button
+            variant="outline"
+            disabled={pending}
+            onClick={() => {
+              setPicking(true)
+              // The templates saved meanwhile appear too.
+              router.refresh()
+            }}
+          >
             <LayoutTemplate aria-hidden />
             Cambia modello
           </Button>
