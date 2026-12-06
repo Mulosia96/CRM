@@ -1,6 +1,6 @@
 # Tappa 11 — Campagne e automazioni facili: piano di sviluppo
 
-> **Stato (2026-12-06):** proposta generale approvata da Simone il 2026-11-30 ([nuove richieste](2026-11-30-nuove-richieste.md) §Tappa 11, punti 10 e 11). Questo è il piano dettagliato. Le 8 scelte in fondo aspettano la conferma di Simone prima di costruire.
+> **Stato (2026-12-06):** proposta generale approvata da Simone il 2026-11-30 ([nuove richieste](2026-11-30-nuove-richieste.md) §Tappa 11, punti 10 e 11). Questo è il piano dettagliato. Scelte confermate da Simone il 2026-12-06: 1A, 2A, 3A, 4A, 5A, 6A, 7A, 8B.
 
 **Goal:** chi non ha mai fatto una campagna o un'automazione ci riesce da solo, senza perdersi.
 
@@ -55,7 +55,7 @@ Una sola pagina `/campagne/[id]/modifica?passo=1..5`, con la barra dei passi sem
 ### Task 4: Partenze nuove
 
 - **Data di un evento:** X giorni prima o dopo un evento del CRM, per gli invitati, gli iscritti o i presenti (scelta 7).
-- **A mano:** "Metti in automazione" dalla scheda della persona e dalla selezione nell'elenco dei contatti, solo per chi può accendere le automazioni. Entra solo chi rispetta le regole di sempre (email, consenso per le email promozionali, rientro).
+- **A mano:** "Metti in automazione" dalla scheda della persona e dalla selezione nell'elenco dei contatti (anche "tutti quelli del filtro"), solo per chi può accendere le automazioni. Entra solo chi rispetta le regole di sempre (email, consenso per le email promozionali, rientro).
 
 ### Task 5: Menu, ricerca, guida
 
@@ -70,7 +70,7 @@ Una sola pagina `/campagne/[id]/modifica?passo=1..5`, con la barra dei passi sem
 - `a11y` a 0 problemi con i passi e il diagramma, nei due temi.
 - Aggiornare `PROGETTO.md`, `STATO.md`, `CLAUDE.md`; aprire la PR.
 
-## Scelte di Claude da confermare
+## Scelte (confermate il 2026-12-06)
 
 1. **Newsletter:** il tipo "Newsletter" in una campagna è un'uscita sola. Quella che esce da sola ogni settimana resta nelle automazioni, con un link dal passo 1.
 2. **Bozza:** si salva con Avanti/Indietro e, nel contenuto, da sola ogni 30 secondi (oggi si salva solo a mano).
@@ -79,7 +79,7 @@ Una sola pagina `/campagne/[id]/modifica?passo=1..5`, con la barra dei passi sem
 5. **Diagramma senza libreria:** disegnato con HTML e CSS, i blocchi si mettono in fila da soli (non si posizionano liberamente sul foglio). Più leggero e accessibile; come HubSpot.
 6. **Ramo eliminato:** eliminando un "se… allora…" si sceglie quale ramo tenere (oggi si perdono tutti e due).
 7. **Partenza da un evento:** solo per le persone dell'evento (invitati, iscritti o presenti, a scelta), non per tutti i contatti.
-8. **A mano:** al massimo 1.000 persone per volta dalla selezione; per gruppi più grandi si usa la partenza "entra in un segmento".
+8. **A mano (8B):** nessun limite di persone per volta. Oltre 1.000 persone l'ingresso si fa a blocchi in sottofondo, con un avviso quando ha finito.
 
 ## Rimandato
 
