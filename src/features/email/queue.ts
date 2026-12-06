@@ -348,6 +348,14 @@ async function prepare(tx: Tx, row: Claimed, now: Date): Promise<Prepared> {
     attachments = [{ filename: quotePdfName(snapshot), content: await quotePdf(snapshot), contentType: 'application/pdf' }]
     replyTo = snapshot.business.email || replyTo
   }
+  // An analysis of a site (tappa 15): the PDF of that analysis, drawn now from what is saved.
+  if (row.kind === 'single' && typeof row.body?.seoScanId === 'string' && typeof row.body?.seoSiteId === 'string') {
+    const { seoPdf, seoPdfName, seoReportData } = await import('@/features/seo/pdf')
+    const report = await seoReportData(tx, row.account_id, row.body.seoSiteId, row.body.seoScanId)
+    if (!report) return skip('Analisi del sito eliminata')
+    attachments = [{ filename: seoPdfName(report), content: await seoPdf(report), contentType: 'application/pdf' }]
+    replyTo = report.business.email || replyTo
+  }
 
   const merge = await mergeDataFor(tx, row, content, account.name, settings?.website ?? undefined, now)
   const base = mailBaseUrl()

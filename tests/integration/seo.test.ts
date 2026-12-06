@@ -4,14 +4,20 @@ import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'vitest'
 import { and, eq } from 'drizzle-orm'
 import { adminDb } from '@/db/admin'
 import { withUserDb } from '@/db/client'
-import { companies, notifications, seoScans, seoSites, subscriptions, tasks } from '@/db/schema'
+import { companies, emailMessages, notifications, seoScans, seoSites, subscriptions, tasks } from '@/db/schema'
 import { grantFor } from '@/features/members/permissions'
 import { analyzeSite } from '@/features/seo/analyze'
 import { _seoTest, safeFetch } from '@/features/seo/safe-fetch'
 import { analyzeSiteFor, deleteSiteFor, getSiteFor, listSitesFor, rescanSiteFor, seoRoom, siteOfCompanyFor, updateSiteFor } from '@/features/seo/service'
 import { maybeQueueMonthly, nextMonth, runSeoScanOnce } from '@/features/seo/worker'
 import type { ServiceCtx } from '@/lib/service-ctx'
-import { createTestAccount, createTestUser, memberWithRole, resetDb } from './helpers'
+import { runQueueOnce } from '@/features/email/queue'
+import { memoryTransport } from '@/features/email/transport'
+import { runReport } from '@/features/reports/run'
+import { filterWhere } from '@/features/segments/service'
+import { sendSeoReportFor } from '@/features/seo/email'
+import { seoPdf, seoReportData } from '@/features/seo/pdf'
+import { createTestAccount, createTestUser, inSendWindow, memberWithRole, resetDb } from './helpers'
 
 // Tappa 15: the analysis of a site on a local test server (good and bad pages), the queue of the worker, the month,
 // the warning, the plan limits, the permissions and the separation between accounts.
@@ -273,5 +279,71 @@ describe('limiti, permessi, attività separate', () => {
         .from(seoSites)
         .where(and(eq(seoSites.companyId, co.id))),
     ).toHaveLength(1)
+  })
+})
+
+describe('report, filtri, PDF ed email', () => {
+  test('fonte "Analisi SEO", punteggio nelle aziende e nei filtri', async () => {
+    const [co] = await adminDb.insert(companies).values({ accountId, name: 'Idraulica Pinna' }).returning({ id: companies.id })
+    await adminDb.insert(companies).values({ accountId, name: 'Senza sito' })
+    const { done } = await analyzed()
+    await adminDb.update(seoSites).set({ companyId: co.id })
+    const run = (input: object) =>
+      withUserDb(owner.userId, tx =>
+        runReport(tx, accountId, { period: { preset: 'tutto' }, chart: { type: 'number' }, split: [], ...input }, { role: owner.role }),
+      )
+    expect((await run({ source: 'seo', measure: { ready: 'avg_score' } })).rows[0].value).toBe(done!.score)
+    expect((await run({ source: 'seo', measure: { ready: 'sites' } })).rows[0].value).toBe(1)
+    const problems = await run({ source: 'seo', measure: { ready: 'sites' }, split: [{ field: 'problem' }], chart: { type: 'bar' } })
+    expect(problems.rows.map(r => r.keys[0])).toContain('link_rotti')
+    const byCompany = await run({ source: 'companies', measure: { op: 'max', field: 'seo_score' }, split: [{ field: 'name' }], chart: { type: 'bar' } })
+    expect(byCompany.rows.find(r => r.keys[0] === 'Idraulica Pinna')?.value).toBe(done!.score)
+    // "punteggio sotto 50" or above: the company filter.
+    const names = (op: string, value: number) =>
+      withUserDb(owner.userId, async tx => {
+        const where = await filterWhere(tx, accountId, 'company', { match: 'all', conditions: [{ field: 'seo.score', op, value } as never] })
+        return (
+          await tx
+            .select({ name: companies.name })
+            .from(companies)
+            .where(and(eq(companies.accountId, accountId), where))
+        ).map(r => r.name)
+      })
+    expect(await names('gte', 1)).toEqual(['Idraulica Pinna'])
+    expect(await names('lt', 1)).toEqual([])
+    // The cash desk role does not see the SEO source.
+    const c = await createTestUser()
+    await memberWithRole(accountId, c.userId, 'cassa')
+    await expect(
+      withUserDb(c.userId, tx =>
+        runReport(tx, accountId, { source: 'seo', measure: { op: 'count' }, split: [], chart: { type: 'number' } }, { role: grantFor('cassa') }),
+      ),
+    ).rejects.toThrow()
+  })
+
+  test('PDF con il punteggio e il confronto; email con il PDF allegato', async () => {
+    const [co] = await adminDb.insert(companies).values({ accountId, name: 'Idraulica Pinna', email: 'pinna@example.com' }).returning({ id: companies.id })
+    const { siteId } = await analyzed()
+    await adminDb.update(seoSites).set({ companyId: co.id })
+    await rescanSiteFor(owner, siteId)
+    await runSeoScanOnce(new Date(), quick)
+    const report = await withUserDb(owner.userId, tx => seoReportData(tx, accountId, siteId))
+    expect(report?.before).not.toBeNull()
+    const pdf = await seoPdf(report!)
+    expect(pdf.subarray(0, 5).toString()).toBe('%PDF-')
+    const sent = await sendSeoReportFor(owner, siteId, { to: 'pinna@example.com', subject: 'Analisi del sito', text: 'Buongiorno, in allegato.' })
+    expect(sent.ok).toBe(true)
+    const transport = memoryTransport()
+    await runQueueOnce({ transport, now: inSendWindow() })
+    const [mail] = await adminDb.select().from(emailMessages)
+    expect(mail.status).toBe('sent')
+    expect(transport.sent[0].attachments?.[0].filename).toMatch(/^analisi-pinna\.test-\d{4}-\d{2}-\d{2}\.pdf$/)
+    // Only who may export: marketing yes, the collaborator no.
+    const k = await createTestUser()
+    await memberWithRole(accountId, k.userId, 'collaboratore')
+    expect(
+      (await sendSeoReportFor({ userId: k.userId, accountId, role: grantFor('collaboratore') }, siteId, { to: 'pinna@example.com', subject: 'x', text: 'y' }))
+        .ok,
+    ).toBe(false)
   })
 })

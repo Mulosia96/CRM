@@ -4,6 +4,7 @@ import { LEVEL_LABEL } from '@/features/loyalty/rules'
 import type { Area } from '@/features/members/permissions'
 import { SOURCE_LABEL } from '@/lib/format'
 import { CAMPAIGN_KIND_INFO } from '@/features/campaigns/kinds'
+import { CHECK_TEXT, GROUP_LABEL } from '@/features/seo/texts'
 
 // What a report can analyse (design 2026-11-02 §7.1): the sources, and for each the fields it can be divided by
 // or measured on. Anything not here is refused by validateSpec; the SQL of each field is in compile.ts.
@@ -21,6 +22,7 @@ export const SOURCE_KEYS = [
   'quotes',
   'quote_lines',
   'contracts',
+  'seo',
   'events',
   'tasks',
   'stages',
@@ -122,6 +124,8 @@ const STAGE_MOVE: Record<string, string> = Object.fromEntries(
 const SUB_STATUS: Record<string, string> = { pending: 'Da confermare', subscribed: 'Iscritta', unsubscribed: 'Disiscritta' }
 const DEAL_OUTCOME: Record<string, string> = { open: 'Aperta', won: 'Vinta', lost: 'Persa' }
 const CONTRACT_STATUS: Record<string, string> = { draft: 'Bozza', active: 'Attivo', expired: 'Scaduto', cancelled: 'Disdetto' }
+const SEO_TRIGGER: Record<string, string> = { manual: 'A mano', monthly: 'Del mese' }
+const SEO_PROBLEM: Record<string, string> = Object.fromEntries(Object.entries(CHECK_TEXT).map(([k, v]) => [k, v.title]))
 const CONTRACT_FREQUENCY: Record<string, string> = { once: 'Una volta', month: 'Al mese', year: 'All’anno' }
 const QUOTE_STATUS: Record<string, string> = {
   draft: 'Bozza',
@@ -193,6 +197,7 @@ export function sourceCatalog(defs: { contact: CustomFieldDef[]; company: Custom
         { key: 'annual_revenue', label: 'Fatturato annuo', type: 'money' },
         { key: 'people', label: 'Persone collegate', type: 'number' },
         { key: 'spent', label: 'Speso in tutto', type: 'money', area: 'orders' },
+        { key: 'seo_score', label: 'Punteggio SEO del sito', type: 'number', area: 'seo' },
         ...customFields(defs.company),
       ],
       ready: [],
@@ -443,6 +448,32 @@ export function sourceCatalog(defs: { contact: CustomFieldDef[]; company: Custom
         { key: 'ending_90', label: 'Finiscono entro 90 giorni', unit: 'count' },
         { key: 'cancelled', label: 'Contratti disdetti', unit: 'count' },
         { key: 'renewed', label: 'Rinnovi fatti', unit: 'count' },
+      ],
+    },
+    {
+      key: 'seo',
+      label: 'Analisi SEO',
+      example: 'Il punteggio medio dei siti seguiti nel tempo, i problemi più comuni, i siti peggiorati.',
+      area: 'seo',
+      countLabel: 'Analisi',
+      entity: 'company',
+      dateField: 'finished_at',
+      fields: [
+        { key: 'finished_at', label: 'Data dell’analisi', type: 'date' },
+        { key: 'site', label: 'Sito', type: 'text' },
+        { key: 'company', label: 'Azienda', type: 'text' },
+        { key: 'trigger', label: 'Tipo di analisi', type: 'select', options: SEO_TRIGGER },
+        { key: 'latest', label: 'Ultima analisi del sito', type: 'bool' },
+        { key: 'problem', label: 'Problema', type: 'select', options: SEO_PROBLEM, splitOnly: true },
+        { key: 'score', label: 'Punteggio', type: 'number' },
+        { key: 'delta', label: 'Punti rispetto all’analisi prima', type: 'number' },
+        ...Object.entries(GROUP_LABEL).map(([g, label]) => ({ key: `group_${g}`, label: `Punteggio: ${label}`, type: 'number' as const })),
+      ],
+      ready: [
+        { key: 'avg_score', label: 'Punteggio medio', unit: 'number' },
+        { key: 'sites', label: 'Siti analizzati', unit: 'count' },
+        { key: 'worse', label: 'Siti peggiorati', unit: 'count' },
+        { key: 'low', label: 'Siti sotto 50', unit: 'count' },
       ],
     },
     {

@@ -286,3 +286,13 @@ export const SEO_ERROR_TEXT: Record<string, string> = {
   errore_http: 'Il sito risponde con un errore.',
   non_html: 'L’indirizzo non porta a una pagina web.',
 }
+
+/** The words for the score, the same on the page and in the PDF. */
+export function scoreWord(n: number): string {
+  if (n >= 90) return 'Ottimo'
+  if (n >= 75) return 'Buono'
+  if (n >= 50) return 'Da migliorare'
+  return 'Da sistemare'
+}
+
+export const STATUS_WORD: Record<CheckStatus, string> = { ok: 'A posto', warn: 'Da migliorare', ko: 'Da sistemare' }

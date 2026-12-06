@@ -21,6 +21,8 @@ import { listOrders } from '@/features/orders/service'
 import { OrdersBox } from '@/components/orders/orders-box'
 import { DealsBox } from '@/components/sales/deals-box'
 import { ContractsBox } from '@/components/contracts/contracts-box'
+import { CompanySiteBox } from '@/components/seo/company-site-box'
+import { siteOfCompanyFor } from '@/features/seo/service'
 import { RecordReminders } from '@/components/sales/record-reminders'
 import { RecordTasks } from '@/components/tasks/record-tasks'
 import { dealsOf } from '@/features/sales/deals'
@@ -57,6 +59,8 @@ export default async function CompanyPage({ params }: PageProps<'/aziende/[id]'>
     }
   })
   if (!data) notFound()
+  const seo = can(ctx.role, 'seo', 'view')
+  const site = seo ? await siteOfCompanyFor({ userId: ctx.userId, accountId: ctx.account.id, role: ctx.role }, id) : null
   const { company, people, defs, allTags, tags, timeline, orders } = data
 
   const readOnly = !can(ctx.role, 'contacts', 'edit')
@@ -117,6 +121,7 @@ export default async function CompanyPage({ params }: PageProps<'/aziende/[id]'>
             {data.contracts && (
               <ContractsBox contracts={data.contracts} newHref={can(ctx.role, 'sales', 'edit') ? `/contratti/nuovo?azienda=${company.id}` : undefined} />
             )}
+            {seo && <CompanySiteBox companyId={company.id} website={company.website} site={site} canEdit={can(ctx.role, 'seo', 'edit')} />}
             <RecordReminders ctx={ctx} link={{ companyId: company.id }} />
             <RecordTasks ctx={ctx} link={{ companyId: company.id }} />
             {data.priceLists.length > 0 && (

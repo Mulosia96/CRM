@@ -35,8 +35,8 @@ describe('ready-made dashboards', () => {
 
 describe('Report pronti (tappa 12)', () => {
   const owner = grantFor('titolare')
-  test('every template has a group, and the thirteen are all there', () => {
-    expect(DASHBOARD_TEMPLATES).toHaveLength(13)
+  test('every template has a group, and the fourteen are all there', () => {
+    expect(DASHBOARD_TEMPLATES).toHaveLength(14)
     for (const t of DASHBOARD_TEMPLATES) expect(['vendite', 'clienti', 'email', 'eventi', 'team']).toContain(t.group)
   })
   test('"Vedi i numeri" of an event keeps only the tiles about events, each for that event', () => {

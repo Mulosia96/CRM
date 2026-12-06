@@ -133,6 +133,7 @@ function sourceSql(key: SourceKey, o: CompileOpts, defs: Record<string, string>)
           spent: euro(
             sql`(select coalesce(sum(o.total_cents), 0) from orders o where o.account_id = ${acc} and o.company_id = companies.id and o.status = 'completed')`,
           ),
+          seo_score: sql`(select s.last_score from seo_sites s where s.account_id = ${acc} and s.company_id = companies.id and s.last_score is not null order by s.last_scanned_at desc limit 1)`,
           ...custom('companies'),
         },
         joins: { tag: tagJoin(acc, 'company', sql`companies.id`) },
@@ -355,6 +356,40 @@ function sourceSql(key: SourceKey, o: CompileOpts, defs: Record<string, string>)
           ending_90: sql`count(*) filter (where ${live} and contracts.ends_on between ${today} and ${today} + 90)`,
           cancelled: sql`count(*) filter (where contracts.status = 'cancelled')`,
           renewed: sql`coalesce(sum(contracts.renewals), 0)`,
+        },
+      }
+    }
+    case 'seo': {
+      // Only finished analyses; "latest" marks the last one of each site, to count sites and not analyses.
+      const latest = sql`seo_scans.id = (select x.id from seo_scans x where x.site_id = seo_scans.site_id and x.status = 'done' order by x.finished_at desc limit 1)`
+      return {
+        from: sql`seo_scans join seo_sites st on st.id = seo_scans.site_id left join companies sco on sco.id = st.company_id and sco.deleted_at is null`,
+        where: sql`seo_scans.account_id = ${acc} and seo_scans.status = 'done'`,
+        entity: sql`st.company_id`,
+        date: local(sql`seo_scans.finished_at`),
+        fields: {
+          finished_at: local(sql`seo_scans.finished_at`),
+          site: sql`st.host`,
+          company: sql`sco.name`,
+          trigger: sql`seo_scans.trigger`,
+          latest: sql`(${latest})::text`,
+          problem: sql`sp.id`,
+          score: sql`seo_scans.score`,
+          delta: sql`(seo_scans.comparison ->> 'delta')::int`,
+          group_sicurezza: sql`(seo_scans.by_group ->> 'sicurezza')::int`,
+          group_telefono: sql`(seo_scans.by_group ->> 'telefono')::int`,
+          group_google: sql`(seo_scans.by_group ->> 'google')::int`,
+          group_velocita: sql`(seo_scans.by_group ->> 'velocita')::int`,
+          group_contatti: sql`(seo_scans.by_group ->> 'contatti')::int`,
+        },
+        joins: {
+          problem: sql`left join lateral (select c ->> 'id' as id from jsonb_array_elements(seo_scans.checks) c where c ->> 'status' <> 'ok') sp on true`,
+        },
+        ready: {
+          avg_score: sql`round(avg(seo_scans.score), 1)`,
+          sites: sql`count(distinct seo_scans.site_id)`,
+          worse: sql`count(distinct seo_scans.site_id) filter (where (seo_scans.comparison ->> 'delta')::int < 0)`,
+          low: sql`count(distinct seo_scans.site_id) filter (where ${latest} and seo_scans.score < 50)`,
         },
       }
     }
@@ -605,7 +640,9 @@ function base(spec: ReportSpec, o: CompileOpts, customTypes: Record<string, stri
     where.push(
       spec.source === 'contacts' || spec.source === 'companies'
         ? o.entityFilter
-        : sql`exists (select 1 from contacts where contacts.id = ${src.entity} and contacts.account_id = ${o.accountId} and ${o.entityFilter})`,
+        : spec.source === 'seo'
+          ? sql`exists (select 1 from companies where companies.id = ${src.entity} and companies.account_id = ${o.accountId} and ${o.entityFilter})`
+          : sql`exists (select 1 from contacts where contacts.id = ${src.entity} and contacts.account_id = ${o.accountId} and ${o.entityFilter})`,
     )
   }
   if (spec.only) {
