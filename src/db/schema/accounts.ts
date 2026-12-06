@@ -5,7 +5,7 @@ import { authenticatedRole, authUsers } from 'drizzle-orm/supabase'
 import type { PermissionSet, PresetKey } from '@/features/members/permissions'
 import { isMemberOf, isOwnerOf, mailPolicies, permittedTo, sitePolicies } from './_policies'
 
-export type Modules = { loyalty: boolean; orders: boolean; sales: boolean; campaigns: boolean; events: boolean }
+export type Modules = { loyalty: boolean; orders: boolean; sales: boolean; campaigns: boolean; events: boolean; contracts?: boolean }
 
 /** What the business writes on its documents. All optional; the PDF shows what is there. */
 export type BusinessData = {

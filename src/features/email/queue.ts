@@ -105,6 +105,8 @@ export async function dueWork(now: Date): Promise<void> {
   await runAutomationsOnce({ now })
   const { maybeRunMorning } = await import('@/features/sales/morning')
   await maybeRunMorning(now)
+  const { maybeRunContractsMorning } = await import('@/features/contracts/morning')
+  await maybeRunContractsMorning(now)
   const { noticeDueTasks } = await import('@/features/tasks/daily')
   await noticeDueTasks(now)
   const { maybeRunBillingDaily } = await import('@/features/billing/daily')

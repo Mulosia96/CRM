@@ -28,6 +28,8 @@ export type TimelineKind =
   | 'quote'
   /** Fase del lead changed (tappa 10, Task 3), written by the trigger stage_history: { from, to, reason }. */
   | 'stage'
+  /** Contratti (tappa 14): created, renewed, cancelled, expired. Only with sales.view, like the deals. */
+  | 'contract'
 
 export const timelineEvents = pgTable(
   'timeline_events',
@@ -53,7 +55,7 @@ export const timelineEvents = pgTable(
     pgPolicy('timeline_events_select', {
       for: 'select',
       to: authenticatedRole,
-      using: sql`${isMemberOf(t.accountId)} and (${t.entityType} <> 'deal' or ${permittedTo(t.accountId, ['sales', 'view'])}) and (${t.kind} not in ('order', 'points', 'loyalty_joined', 'email_sent', 'email_single', 'deal', 'quote') or (${t.kind} in ('deal', 'quote') and ${permittedTo(t.accountId, ['sales', 'view'])}) or (${t.kind} = 'order' and ${permittedTo(t.accountId, ['orders', 'view'])}) or (${t.kind} in ('points', 'loyalty_joined') and ${permittedTo(t.accountId, ['loyalty_desk', 'view'])}) or (${t.kind} in ('email_sent', 'email_single') and ${permittedTo(t.accountId, ['campaigns', 'view'])}))`,
+      using: sql`${isMemberOf(t.accountId)} and (${t.entityType} <> 'deal' or ${permittedTo(t.accountId, ['sales', 'view'])}) and (${t.kind} not in ('order', 'points', 'loyalty_joined', 'email_sent', 'email_single', 'deal', 'quote', 'contract') or (${t.kind} in ('deal', 'quote', 'contract') and ${permittedTo(t.accountId, ['sales', 'view'])}) or (${t.kind} = 'order' and ${permittedTo(t.accountId, ['orders', 'view'])}) or (${t.kind} in ('points', 'loyalty_joined') and ${permittedTo(t.accountId, ['loyalty_desk', 'view'])}) or (${t.kind} in ('email_sent', 'email_single') and ${permittedTo(t.accountId, ['campaigns', 'view'])}))`,
     }),
     pgPolicy('timeline_events_insert', { for: 'insert', to: authenticatedRole, withCheck: isWritableMemberOf(t.accountId) }),
     pgPolicy('timeline_events_update', {
