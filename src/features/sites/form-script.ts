@@ -1,15 +1,11 @@
-import type { PublicForm } from "./forms";
+import type { PublicForm } from './forms'
 
 /**
  * The script a site pastes: it draws the form inside <div data-crm-form="id"> and sends it with fetch.
  * Every text goes in with textContent (never innerHTML), so nothing typed in the CRM runs as code.
  * The address and the pasted code of today's forms stay the same (tappa 13, choice 3A).
  */
-export function formScript(
-  form: PublicForm,
-  endpoint: string,
-  turnstileKey: string | null = null,
-): string {
+export function formScript(form: PublicForm, endpoint: string, turnstileKey: string | null = null): string {
   const config = {
     id: form.id,
     endpoint,
@@ -18,8 +14,8 @@ export function formScript(
     requireConsent: form.requireConsentEmail,
     privacyUrl: form.privacyUrl,
     turnstile: turnstileKey,
-  };
-  const json = JSON.stringify(config).replace(/</g, "\\u003c");
+  }
+  const json = JSON.stringify(config).replace(/</g, '\\u003c')
   return `/* Modulo del CRM: ${form.id} */
 (function () {
   var cfg = ${json};
@@ -128,5 +124,5 @@ export function formScript(
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
   else start();
 })();
-`;
+`
 }

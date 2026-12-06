@@ -125,7 +125,12 @@ describe('form that subscribes to a mailing list (double opt-in)', () => {
   })
 
   const subscription = async (contactId: string) =>
-    (await adminDb.select().from(listSubscriptions).where(and(eq(listSubscriptions.listId, listId), eq(listSubscriptions.contactId, contactId))))[0]
+    (
+      await adminDb
+        .select()
+        .from(listSubscriptions)
+        .where(and(eq(listSubscriptions.listId, listId), eq(listSubscriptions.contactId, contactId)))
+    )[0]
   const person = async () => (await rowsOf(a.accountId)).find(c => c.email === 'anna@example.com')!
   const confirmEmails = () => adminDb.select().from(emailMessages).where(eq(emailMessages.kind, 'confirm')).orderBy(emailMessages.queuedAt)
   /** The confirmation token inside the queued email (base64url characters and the dot). */
