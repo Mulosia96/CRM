@@ -22,6 +22,8 @@ export type PlanLimits = {
   aiCredits: number | null
   /** Purchase cost and price lists of the products (tappa 10, choice 4B): Pro yes, Base no. Missing = like automations. */
   productPricing?: boolean
+  /** Landing pages published at the same time (tappa 13, choice 6A): Base 3, Pro without limit. Missing = no limit. */
+  landingPages?: number | null
 }
 
 /** The plans on sale, with prices and limits that Simone changes from his panel (plan tappa 8, Task 1). */

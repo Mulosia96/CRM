@@ -1,0 +1,3 @@
+CREATE POLICY "accounts_site_select" ON "accounts" AS PERMISSIVE FOR SELECT TO "crm_site" USING ("accounts"."id" = (select public.site_account_id()));--> statement-breakpoint
+CREATE POLICY "email_settings_site_select" ON "email_settings" AS PERMISSIVE FOR SELECT TO "crm_site" USING ("email_settings"."account_id" = (select public.site_account_id()));--> statement-breakpoint
+CREATE POLICY "landing_pages_mail_select" ON "landing_pages" AS PERMISSIVE FOR SELECT TO "crm_mail" USING ("landing_pages"."account_id" = (select public.mail_account_id()));

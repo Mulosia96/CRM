@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { useState, useTransition } from 'react'
 import { Save, Send, Trash2 } from 'lucide-react'
 import { EmailEditor } from '@/components/email-editor/email-editor'
+import type { LinkablePage } from '@/components/email-editor/block-panel'
 import { previewable } from '@/components/email-editor/block-meta'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -23,6 +24,7 @@ export function AutomationEmailEditor({
   canTest,
   used,
   ai = false,
+  pages,
 }: {
   automationId: string
   emailId: string
@@ -32,6 +34,7 @@ export function AutomationEmailEditor({
   canTest: boolean
   used: boolean
   ai?: boolean
+  pages?: LinkablePage[]
 }) {
   const router = useRouter()
   const [content, setContent] = useState(initial)
@@ -93,7 +96,7 @@ export function AutomationEmailEditor({
           {message.text}
         </p>
       )}
-      <EmailEditor value={content} onChange={setContent} readOnly={!canEdit} />
+      <EmailEditor value={content} onChange={setContent} readOnly={!canEdit} pages={pages} />
     </div>
   )
 }

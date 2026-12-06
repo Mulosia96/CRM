@@ -6,6 +6,7 @@ import { LayoutTemplate, Send } from 'lucide-react'
 import { EmailDraftButton } from '@/components/ai/email-draft-dialog'
 import { previewable } from '@/components/email-editor/block-meta'
 import { EmailEditor } from '@/components/email-editor/email-editor'
+import type { LinkablePage } from '@/components/email-editor/block-panel'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -29,6 +30,7 @@ export function ContentStep({
   templates,
   canEdit,
   ai,
+  pages,
 }: {
   campaignId: string
   chosen: boolean
@@ -36,6 +38,7 @@ export function ContentStep({
   templates: GalleryTemplates
   canEdit: boolean
   ai: boolean
+  pages?: LinkablePage[]
 }) {
   const router = useRouter()
   const [content, setContent] = useState(initial)
@@ -164,7 +167,7 @@ export function ContentStep({
         </p>
       )}
       {/* Cleaned on the server before it reaches the page: whatever path the content took, no script runs in the editor. */}
-      <EmailEditor value={content} onChange={setContent} readOnly={!canEdit} />
+      <EmailEditor value={content} onChange={setContent} readOnly={!canEdit} pages={pages} />
     </div>
   )
 }

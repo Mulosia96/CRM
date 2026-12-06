@@ -25,21 +25,28 @@ function Align({ value, onChange }: { value: 'left' | 'center' | 'right'; onChan
   )
 }
 
-/** Where a link of a button or an image goes: the business site, or another https page. */
+/** A published landing page a link can go to (tappa 13: "Collega una landing page"). */
+export type LinkablePage = { name: string; url: string }
+
+/** Where a link of a button or an image goes: the business site, one of the landing pages, or another https page. */
 function LinkField({
   id,
   label,
   value,
   onChange,
   optional,
+  pages = [],
 }: {
   id: string
   label: string
   value: string | undefined
   onChange: (v: string | undefined) => void
   optional?: boolean
+  pages?: LinkablePage[]
 }) {
   const toSite = value === '{{sito}}'
+  const page = pages.find(p => p.url === value)
+  const toPage = !!page
   return (
     <fieldset className="space-y-1">
       <legend className="text-sm font-medium">{label}</legend>
@@ -48,16 +55,37 @@ function LinkField({
         Il sito della tua attività
       </label>
       <label className="flex items-center gap-2 text-sm">
-        <input type="radio" name={`${id}-target`} checked={!toSite && value !== undefined} onChange={() => onChange('https://')} />
+        <input type="radio" name={`${id}-target`} checked={!toSite && !toPage && value !== undefined} onChange={() => onChange('https://')} />
         Un’altra pagina
       </label>
+      {pages.length > 0 && (
+        <label className="flex items-center gap-2 text-sm">
+          <input type="radio" name={`${id}-target`} checked={toPage} onChange={() => onChange(pages[0].url)} />
+          Una tua landing page
+        </label>
+      )}
+      {toPage && (
+        <select
+          id={`${id}-page`}
+          aria-label="Landing page"
+          className={`${selectClass} w-full`}
+          value={page?.url ?? ''}
+          onChange={e => onChange(e.target.value)}
+        >
+          {pages.map(p => (
+            <option key={p.url} value={p.url}>
+              {p.name}
+            </option>
+          ))}
+        </select>
+      )}
       {optional && (
         <label className="flex items-center gap-2 text-sm">
           <input type="radio" name={`${id}-target`} checked={value === undefined} onChange={() => onChange(undefined)} />
           Nessun collegamento
         </label>
       )}
-      {!toSite && value !== undefined && (
+      {!toSite && !toPage && value !== undefined && (
         <Input id={id} aria-label={`Indirizzo: ${label}`} value={value} onChange={e => onChange(e.target.value)} placeholder="https://" />
       )}
     </fieldset>
@@ -65,7 +93,7 @@ function LinkField({
 }
 
 /** Options of the selected block, few and clear (design 2026-11-02 §5.1). */
-export function BlockPanel({ block, onChange, readOnly }: { block: Block; onChange: (b: Block) => void; readOnly: boolean }) {
+export function BlockPanel({ block, onChange, readOnly, pages }: { block: Block; onChange: (b: Block) => void; readOnly: boolean; pages?: LinkablePage[] }) {
   const [pending, startTransition] = useTransition()
   const [error, setError] = useState<string | null>(null)
   const fileRef = useRef<HTMLInputElement>(null)
@@ -139,7 +167,13 @@ export function BlockPanel({ block, onChange, readOnly }: { block: Block; onChan
                 onKeyUp={rememberCaret}
               />
             </div>
-            <LinkField id="button-link" label="Dove porta" value={block.href} onChange={href => set({ href: href ?? '{{sito}}' } as Partial<Block>)} />
+            <LinkField
+              id="button-link"
+              label="Dove porta"
+              value={block.href}
+              pages={pages}
+              onChange={href => set({ href: href ?? '{{sito}}' } as Partial<Block>)}
+            />
             <Align value={block.align} onChange={align => set({ align } as Partial<Block>)} />
           </>
         )}
@@ -171,7 +205,14 @@ export function BlockPanel({ block, onChange, readOnly }: { block: Block; onChan
                 <option value="half">Metà</option>
               </select>
             </div>
-            <LinkField id="image-link" label="Cliccando l’immagine" value={block.href} onChange={href => set({ href } as Partial<Block>)} optional />
+            <LinkField
+              id="image-link"
+              label="Cliccando l’immagine"
+              value={block.href}
+              pages={pages}
+              onChange={href => set({ href } as Partial<Block>)}
+              optional
+            />
           </>
         )}
         {block.type === 'columns' && (

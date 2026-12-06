@@ -9,12 +9,23 @@ import { Label } from '@/components/ui/label'
 import type { Block, BlockType, EmailContent } from '@/features/email/blocks'
 import { ADDABLE, BLOCK_LABEL, newBlock } from './block-meta'
 import { BlockList } from './block-list'
-import { BlockPanel } from './block-panel'
+import { BlockPanel, type LinkablePage } from './block-panel'
 import { EmailPreview } from './preview'
 import { moveBlock } from './reorder'
 
 /** The block editor of the emails (design 2026-11-02 §5.1): blocks on the left, options of the chosen one, live preview. */
-export function EmailEditor({ value, onChange, readOnly = false }: { value: EmailContent; onChange: (v: EmailContent) => void; readOnly?: boolean }) {
+export function EmailEditor({
+  value,
+  onChange,
+  readOnly = false,
+  pages,
+}: {
+  value: EmailContent
+  onChange: (v: EmailContent) => void
+  readOnly?: boolean
+  /** The published landing pages a button or an image can link to. */
+  pages?: LinkablePage[]
+}) {
   const [selected, setSelected] = useState<string | null>(value.blocks.find(b => b.type === 'heading')?.id ?? value.blocks[0]?.id ?? null)
   const blocks = value.blocks
   const setBlocks = (next: Block[]) => onChange({ ...value, blocks: next })
@@ -84,7 +95,9 @@ export function EmailEditor({ value, onChange, readOnly = false }: { value: Emai
             }}
           />
         </div>
-        {current && <BlockPanel key={current.id} block={current} readOnly={readOnly} onChange={b => setBlocks(blocks.map(x => (x.id === b.id ? b : x)))} />}
+        {current && (
+          <BlockPanel key={current.id} block={current} readOnly={readOnly} pages={pages} onChange={b => setBlocks(blocks.map(x => (x.id === b.id ? b : x)))} />
+        )}
       </div>
       <div className="xl:sticky xl:top-4 xl:self-start">
         <EmailPreview content={value} />

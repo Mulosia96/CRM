@@ -51,7 +51,8 @@ describe('actions of tappa 3', () => {
     expect(labels('nuovo ordine', 'marketing')).toEqual([])
     expect(labels('regole', 'titolare')).toContain('Regole della fedeltà')
     expect(labels('siti', 'titolare')).toContain('Siti collegati')
-    expect(labels('moduli sito', 'titolare')).toContain('Moduli per il sito')
+    expect(labels('moduli sito', 'titolare')).toContain('Moduli')
+    expect(labels('landing', 'titolare')).toEqual(expect.arrayContaining(['Nuova landing page', 'Landing page']))
     expect(labels('siti', 'cassa')).not.toContain('Siti collegati')
   })
 

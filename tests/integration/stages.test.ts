@@ -106,12 +106,22 @@ describe('passaggi automatici', () => {
   })
 
   test('modulo del sito → Lead; iscrizione alla newsletter → Iscritto', async () => {
-    const plain = await createFormFor(ctx, { name: 'Contatti', fields: ['name', 'email'], requireConsentEmail: false, successMessage: 'Grazie' })
+    const plain = await createFormFor(ctx, {
+      name: 'Contatti',
+      items: [
+          { key: 'name', label: 'Nome e cognome', required: false },
+          { key: 'email', label: 'Email', required: false },
+        ],
+      privacyUrl: 'https://pizzeria.example/privacy',
+      requireConsentEmail: false,
+      successMessage: 'Grazie',
+    })
     const list = await createListFor(ctx, { name: 'Newsletter' })
     if (!plain.ok || !list.ok) throw new Error('setup')
     const news = await createFormFor(ctx, {
       name: 'Newsletter',
-      fields: ['email'],
+      items: [{ key: 'email', label: 'Email', required: false }],
+      privacyUrl: 'https://pizzeria.example/privacy',
       listId: list.data.id,
       consentText: 'Voglio la newsletter',
       requireConsentEmail: true,

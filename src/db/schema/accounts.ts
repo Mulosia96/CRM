@@ -3,7 +3,7 @@ import type { StageRules } from '@/features/stages/stages'
 import { check, index, jsonb, pgPolicy, pgTable, primaryKey, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core'
 import { authenticatedRole, authUsers } from 'drizzle-orm/supabase'
 import type { PermissionSet, PresetKey } from '@/features/members/permissions'
-import { isMemberOf, isOwnerOf, mailPolicies, permittedTo } from './_policies'
+import { isMemberOf, isOwnerOf, mailPolicies, permittedTo, sitePolicies } from './_policies'
 
 export type Modules = { loyalty: boolean; orders: boolean; sales: boolean; campaigns: boolean; events: boolean }
 
@@ -53,12 +53,16 @@ export const accounts = pgTable(
       .$type<StageRules>()
       .notNull()
       .default(sql`'{}'::jsonb`),
+    /** The name of the business in the links of its landing pages (tappa 13): …/p/<public_slug>/<page>. */
+    publicSlug: text('public_slug'),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
   t => [
+    uniqueIndex('accounts_public_slug_idx').on(t.publicSlug),
     check('accounts_sells_to_check', sql`${t.sellsTo} in ('people','companies','both')`),
     pgPolicy('accounts_select', { for: 'select', to: authenticatedRole, using: isMemberOf(t.id) }),
     ...mailPolicies('accounts', t.id, ['select']),
+    ...sitePolicies('accounts', t.id, ['select']),
     pgPolicy('accounts_update', {
       for: 'update',
       to: authenticatedRole,

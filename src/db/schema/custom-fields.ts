@@ -31,6 +31,7 @@ export const customFieldDefs = pgTable(
     uniqueIndex('custom_field_defs_key_idx').on(t.accountId, t.objectType, t.key),
     ...permissionPolicies('custom_field_defs', t.accountId, { write: [['settings', 'edit']] }),
     ...mailPolicies('custom_field_defs', t.accountId, ['select']),
+    ...sitePolicies('custom_field_defs', t.accountId, ['select']),
   ],
 ).enableRLS()
 

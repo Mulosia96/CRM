@@ -14,7 +14,8 @@ const TYPES: Record<string, string> = { 'image/png': 'png', 'image/jpeg': 'jpg',
  * with the link (mail programs download it). Written only from the server.
  */
 export async function uploadEmailImageFor(ctx: ServiceCtx, file: File): Promise<ActionResult<{ url: string }>> {
-  const denied = requirePermission(ctx, 'campaigns', 'edit')
+  // Emails, and since tappa 13 landing pages and the thank-you emails of the forms.
+  const denied = requirePermission(ctx, 'campaigns', 'edit') && requirePermission(ctx, 'sites', 'edit')
   if (denied) return denied
   const ext = TYPES[file.type]
   if (!ext) return fail('Carica un’immagine PNG, JPG, GIF o WEBP', 'invalid')

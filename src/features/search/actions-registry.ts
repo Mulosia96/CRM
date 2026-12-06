@@ -152,6 +152,14 @@ export const APP_ACTIONS: AppAction[] = [
     href: '/report/pronti',
     permission: ['reports', 'view'],
   },
+  {
+    id: 'new-landing',
+    label: 'Nuova landing page',
+    keywords: ['pagina', 'promo', 'modulo', 'iscrizione', 'qr code', 'raccolta contatti', 'preventivo'],
+    href: '/landing/nuova',
+    permission: ['sites', 'edit'],
+  },
+  { id: 'landing', label: 'Landing page', keywords: ['pagine', 'visite', 'qr code', 'link'], href: '/landing', permission: ['sites', 'view'] },
   { id: 'new-segment', label: 'Nuovo segmento', keywords: ['gruppo', 'lista', 'filtro', 'punti di partenza'], href: '/segmenti/nuovo', permission: ['segments', 'edit'] },
   { id: 'trash', label: 'Cestino', keywords: ['eliminati', 'recupera', 'ripristina', 'annulla'], href: '/cestino', permission: ['contacts', 'view'] },
   {
@@ -171,8 +179,8 @@ export const APP_ACTIONS: AppAction[] = [
   },
   {
     id: 'site-forms',
-    label: 'Moduli per il sito',
-    keywords: ['impostazioni', 'sito', 'form', 'iscrizione', 'newsletter'],
+    label: 'Moduli',
+    keywords: ['impostazioni', 'sito', 'form', 'iscrizione', 'newsletter', 'moduli per il sito', 'anti-spam', 'landing'],
     href: '/contatti/moduli',
     permission: ['sites', 'view'],
   },

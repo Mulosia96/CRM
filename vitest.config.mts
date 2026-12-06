@@ -22,6 +22,8 @@ export default defineConfig({
         resolve: { alias },
         test: {
           name: 'integration',
+          // No network in the tests: the email domain check is replaced where a test needs it (setMxLookup).
+          env: { FORMS_EMAIL_CHECK: 'off' },
           include: ['tests/integration/**/*.test.ts'],
           environment: 'node',
           fileParallelism: false,

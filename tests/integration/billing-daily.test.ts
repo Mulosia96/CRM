@@ -103,7 +103,7 @@ describe('read-only', () => {
   test('connected sites read but do not write, public forms put messages aside', async () => {
     const k = await createSiteKeyFor(ctx, 'Sito')
     if (!k.ok) throw new Error(k.error)
-    const f = await createFormFor(ctx, { name: 'Contatti', fields: ['name', 'email'] } as Parameters<typeof createFormFor>[1])
+    const f = await createFormFor(ctx, { name: 'Contatti', items: [{ key: 'name', label: 'Nome', required: false }, { key: 'email', label: 'Email', required: false }], privacyUrl: 'https://pizzeria.example/privacy' } as Parameters<typeof createFormFor>[1])
     if (!f.ok) throw new Error(f.error)
     await readOnly()
     const req = (method: string) =>

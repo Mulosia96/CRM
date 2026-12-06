@@ -9,6 +9,7 @@ import { can } from '@/features/members/permissions'
 import { getAppContext } from '@/lib/context'
 import { guard } from '@/lib/guard'
 import { AutomationEmailEditor } from './automation-email-editor'
+import { linkablePages } from '@/features/landing/service'
 import { assistantStateFor } from '@/features/ai/state'
 
 export const metadata = { title: 'Email dell’automazione' }
@@ -24,6 +25,7 @@ export default async function AutomationEmailPage({ params }: PageProps<'/automa
   const found = await withUserDb(ctx.userId, tx => getAutomation(tx, ctx.account.id, id))
   const email = found?.emails.find(e => e.id === emailId)
   if (!found || !email) notFound()
+  const pages = can(ctx.role, 'sites', 'view') ? await withUserDb(ctx.userId, tx => linkablePages(tx, ctx.account.id)) : []
   const assistant = await assistantStateFor({ accountId: ctx.account.id, role: ctx.role })
   const used = flatten(found.automation.steps as Step[]).some(s => s.type === 'email' && s.emailId === emailId)
   return (
@@ -42,6 +44,7 @@ export default async function AutomationEmailPage({ params }: PageProps<'/automa
         canTest={can(ctx.role, 'campaigns', 'edit')}
         ai={assistant.show}
         used={used}
+        pages={pages}
       />
     </div>
   )

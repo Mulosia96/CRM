@@ -465,6 +465,12 @@ export const DASHBOARD_TEMPLATES: DashboardTemplate[] = [
         spec: { source: 'forms', measure: { op: 'count' }, split: [{ field: 'submitted_at', grain: 'month' }], period: year, chart: { type: 'bar' } },
       },
       {
+        name: 'Landing page: visite e invii',
+        width: 6,
+        height: 2,
+        spec: { source: 'pages', measure: { ready: 'rate' }, split: [{ field: 'page' }], period: year, chart: { type: 'bar', horizontal: true } },
+      },
+      {
         name: 'Persone nuove dai moduli, per modulo',
         width: 6,
         height: 2,

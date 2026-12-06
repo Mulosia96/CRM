@@ -18,7 +18,13 @@ let formId: string
 
 const base: FormInput = {
   name: 'Contatti',
-  fields: ['name', 'email', 'phone', 'message'],
+  items: [
+    { key: 'name', label: 'Nome e cognome', required: false },
+    { key: 'email', label: 'Email', required: false },
+    { key: 'phone', label: 'Telefono', required: false },
+    { key: 'message', label: 'Messaggio', required: false },
+  ],
+  privacyUrl: 'https://pizzeria.example/privacy',
   consentText: 'Voglio ricevere le offerte',
   requireConsentEmail: false,
   successMessage: 'Grazie!',
@@ -96,7 +102,7 @@ describe('embedded form', () => {
   })
 
   test('a form needs the email or the phone among its fields; only the owner creates forms', async () => {
-    expect(await createFormFor(a, { ...base, fields: ['name', 'message'] })).toMatchObject({ ok: false, code: 'invalid' })
+    expect(await createFormFor(a, { ...base, items: [{ key: 'name', label: 'Nome', required: false }] })).toMatchObject({ ok: false, code: 'invalid' })
     expect(await createFormFor({ ...a, role: grantFor('collaboratore') }, base)).toMatchObject({ ok: false, code: 'forbidden' })
   })
 
@@ -119,7 +125,12 @@ describe('form that subscribes to a mailing list (double opt-in)', () => {
   })
 
   const subscription = async (contactId: string) =>
-    (await adminDb.select().from(listSubscriptions).where(and(eq(listSubscriptions.listId, listId), eq(listSubscriptions.contactId, contactId))))[0]
+    (
+      await adminDb
+        .select()
+        .from(listSubscriptions)
+        .where(and(eq(listSubscriptions.listId, listId), eq(listSubscriptions.contactId, contactId)))
+    )[0]
   const person = async () => (await rowsOf(a.accountId)).find(c => c.email === 'anna@example.com')!
   const confirmEmails = () => adminDb.select().from(emailMessages).where(eq(emailMessages.kind, 'confirm')).orderBy(emailMessages.queuedAt)
   /** The confirmation token inside the queued email (base64url characters and the dot). */

@@ -128,7 +128,7 @@ export const deals = pgTable(
     index('deals_contact_idx').on(t.accountId, t.contactId),
     index('deals_company_idx').on(t.accountId, t.companyId),
     ...permissionPolicies('deals', t.accountId, salesRead),
-    ...mailPolicies('deals', t.accountId, ['select']),
+    ...mailPolicies('deals', t.accountId, ['select', 'insert']),
   ],
 ).enableRLS()
 

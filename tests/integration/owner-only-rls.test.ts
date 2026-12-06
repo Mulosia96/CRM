@@ -44,7 +44,7 @@ describe('owner-only tables at database level', () => {
 
   test('a collaborator cannot change rewards, rules or forms', async () => {
     const r = await createRewardFor(owner, { name: 'Bibita', cost: 15 })
-    const f = await createFormFor(owner, { name: 'Contatti', fields: ['email'] })
+    const f = await createFormFor(owner, { name: 'Contatti', items: [{ key: 'email', label: 'Email', required: false }], privacyUrl: 'https://pizzeria.example/privacy' })
     if (!r.ok || !f.ok) throw new Error('setup')
     await expect(asCollab(tx => tx.insert(loyaltyRewards).values({ accountId: collab.accountId, name: 'Gratis', cost: 1 }))).rejects.toThrow()
     await asCollab(tx => tx.update(loyaltyRewards).set({ cost: 1 }).where(eq(loyaltyRewards.id, r.data.id)))

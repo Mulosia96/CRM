@@ -24,6 +24,7 @@ export const SOURCE_KEYS = [
   'tasks',
   'stages',
   'forms',
+  'pages',
   'products',
   'product_pairs',
 ] as const
@@ -79,6 +80,7 @@ const LEDGER_KIND: Record<string, string> = {
   refund: 'Storni',
   adjust: 'Correzioni',
 }
+const PAGE_SOURCE: Record<string, string> = { campaign: 'Campagne e email', social: 'Social', qr: 'QR code', other: 'Altro (link diretto, Google…)' }
 const EMAIL_KIND: Record<string, string> = { campaign: 'Campagna', automation: 'Automazione' }
 const EMAIL_STATUS: Record<string, string> = {
   queued: 'In coda',
@@ -492,12 +494,35 @@ export function sourceCatalog(defs: { contact: CustomFieldDef[]; company: Custom
       fields: [
         { key: 'submitted_at', label: 'Data dell’invio', type: 'date' },
         { key: 'form', label: 'Modulo', type: 'text' },
+        { key: 'page', label: 'Landing page', type: 'text' },
         { key: 'new_person', label: 'Persona nuova', type: 'bool' },
         ...personFields('person.'),
       ],
       ready: [
         { key: 'people', label: 'Persone diverse', unit: 'count' },
         { key: 'new_people', label: 'Persone nuove', unit: 'count' },
+      ],
+    },
+    {
+      key: 'pages',
+      label: 'Landing page',
+      example: 'Le visite di ogni landing page, gli invii del modulo e quanti visitatori lo mandano.',
+      area: 'sites',
+      countLabel: 'Righe',
+      entity: 'contact',
+      dateField: 'day',
+      fields: [
+        { key: 'day', label: 'Giorno', type: 'date' },
+        { key: 'page', label: 'Pagina', type: 'text' },
+        { key: 'from', label: 'Da dove arrivano', type: 'select', options: PAGE_SOURCE },
+        { key: 'visits', label: 'Visite', type: 'number' },
+        { key: 'submissions', label: 'Invii del modulo', type: 'number' },
+      ],
+      ready: [
+        { key: 'visits', label: 'Visite', unit: 'count' },
+        { key: 'people', label: 'Persone (con il sì ai cookie)', unit: 'count' },
+        { key: 'submissions', label: 'Invii del modulo', unit: 'count' },
+        { key: 'rate', label: 'Invii su visite', unit: 'percent' },
       ],
     },
     {

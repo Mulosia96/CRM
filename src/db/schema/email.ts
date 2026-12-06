@@ -41,6 +41,8 @@ export const emailSettings = pgTable(
     check('email_settings_window_check', sql`${t.sendFromHour} >= 0 and ${t.sendToHour} <= 24 and ${t.sendFromHour} < ${t.sendToHour}`),
     ...permissionPolicies('email_settings', t.accountId, { read: [['campaigns', 'view']], write: [['campaigns', 'edit']] }),
     ...mailPolicies('email_settings', t.accountId, ['select', 'insert', 'update']),
+    // The public landing pages show logo, colour and footer (column grants in migration 0101).
+    ...sitePolicies('email_settings', t.accountId, ['select']),
   ],
 ).enableRLS()
 
@@ -205,7 +207,7 @@ export const campaigns = pgTable(
   ],
 ).enableRLS()
 
-export type MessageKind = 'campaign' | 'single' | 'confirm' | 'test' | 'system' | 'automation' | 'quote'
+export type MessageKind = 'campaign' | 'single' | 'confirm' | 'test' | 'system' | 'automation' | 'quote' | 'form'
 export type MessageStatus = 'queued' | 'sending' | 'sent' | 'delivered' | 'bounced' | 'complained' | 'failed' | 'interrupted' | 'skipped'
 
 /** Every email to send or sent: the queue (status) and the tracking of opens, clicks and unsubscriptions. */
@@ -252,7 +254,7 @@ export const emailMessages = pgTable(
     createdBy: uuid('created_by').references(() => authUsers.id, { onDelete: 'set null' }),
   },
   t => [
-    check('email_messages_kind_check', sql`${t.kind} in ('campaign','single','confirm','test','system','automation','quote')`),
+    check('email_messages_kind_check', sql`${t.kind} in ('campaign','single','confirm','test','system','automation','quote','form')`),
     uniqueIndex('email_messages_enrollment_step_idx')
       .on(t.enrollmentId, t.stepId)
       .where(sql`${t.enrollmentId} is not null`),

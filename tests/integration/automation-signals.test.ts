@@ -136,7 +136,11 @@ describe('a signal from every path', () => {
     })
     const f = await createFormFor(a, {
       name: 'Contatti',
-      fields: ['name', 'email'],
+      items: [
+        { key: 'name', label: 'Nome e cognome', required: false },
+        { key: 'email', label: 'Email', required: false },
+      ],
+      privacyUrl: 'https://pizzeria.example/privacy',
       consentText: 'Ok',
       requireConsentEmail: false,
       successMessage: 'Grazie',
