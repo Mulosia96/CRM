@@ -133,6 +133,20 @@ export async function candidates(tx: Tx, accountId: string, t: Trigger, today: s
         context: { dealId: r.id, stageId: r.stage_id, dealTitle: r.title },
       }))
     }
+    case 'contract_ending': {
+      // An active contract that ends exactly in N days (Rome), for its person with an email: once per end date.
+      const endDay = addDays(today, t.days)
+      const found = await rows<{ id: string; contact_id: string; title: string; ends_on: string }>(sql`
+        select k.id, k.contact_id, k.title, k.ends_on::text from contracts k
+        join contacts c on c.id = k.contact_id and c.account_id = k.account_id and c.deleted_at is null and c.email is not null
+        where k.account_id = ${accountId} and k.status = 'active' and k.ends_on = ${endDay}::date
+          ${t.kind ? sql`and k.kind = ${t.kind}` : sql``}`)
+      return found.map(r => ({
+        contactId: r.contact_id,
+        entryKey: `contract:${r.id}:${r.ends_on}`,
+        context: { contractId: r.id, contractTitle: r.title, endsOn: r.ends_on },
+      }))
+    }
     case 'event_date': {
       // Before: the day it starts is today + N; after: the day it ended is today − N (Rome). Once per event.
       const day = t.when === 'before' ? addDays(today, t.days) : addDays(today, -t.days)

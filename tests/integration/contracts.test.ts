@@ -2,7 +2,10 @@ import { beforeEach, describe, expect, test } from 'vitest'
 import { and, eq } from 'drizzle-orm'
 import { adminDb } from '@/db/admin'
 import { withUserDb } from '@/db/client'
-import { contacts, contractEvents, contracts, emailMessages, subscriptions, tasks, timelineEvents } from '@/db/schema'
+import { automationEnrollments, automations, contacts, contractEvents, contracts, emailMessages, subscriptions, tasks, timelineEvents } from '@/db/schema'
+import { runDaily } from '@/features/automations/daily'
+import { runAutomationsOnce } from '@/features/automations/engine'
+import { runReport } from '@/features/reports/run'
 import { runContractsMorning } from '@/features/contracts/morning'
 import {
   addContractFileFor,
@@ -12,6 +15,7 @@ import {
   deleteContractFor,
   getContract,
   listContracts,
+  draftFromDeal,
   renewContractFor,
   totalsOf,
   type ContractInput,
@@ -166,5 +170,61 @@ describe('the morning', () => {
     await made({ title: 'Altro' })
     await adminDb.execute(`update accounts set modules = modules || '{"contracts": false}'::jsonb where id = '${accountId}'`)
     expect((await runContractsMorning(romeMorning('2027-12-21'))).alerts).toBe(0)
+  })
+})
+
+describe('reports and automations', () => {
+  test('the source "Contratti": annual value of the active ones, by kind', async () => {
+    await made()
+    await made({ title: 'Assistenza', kind: 'Assistenza', valueCents: 120000, frequency: 'year' })
+    const draft = await made({ title: 'Bozza', status: 'draft', valueCents: 999900 })
+    expect(draft).toBeTruthy()
+    const run = (measure: { ready: string }, split: { field: string }[] = []) =>
+      withUserDb(owner.userId, tx =>
+        runReport(tx, accountId, { source: 'contracts', measure, split, period: { preset: 'tutto' }, chart: { type: split.length ? 'bar' : 'number' } }, { role: owner.role }),
+      )
+    expect((await run({ ready: 'active_annual_value' })).rows[0].value).toBe(1800)
+    expect((await run({ ready: 'active' })).rows[0].value).toBe(2)
+    const byKind = await run({ ready: 'active_annual_value' }, [{ field: 'kind' }])
+    expect(byKind.rows.map(r => [r.keys[0], r.value]).sort()).toEqual([
+      ['Assistenza', 1200],
+      ['Manutenzione', 600],
+    ])
+  })
+
+  test('"Un contratto sta per finire": the person enters once, and leaves when the contract is renewed', async () => {
+    const id = await made()
+    const [a] = await adminDb
+      .insert(automations)
+      .values({
+        accountId,
+        name: 'Rinnovi',
+        kind: 'trigger',
+        status: 'active',
+        trigger: { type: 'contract_ending', days: 30, kind: null },
+        reentry: 'every',
+        reentryDays: 1,
+        steps: [{ id: 'w', type: 'wait', days: 2 }],
+      })
+      .returning()
+    await runDaily(romeMorning('2027-11-30'))
+    expect(await adminDb.select().from(automationEnrollments).where(eq(automationEnrollments.automationId, a.id))).toHaveLength(0)
+    await runDaily(romeMorning('2027-12-01'))
+    await runDaily(romeMorning('2027-12-01'))
+    const list = await adminDb.select().from(automationEnrollments).where(eq(automationEnrollments.automationId, a.id))
+    expect(list).toHaveLength(1)
+    expect(list[0]).toMatchObject({ contactId: anna, context: { contractId: id, endsOn: '2027-12-31' } })
+    await renewContractFor(owner, id)
+    await runAutomationsOnce({ now: romeMorning('2027-12-04') })
+    const [e] = await adminDb.select().from(automationEnrollments).where(eq(automationEnrollments.automationId, a.id))
+    expect(e).toMatchObject({ status: 'exited', exitReason: 'Il contratto è stato rinnovato' })
+  })
+
+  test('"Crea contratto" from a deal takes its customer and value', async () => {
+    const { createDealFor } = await import('@/features/sales/deals')
+    const d = await createDealFor(owner, { title: 'Caldaia Rossi', valueCents: 90000, contactId: anna })
+    if (!d.ok) throw new Error(d.error)
+    const draft = await withUserDb(owner.userId, tx => draftFromDeal(tx, accountId, d.data.id))
+    expect(draft).toMatchObject({ title: 'Caldaia Rossi', valueCents: 90000, contactId: anna, dealId: d.data.id, quoteId: null })
   })
 })

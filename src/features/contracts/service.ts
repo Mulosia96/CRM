@@ -166,9 +166,9 @@ export function totalsOf(rows: ContractRow[], now = new Date()): ContractTotals 
   }
 }
 
-/** The contracts of a person or a company, for their page. */
-export async function contractsOf(tx: Tx, accountId: string, of: { contactId?: string; companyId?: string }, now = new Date()): Promise<ContractRow[]> {
-  const where = of.contactId ? eq(contracts.contactId, of.contactId) : eq(contracts.companyId, of.companyId!)
+/** The contracts of a person, a company or a deal, for their page. */
+export async function contractsOf(tx: Tx, accountId: string, of: { contactId?: string; companyId?: string; dealId?: string }, now = new Date()): Promise<ContractRow[]> {
+  const where = of.contactId ? eq(contracts.contactId, of.contactId) : of.companyId ? eq(contracts.companyId, of.companyId) : eq(contracts.dealId, of.dealId!)
   return (await selectContracts(tx, and(eq(contracts.accountId, accountId), where)!)).map(r => toRow(r, romeDay(now)))
 }
 

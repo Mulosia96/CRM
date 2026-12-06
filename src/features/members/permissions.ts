@@ -27,7 +27,7 @@ export const AREA_LABEL: Record<Area, string> = {
   contacts: 'Contatti e aziende',
   segments: 'Segmenti',
   orders: 'Ordini',
-  sales: 'Trattative e preventivi',
+  sales: 'Trattative, preventivi e contratti',
   products: 'Prodotti',
   tasks: 'Attività del team',
   loyalty_desk: 'Fedeltà: cassa e punti',

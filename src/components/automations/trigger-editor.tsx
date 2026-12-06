@@ -29,6 +29,7 @@ const LABEL: Partial<Record<TriggerType, string>> = {
   quote_no_reply: 'Preventivo senza risposta',
   deal_stuck: 'Trattativa ferma',
   event_date: 'La data di un evento',
+  contract_ending: 'Un contratto sta per finire',
   manual: 'La metti tu, a mano',
 }
 const EVENT_PEOPLE: Option[] = [
@@ -47,6 +48,7 @@ export function triggerTypes(kind: AutomationKind, allowed: Allowed): TriggerTyp
   if (allowed.campaigns) all.push('clicked_campaign', 'inactive_email')
   if (allowed.sales) all.push('quote_no_reply', 'deal_stuck')
   if (allowed.events) all.push('event_date')
+  if (allowed.contracts) all.push('contract_ending')
   all.push('manual')
   return all
 }
@@ -92,6 +94,8 @@ export function defaultTrigger(type: TriggerType, c: Choices): Trigger {
       return { type, days: 7 }
     case 'deal_stuck':
       return { type, days: 14 }
+    case 'contract_ending':
+      return { type, days: 30, kind: null }
     case 'event_date':
       return { type, eventId: null, statuses: ['registered'], when: 'before', days: 1 }
     case 'manual':
@@ -241,6 +245,15 @@ export function TriggerEditor({
       {t.type === 'no_order_for' && <Num id="t-days" label="Giorni senza ordini" value={t.days} min={7} max={730} onChange={v => set({ days: v })} />}
       {t.type === 'quote_no_reply' && (
         <Num id="t-days" label="Giorni dall’invio senza risposta" value={t.days} min={1} max={90} onChange={v => set({ days: v })} />
+      )}
+      {t.type === 'contract_ending' && (
+        <>
+          <Num id="t-days" label="Giorni prima della fine" value={t.days} min={0} max={180} onChange={v => set({ days: v })} />
+          <div className="space-y-1.5">
+            <Label htmlFor="t-contract-kind">Solo i contratti di questo tipo (vuoto = tutti)</Label>
+            <Input id="t-contract-kind" value={t.kind ?? ''} maxLength={40} onChange={e => set({ kind: e.target.value || null })} />
+          </div>
+        </>
       )}
       {t.type === 'deal_stuck' && <Num id="t-days" label="Giorni ferma nella stessa fase" value={t.days} min={1} max={365} onChange={v => set({ days: v })} />}
       {t.type === 'clicked_campaign' && (

@@ -38,9 +38,11 @@ import { ListsBox } from '@/components/mailing-lists/lists-box'
 import { listsOfContact } from '@/features/mailing-lists/service'
 import { EventsBox } from '@/components/events/events-box'
 import { DealsBox } from '@/components/sales/deals-box'
+import { ContractsBox } from '@/components/contracts/contracts-box'
 import { RecordReminders } from '@/components/sales/record-reminders'
 import { RecordTasks } from '@/components/tasks/record-tasks'
 import { dealsOf } from '@/features/sales/deals'
+import { contractsOf } from '@/features/contracts/service'
 import { eventsOfContact } from '@/features/events/service'
 
 const UUID = /^[0-9a-f-]{36}$/i
@@ -68,6 +70,7 @@ export default async function ContactPage({ params }: PageProps<'/contatti/[id]'
           ? { status: await cardStatus(tx, ctx.account.id, id), history: await ledgerOf(tx, ctx.account.id, id, 10) }
           : null,
       deals: ctx.account.modules.sales && can(ctx.role, 'sales', 'view') ? await dealsOf(tx, ctx.account.id, { contactId: id }) : null,
+      contracts: ctx.account.modules.contracts && can(ctx.role, 'sales', 'view') ? await contractsOf(tx, ctx.account.id, { contactId: id }) : null,
       mailingLists: ctx.account.modules.campaigns && can(ctx.role, 'lists', 'view') ? await listsOfContact(tx, ctx.account.id, id) : null,
       automations: ctx.account.modules.campaigns && can(ctx.role, 'automations', 'view') ? await enrollmentsOfContact(tx, ctx.account.id, id) : null,
       events: ctx.account.modules.events && can(ctx.role, 'campaigns', 'view') ? await eventsOfContact(tx, ctx.account.id, id) : null,
@@ -150,6 +153,9 @@ export default async function ContactPage({ params }: PageProps<'/contatti/[id]'
               />
             )}
             {data.deals && <DealsBox deals={data.deals} newHref={can(ctx.role, 'sales', 'edit') ? `/trattative/nuova?contatto=${contact.id}` : undefined} />}
+            {data.contracts && (
+              <ContractsBox contracts={data.contracts} newHref={can(ctx.role, 'sales', 'edit') ? `/contratti/nuovo?contatto=${contact.id}` : undefined} />
+            )}
             <RecordReminders ctx={ctx} link={{ contactId: contact.id }} />
             <RecordTasks ctx={ctx} link={{ contactId: contact.id }} />
             {mailingLists && (

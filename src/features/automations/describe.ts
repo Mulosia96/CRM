@@ -63,6 +63,10 @@ export function describeTrigger(t: Trigger, n: Names = {}): string {
       return `Quando un preventivo è senza risposta da ${days(t.days)}`
     case 'deal_stuck':
       return `Quando una trattativa è ferma da ${days(t.days)}`
+    case 'contract_ending': {
+      const what = t.kind ? `un contratto “${t.kind}”` : 'un contratto'
+      return t.days === 0 ? `Il giorno in cui finisce ${what}` : `Quando ${what} finisce tra ${days(t.days)}`
+    }
     case 'event_date': {
       const who = t.statuses.map(x => EVENT_PEOPLE[x]).join(', ').replace(/, ([^,]*)$/, ' e $1')
       const what = t.eventId ? `dell’evento ${q(n.events?.[t.eventId], 'scelto')}` : 'di ogni evento'

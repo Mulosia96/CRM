@@ -109,6 +109,51 @@ export const DASHBOARD_TEMPLATES: DashboardTemplate[] = [
     ],
   },
   {
+    key: 'contratti',
+    group: 'vendite',
+    data: { source: 'contracts', empty: 'Scrivi il primo contratto per vedere questi numeri.' },
+    name: 'Contratti',
+    description: 'Quanto valgono all’anno i contratti attivi, quali finiscono presto, di che tipo sono, quanti si disdicono.',
+    tiles: [
+      {
+        name: 'Valore all’anno dei contratti attivi',
+        width: 6,
+        height: 1,
+        spec: { source: 'contracts', measure: { ready: 'active_annual_value' }, split: [], period: always, chart: { type: 'number' } },
+      },
+      {
+        name: 'Contratti attivi',
+        width: 3,
+        height: 1,
+        spec: { source: 'contracts', measure: { ready: 'active' }, split: [], period: always, chart: { type: 'number' } },
+      },
+      {
+        name: 'Finiscono entro 90 giorni',
+        width: 3,
+        height: 1,
+        spec: { source: 'contracts', measure: { ready: 'ending_90' }, split: [], period: always, chart: { type: 'number' } },
+      },
+      {
+        name: 'Valore all’anno per tipo',
+        width: 6,
+        height: 2,
+        spec: { source: 'contracts', measure: { ready: 'active_annual_value' }, split: [{ field: 'kind' }], period: always, chart: { type: 'bar', horizontal: true } },
+      },
+      {
+        name: 'Contratti attivi per mese di fine',
+        width: 6,
+        height: 2,
+        spec: { source: 'contracts', measure: { ready: 'active' }, split: [{ field: 'ends_on', grain: 'month' }], period: always, chart: { type: 'bar' } },
+      },
+      {
+        name: 'Motivi delle disdette',
+        width: 12,
+        height: 2,
+        spec: { source: 'contracts', measure: { ready: 'cancelled' }, split: [{ field: 'cancel_reason' }], period: year, chart: { type: 'bar', horizontal: true } },
+      },
+    ],
+  },
+  {
     key: 'vendite',
     group: 'vendite',
     data: { source: 'orders', empty: 'Registra il primo ordine per vedere questi numeri.' },

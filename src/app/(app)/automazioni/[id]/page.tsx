@@ -77,6 +77,7 @@ export default async function AutomationPage({ params }: PageProps<'/automazioni
     sales: modules.sales,
     tasks: can(ctx.role, 'tasks', 'edit'),
     events: modules.events,
+    contracts: !!modules.contracts && can(ctx.role, 'sales', 'view'),
   }
   const trigger = a.trigger as Trigger
   return (
