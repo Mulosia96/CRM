@@ -41,6 +41,8 @@ export const emailSettings = pgTable(
     check('email_settings_window_check', sql`${t.sendFromHour} >= 0 and ${t.sendToHour} <= 24 and ${t.sendFromHour} < ${t.sendToHour}`),
     ...permissionPolicies('email_settings', t.accountId, { read: [['campaigns', 'view']], write: [['campaigns', 'edit']] }),
     ...mailPolicies('email_settings', t.accountId, ['select', 'insert', 'update']),
+    // The public landing pages show logo, colour and footer (column grants in migration 0101).
+    ...sitePolicies('email_settings', t.accountId, ['select']),
   ],
 ).enableRLS()
 

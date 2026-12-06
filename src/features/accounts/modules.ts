@@ -26,6 +26,7 @@ export type NavKey =
   | 'loyalty'
   | 'reports'
   | 'segments'
+  | 'landing'
 
 /** Menu group: the everyday work, or the tools to reach many people (design 2026-11-02 §3.1). */
 export type NavGroup = 'main' | 'marketing'
@@ -98,6 +99,7 @@ const NAV_ACCESS: Partial<Record<NavKey, [Area, Action][]>> = {
   automations: [['automations', 'view']],
   lists: [['lists', 'view']],
   events: [['campaigns', 'view']],
+  landing: [['sites', 'view']],
 }
 
 /** Menu entries: built parts that are switched on and that the role may see. Without a role, every part. */
@@ -120,6 +122,8 @@ export function navItems(modules: Modules, role?: RoleGrant): NavItem[] {
     { key: 'tasks', label: 'Attività', href: '/attivita', group: 'main' },
     { key: 'reports', label: 'Report', href: '/report', group: 'main' },
     { key: 'segments', label: 'Segmenti', href: '/segmenti', group: 'marketing' },
+    // Moduli e landing page (tappa 13): every plan (choice 6A).
+    { key: 'landing', label: 'Landing page', href: '/landing', group: 'marketing' },
   ]
   // Everyday work first, then marketing; inside each group the order above.
   return [...all.filter(i => i.group === 'main'), ...all.filter(i => i.group === 'marketing')].filter(visible)

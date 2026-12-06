@@ -2,7 +2,7 @@ import { sql } from 'drizzle-orm'
 import { check, date, index, integer, jsonb, pgTable, primaryKey, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core'
 import { authUsers } from 'drizzle-orm/supabase'
 import type { LandingContent } from '@/features/landing/blocks'
-import { permissionPolicies, sitePolicies } from './_policies'
+import { mailPolicies, permissionPolicies, sitePolicies } from './_policies'
 import { accounts } from './accounts'
 
 export type LandingStatus = 'draft' | 'published' | 'off'
@@ -35,6 +35,7 @@ export const landingPages = pgTable(
     uniqueIndex('landing_pages_slug_idx').on(t.accountId, t.slug),
     ...permissionPolicies('landing_pages', t.accountId, { write: [['sites', 'edit']] }),
     ...sitePolicies('landing_pages', t.accountId, ['select']),
+    ...mailPolicies('landing_pages', t.accountId, ['select']),
   ],
 ).enableRLS()
 

@@ -54,9 +54,11 @@ export function formScript(form: PublicForm, endpoint: string, turnstileKey: str
       if (f.required) { input.setAttribute('required', ''); input.setAttribute('aria-required', 'true'); }
       if (helpId) input.setAttribute('aria-describedby', helpId);
       inputs[f.key] = input;
-      var text = f.label + (f.required ? ' *' : '');
-      if (f.input === 'checkbox') { label.appendChild(input); label.appendChild(el('span', {}, text)); }
-      else { label.appendChild(el('span', {}, text)); label.appendChild(input); }
+      // The asterisk is only for the eyes: screen readers already say "required".
+      var text = el('span', {}, f.label);
+      if (f.required) text.appendChild(el('span', { 'aria-hidden': 'true' }, ' *'));
+      if (f.input === 'checkbox') { label.appendChild(input); label.appendChild(text); }
+      else { label.appendChild(text); label.appendChild(input); }
       if (helpId) label.appendChild(el('span', { id: helpId, 'class': 'crm-help' }, f.help));
       form.appendChild(label);
     });

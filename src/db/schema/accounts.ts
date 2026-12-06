@@ -3,7 +3,7 @@ import type { StageRules } from '@/features/stages/stages'
 import { check, index, jsonb, pgPolicy, pgTable, primaryKey, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core'
 import { authenticatedRole, authUsers } from 'drizzle-orm/supabase'
 import type { PermissionSet, PresetKey } from '@/features/members/permissions'
-import { isMemberOf, isOwnerOf, mailPolicies, permittedTo } from './_policies'
+import { isMemberOf, isOwnerOf, mailPolicies, permittedTo, sitePolicies } from './_policies'
 
 export type Modules = { loyalty: boolean; orders: boolean; sales: boolean; campaigns: boolean; events: boolean }
 
@@ -62,6 +62,7 @@ export const accounts = pgTable(
     check('accounts_sells_to_check', sql`${t.sellsTo} in ('people','companies','both')`),
     pgPolicy('accounts_select', { for: 'select', to: authenticatedRole, using: isMemberOf(t.id) }),
     ...mailPolicies('accounts', t.id, ['select']),
+    ...sitePolicies('accounts', t.id, ['select']),
     pgPolicy('accounts_update', {
       for: 'update',
       to: authenticatedRole,

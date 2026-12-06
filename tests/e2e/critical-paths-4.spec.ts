@@ -166,6 +166,7 @@ test.describe('tappa 4: email, liste, eventi', () => {
     await addList(accountId, 'Newsletter')
     await page.goto('/contatti/moduli')
     await page.getByLabel('Nome del modulo').fill('Iscriviti')
+    await page.getByLabel('Link alla tua informativa privacy (obbligatorio)').fill('https://pizzeria.example/privacy')
     await page.getByLabel('Iscrivi alla lista').selectOption({ label: 'Newsletter' })
     await page.getByRole('button', { name: 'Crea modulo' }).click()
     const snippet = await page.locator('code', { hasText: 'data-crm-form' }).first().textContent()
@@ -173,8 +174,10 @@ test.describe('tappa 4: email, liste, eventi', () => {
     const email = `giada-${Date.now()}@example.com`
     const visitor = await (await browser.newContext()).newPage()
     await visitor.setContent(`<!doctype html><html><head><title>Pizzeria</title></head><body>${snippet}</body></html>`)
-    await visitor.getByLabel('Email', { exact: true }).fill(email)
+    await visitor.getByRole('textbox', { name: 'Email', exact: true }).fill(email)
     await visitor.getByRole('checkbox').check()
+    // A person takes more than 2 seconds: faster is treated as a robot by the anti-spam.
+    await visitor.waitForTimeout(2100)
     await visitor.getByRole('button', { name: 'Invia' }).click()
     await expect(visitor.getByText('Grazie!')).toBeVisible()
     const confirm = (await linksOfEmailTo(email)).find(h => h.includes('/conferma/'))

@@ -5,6 +5,7 @@ test('a form pasted in another page sends the person to the CRM', async ({ page,
   void loggedInOwner // logs in the owner
   await page.goto('/contatti/moduli')
   await page.getByLabel('Nome del modulo').fill('Contatti dal sito')
+  await page.getByLabel('Link alla tua informativa privacy (obbligatorio)').fill('https://pizzeria.example/privacy')
   await page.getByRole('button', { name: 'Crea modulo' }).click()
   await expect(page.getByRole('heading', { name: 'Contatti dal sito' })).toBeVisible()
   const snippet = await page.locator('code', { hasText: 'data-crm-form' }).first().textContent()
@@ -12,9 +13,11 @@ test('a form pasted in another page sends the person to the CRM', async ({ page,
 
   await page.setContent(`<!doctype html><html><head><title>Pizzeria</title></head><body><h1>Scrivici</h1>${snippet}</body></html>`)
   await page.getByLabel('Nome e cognome').fill('Giorgio Verdi')
-  await page.getByLabel('Email', { exact: true }).fill('giorgio@example.com')
+  await page.getByRole('textbox', { name: 'Email', exact: true }).fill('giorgio@example.com')
   await page.getByLabel('Messaggio').fill('Fate consegne a domicilio?')
   await page.getByRole('checkbox').check()
+  // A person takes more than 2 seconds: faster is treated as a robot by the anti-spam.
+  await page.waitForTimeout(2100)
   await page.getByRole('button', { name: 'Invia' }).click()
   await expect(page.getByText('Grazie! Ti ricontatteremo presto.')).toBeVisible()
 
@@ -50,6 +53,7 @@ test('a form that subscribes to a list sends the confirmation email; the button 
   await addList(accountId, 'Newsletter')
   await page.goto('/contatti/moduli')
   await page.getByLabel('Nome del modulo').fill('Iscriviti alla newsletter')
+  await page.getByLabel('Link alla tua informativa privacy (obbligatorio)').fill('https://pizzeria.example/privacy')
   await page.getByLabel('Iscrivi alla lista').selectOption({ label: 'Newsletter' })
   await page.getByRole('button', { name: 'Crea modulo' }).click()
   await expect(page.getByRole('heading', { name: 'Iscriviti alla newsletter' })).toBeVisible()
@@ -58,8 +62,10 @@ test('a form that subscribes to a list sends the confirmation email; the button 
   const email = `giada-${Date.now()}@example.com`
   const visitor = await browser.newPage()
   await visitor.setContent(`<!doctype html><html><head><title>Pizzeria</title></head><body>${snippet}</body></html>`)
-  await visitor.getByLabel('Email', { exact: true }).fill(email)
+  await visitor.getByRole('textbox', { name: 'Email', exact: true }).fill(email)
   await visitor.getByRole('checkbox').check()
+  // A person takes more than 2 seconds: faster is treated as a robot by the anti-spam.
+  await visitor.waitForTimeout(2100)
   await visitor.getByRole('button', { name: 'Invia' }).click()
   await expect(visitor.getByText('Grazie!')).toBeVisible()
 

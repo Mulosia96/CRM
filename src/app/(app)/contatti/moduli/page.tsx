@@ -1,3 +1,4 @@
+import Link from 'next/link'
 import { guard } from '@/lib/guard'
 import { headers } from 'next/headers'
 import { withUserDb } from '@/db/client'
@@ -14,7 +15,7 @@ import { EMPTY_FORM, FormEditor, Snippet, type FormOptions } from './form-editor
 import { PageHeader } from '@/components/layout/page-header'
 import { SeeNumbers } from '@/components/reports/see-numbers'
 
-export const metadata = { title: 'Moduli per il sito' }
+export const metadata = { title: 'Moduli' }
 
 async function crmOrigin(): Promise<string> {
   if (process.env.NEXT_PUBLIC_SITE_URL) return process.env.NEXT_PUBLIC_SITE_URL.replace(/\/$/, '')
@@ -52,9 +53,16 @@ export default async function FormsPage() {
     <div className="mx-auto max-w-3xl space-y-8 p-4 md:p-6">
       <PageHeader
         back={{ href: '/contatti', label: 'Contatti' }}
-        title={<>Moduli per il sito</>}
+        title={<>Moduli</>}
+        help="/guida/moduli"
         description={
-          <>Un modulo di contatto da incollare in qualsiasi sito: chi lo compila arriva tra i contatti, con l’etichetta che scegli e il consenso registrato.</>
+          <>
+            Moduli da incollare nel tuo sito o da mettere in una{' '}
+            <Link href="/landing" className="underline">
+              landing page
+            </Link>
+            : chi li compila arriva tra i contatti, con i consensi registrati e quello che scegli tu dopo l’invio.
+          </>
         }
       />
 

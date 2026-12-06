@@ -51,7 +51,7 @@ export default async function ContactsPage({ searchParams }: PageProps<'/contatt
           {can(ctx.role, 'sites', 'view') && (
             <Button size="sm" variant="outline" nativeButton={false} render={<Link href="/contatti/moduli" />}>
               <FileText aria-hidden />
-              Moduli per il sito
+              Moduli
             </Button>
           )}
         </>

@@ -25,6 +25,7 @@ import { listTemplates } from '@/features/email/templates-saved'
 import { listEvents } from '@/features/events/service'
 import { listMailingLists } from '@/features/mailing-lists/service'
 import { can } from '@/features/members/permissions'
+import { linkablePages } from '@/features/landing/service'
 import { listSegments } from '@/features/segments/service'
 import { getAppContext } from '@/lib/context'
 import { formatDate, formatDateTime } from '@/lib/format'
@@ -141,8 +142,9 @@ async function Who({ ctx, campaign, count, canEdit }: { ctx: Ctx; campaign: Camp
 }
 
 async function Content({ ctx, campaign, canEdit }: { ctx: Ctx; campaign: Campaign; canEdit: boolean }) {
-  const { saved, account } = await withUserDb(ctx.userId, async tx => ({
+  const { saved, account, pages } = await withUserDb(ctx.userId, async tx => ({
     saved: await listTemplates(tx, ctx.account.id),
+    pages: can(ctx.role, 'sites', 'view') ? await linkablePages(tx, ctx.account.id) : [],
     account: (await tx.select({ businessType: accounts.businessType, sellsTo: accounts.sellsTo }).from(accounts).where(eq(accounts.id, ctx.account.id)))[0],
   }))
   const ready = templatesFor(account?.businessType ?? null, account?.sellsTo ?? null)
@@ -161,6 +163,7 @@ async function Content({ ctx, campaign, canEdit }: { ctx: Ctx; campaign: Campaig
       }}
       canEdit={canEdit}
       ai={assistant.show}
+      pages={pages}
     />
   )
 }

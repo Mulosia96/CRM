@@ -273,4 +273,44 @@ for (const theme of ['dark', 'light'] as const) {
     expect(await violations(page)).toEqual([])
     await context.close()
   })
+
+  test(`the forms and landing pages have no accessibility violations, theme ${theme}`, async ({ page, browser, loggedInOwner }) => {
+    test.setTimeout(120_000)
+    const { userId } = loggedInOwner
+    await setTheme(userId, theme)
+    await page.goto('/contatti/moduli')
+    await page.getByLabel('Nome del modulo').fill('Contatti dal sito')
+    await page.getByLabel('Link alla tua informativa privacy (obbligatorio)').fill('https://pizzeria.example/privacy')
+    await page.getByRole('button', { name: 'Crea modulo' }).click()
+    await expect(page.getByRole('heading', { name: 'Contatti dal sito' })).toBeVisible()
+    expect(await violations(page), 'moduli').toEqual([])
+
+    await page.goto('/landing/nuova')
+    expect(await violations(page), 'nuova landing').toEqual([])
+    await page.getByLabel('Nome della pagina').fill('Promo')
+    await page.getByRole('radio', { name: /conto alla rovescia/ }).check()
+    await page.getByRole('button', { name: 'Crea la pagina' }).click()
+    await page.waitForURL(/\/landing\/[0-9a-f-]{36}$/)
+    const editor = page.url()
+    await page.getByRole('list', { name: 'Sezioni della pagina' }).getByRole('button', { name: 'Titolo Promo', exact: true }).click()
+    expect(await violations(page), 'editor').toEqual([])
+    await page.getByRole('button', { name: 'Pubblica', exact: true }).click()
+    await expect(page.getByText('Pagina pubblicata')).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Pubblica le modifiche' })).toBeVisible()
+    await page.getByText('Impostazioni della pagina').click()
+    const url = (await page.locator('#lp-slug-help').textContent())!.replace(/ \(.*\)$/, '')
+
+    for (const path of ['/landing', `${editor}/risultati`]) {
+      await page.goto(path)
+      await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+      expect(await violations(page), path).toEqual([])
+    }
+    // The public page is always light, with the cookie banner open.
+    const outside = await browser.newContext()
+    const visitor = await outside.newPage()
+    await visitor.goto(url)
+    await expect(visitor.getByRole('button', { name: 'Va bene' })).toBeVisible()
+    expect(await violations(visitor), 'pagina pubblica').toEqual([])
+    await outside.close()
+  })
 }

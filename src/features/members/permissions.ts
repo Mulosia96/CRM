@@ -36,7 +36,7 @@ export const AREA_LABEL: Record<Area, string> = {
   lists: 'Mailing list',
   automations: 'Automazioni',
   reports: 'Report e dashboard',
-  sites: 'Siti collegati e moduli',
+  sites: 'Sito, moduli e landing page',
   settings: 'Impostazioni',
 }
 
@@ -62,7 +62,7 @@ export const ALLOWED: Record<Area, Action[]> = {
   lists: ['view', 'edit', 'delete', 'export'],
   automations: ['view', 'edit', 'delete', 'send'],
   reports: ['view', 'edit', 'delete', 'export'],
-  sites: ['view', 'edit'],
+  sites: ['view', 'edit', 'send'],
   settings: ['view', 'edit', 'export'],
 }
 
@@ -102,7 +102,7 @@ export const PRESETS: Record<PresetKey, { name: string; permissions: PermissionS
     name: 'Marketing',
     permissions: {
       contacts: ['view', 'edit', 'export'],
-      ...all('segments', 'lists', 'reports', 'campaigns', 'automations'),
+      ...all('segments', 'lists', 'reports', 'campaigns', 'automations', 'sites'),
       products: ['view'],
       tasks: ['view', 'edit'],
     },

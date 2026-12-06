@@ -708,6 +708,20 @@
       "when": 1796569643866,
       "tag": "0100_landing_grants",
       "breakpoints": true
+    },
+    {
+      "idx": 101,
+      "version": "7",
+      "when": 1796570533162,
+      "tag": "0101_landing_site_brand",
+      "breakpoints": true
+    },
+    {
+      "idx": 102,
+      "version": "7",
+      "when": 1796570544681,
+      "tag": "0102_landing_policies",
+      "breakpoints": true
     }
   ]
 }

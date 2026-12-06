@@ -9,6 +9,8 @@ export const GUIDE_PAGES = [
   { slug: 'attivita', file: 'guida/attivita.md', title: 'Attività del team', summary: 'Cose da fare, assegnate ai colleghi, con scadenze e avvisi.' },
   { slug: 'fedelta', file: 'guida/fedelta.md', title: 'Fedeltà', summary: 'Punti, premi, tessere e la cassa.' },
   { slug: 'email', file: 'guida/email.md', title: 'Email e campagne', summary: 'Mailing list, campagne, consenso e disiscrizioni.' },
+  { slug: 'moduli', file: 'guida/moduli.md', title: 'Moduli', summary: 'Campi, consensi, cosa succede dopo l’invio, anti-spam.' },
+  { slug: 'landing', file: 'guida/landing.md', title: 'Landing page', summary: 'Pagine con un modulo, da pubblicare con un link o un QR code.' },
   { slug: 'automazioni', file: 'automazioni.md', title: 'Automazioni', summary: 'Email che partono da sole al momento giusto.' },
   { slug: 'eventi', file: 'guida/eventi.md', title: 'Eventi e ricorrenze', summary: 'Fiere, serate, promozioni e il calendario.' },
   { slug: 'vendite', file: 'vendite.md', title: 'Trattative, preventivi e promemoria', summary: 'Seguire una vendita dal primo contatto al preventivo.' },

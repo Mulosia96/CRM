@@ -407,6 +407,7 @@ function sourceSql(key: SourceKey, o: CompileOpts, defs: Record<string, string>)
         fields: {
           submitted_at: local(sql`fe.occurred_at`),
           form: sql`coalesce(fm.name, fe.data ->> 'formName')`,
+          page: sql`fe.data ->> 'pageName'`,
           // New: the person was made by this submission (a few minutes before it at most).
           new_person: sql`(pc.created_at >= fe.occurred_at - interval '5 minutes')::text`,
           ...personFields('person.'),
@@ -414,6 +415,36 @@ function sourceSql(key: SourceKey, o: CompileOpts, defs: Record<string, string>)
         ready: {
           people: sql`count(distinct fe.entity_id)`,
           new_people: sql`count(distinct fe.entity_id) filter (where pc.created_at >= fe.occurred_at - interval '5 minutes')`,
+        },
+      }
+    case 'pages':
+      // Visits are counted per page, day and source without people (choice 4A+B); the submissions are the form
+      // events sent from a page, with their person, so a segment or a list leaves only the submissions.
+      return {
+        from: sql`(
+          select lp.name as page, pv.day::timestamp as at, pv.source, pv.visits, pv.people, 0 as submissions, null::uuid as contact_id
+          from page_visits pv join landing_pages lp on lp.id = pv.page_id and lp.account_id = ${acc}
+          where pv.account_id = ${acc}
+          union all
+          select coalesce(lp.name, te.data ->> 'pageName'), ${local(sql`te.occurred_at`)}, coalesce(te.data ->> 'from', 'other'), 0, 0, 1, te.entity_id
+          from timeline_events te left join landing_pages lp on lp.id::text = te.data ->> 'pageId' and lp.account_id = ${acc}
+          where te.account_id = ${acc} and te.kind = 'form' and te.entity_type = 'contact' and te.data ->> 'pageId' is not null
+        ) pg`,
+        where: sql`true`,
+        entity: sql`pg.contact_id`,
+        date: sql`pg.at`,
+        fields: {
+          day: sql`pg.at`,
+          page: sql`pg.page`,
+          from: sql`pg.source`,
+          visits: sql`pg.visits`,
+          submissions: sql`pg.submissions`,
+        },
+        ready: {
+          visits: sql`coalesce(sum(pg.visits), 0)`,
+          people: sql`coalesce(sum(pg.people), 0)`,
+          submissions: sql`coalesce(sum(pg.submissions), 0)`,
+          rate: sql`100.0 * sum(pg.submissions) / nullif(sum(pg.visits), 0)`,
         },
       }
     case 'products': {

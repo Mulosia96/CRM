@@ -6,7 +6,6 @@ grant select on public.custom_field_defs to crm_site;--> statement-breakpoint
 -- Actions after a submission run with the mail role: a "preventivo" form can create a deal.
 grant insert on public.deals to crm_mail;--> statement-breakpoint
 grant select on public.landing_pages to crm_mail;--> statement-breakpoint
-create policy "landing_pages_mail_select" on public.landing_pages as permissive for select to crm_mail using (account_id = (select public.mail_account_id()));--> statement-breakpoint
 -- Submissions stopped by the anti-spam checks: only a number on the form.
 create or replace function public.form_spam_blocked(p_form uuid)
 returns void

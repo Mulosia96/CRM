@@ -1,13 +1,13 @@
 # Stato: CRM
 aggiornato: 2026-12-06
-fase: tappe 1–11 in main; tappa 12 (report a 360°) costruita, PR da rivedere; tappe 13–16 pianificate; tappa 4 aspetta la prova di invio vero
+fase: tappe 1–12 in main; tappa 13 (moduli e landing page) costruita, PR da rivedere; tappe 14–16 pianificate; tappa 4 aspetta la prova di invio vero
 <!-- Scheda letta dal cruscotto della Regia (C:\Users\Simone\Documents\Regia). Aggiornala a fine sessione. Non cambiare i titoli delle sezioni. -->
 
 ## In una riga
 CRM per piccole attività commerciali: clienti, trattative, tessera fedeltà, email e campagne, eventi.
 
 ## Prossimo passo
-Simone rivede e unisce la PR della tappa 12 (report a 360°); poi il piano della tappa 13 (moduli e landing page). Le tappe del design sono finite: cosa accendere (dominio, email, Stripe, IA vera) è in docs/da-attivare.md.
+Simone rivede e unisce la PR della tappa 13 (moduli e landing page); poi il piano della tappa 14. Le tappe del design sono finite: cosa accendere (dominio, email, Stripe, IA vera) è in docs/da-attivare.md.
 
 ## Problemi aperti
 - `npm audit` segnala altre dipendenze da aggiornare (tra cui nodemailer e mjml): compito a parte.
@@ -16,7 +16,8 @@ Simone rivede e unisce la PR della tappa 12 (report a 360°); poi il piano della
 - Assistente IA: i costi e i pesi dei crediti sono stime finché non si fa la prova con la chiave vera.
 
 ## Aspetta Simone
-- Rivedere e unire la PR della tappa 12. Il nome del CRM quando vuole.
+- Rivedere e unire la PR della tappa 13. Il nome del CRM quando vuole.
+- Quando c'è il dominio: chiavi gratuite di Cloudflare Turnstile per i moduli (docs/da-attivare.md).
 - Quando vuole spendere per l'IA: account Anthropic con tetto di spesa e chiave (docs/ia.md); fino ad allora online l'assistente non si vede.
 - Prima di aprire agli altri: i titolari riaccettano l'accordo sul trattamento (versione 2, per l'IA).
 - Quando vuole: aprire un account Stripe in modalità di prova (gratis, senza partita IVA) e seguire docs/stripe.md; poi la prova completa insieme.
