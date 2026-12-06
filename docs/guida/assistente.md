@@ -18,7 +18,7 @@ Il pulsante **Assistente** in alto apre un pannello con tutto quello che puoi fa
 
 ## Cosa non fa
 
-- **Non manda email** da solo: una bozza parte solo quando la mandi tu, dal riepilogo come sempre.
+- **Non manda email** da solo: una bozza parte solo quando la mandi tu, dal controllo finale come sempre.
 - **Non cancella** niente.
 - **Non salva** niente senza il tuo clic: ogni modifica di più contatti diventa un'operazione che puoi **annullare per 30 giorni** dal **Cestino**.
 - Vede solo i dati della tua attività, e solo quelli che servono per la richiesta.

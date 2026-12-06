@@ -208,7 +208,7 @@ export const APP_ACTIONS: AppAction[] = [
   {
     id: 'new-campaign',
     label: 'Nuova campagna',
-    keywords: ['email', 'newsletter', 'promozione', 'invia', 'scrivi'],
+    keywords: ['email', 'newsletter', 'promozione', 'invia', 'scrivi', 'invito', 'evento', 'auguri'],
     href: '/campagne/nuova',
     module: 'campaigns',
     permission: ['campaigns', 'edit'],
