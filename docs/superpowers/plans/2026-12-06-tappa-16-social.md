@@ -1,6 +1,6 @@
 # Tappa 16 — Social: piano di sviluppo
 
-> **Stato (2026-12-06):** proposta generale approvata da Simone il 2026-11-30 ([nuove richieste](2026-11-30-nuove-richieste.md) §Tappa 16, scelta 6A: social in due passi). Questo è il piano dettagliato del **passo 1** (calendario dei post, funziona subito senza permessi) e della preparazione del **passo 2** (pubblicazione diretta, quando ci sono dominio e approvazione di Meta). Scelte da confermare in fondo.
+> **Stato (2026-12-06):** proposta generale approvata da Simone il 2026-11-30 ([nuove richieste](2026-11-30-nuove-richieste.md) §Tappa 16, scelta 6A: social in due passi). Questo è il piano dettagliato del **passo 1** (calendario dei post, funziona subito senza permessi) e della preparazione del **passo 2** (pubblicazione diretta, quando ci sono dominio e approvazione di Meta). Scelte confermate da Simone il 2026-12-06: 1A, 2A, 3A, 4A, 5A, 6A, 7A, 8A.
 
 **Goal:** dal CRM si preparano i post per i social (testo, foto o video, quali canali), si programmano e si vedono in un calendario insieme a eventi e occasioni. Il giorno e l'ora giusti il CRM avvisa chi deve pubblicarli, con il testo pronto da copiare e le foto da scaricare; chi pubblica segna "Pubblicato" con il link. L'assistente aiuta a scrivere i testi. Tutto è pronto per collegare dopo Facebook, Instagram e LinkedIn senza rifare niente.
 
@@ -75,7 +75,7 @@ Valgono tutti quelli delle tappe 1–15. In più:
 - e2e: post con foto dal telefono e dal computer, calendario con trascinamento, "Da pubblicare" con copia e "Segna pubblicato", post da un'occasione.
 - `a11y` a 0 problemi nei due temi. Aggiornare `PROGETTO.md`, `STATO.md`, `CLAUDE.md`; aprire la PR.
 
-## Scelte da confermare
+## Scelte (confermate il 2026-12-06: 1A, 2A, 3A, 4A, 5A, 6A, 7A, 8A)
 
 1. **Dove sta nel CRM.** A) sezione "Social" nel menu Marketing, con calendario e "Da pubblicare". B) dentro "Eventi", come terza vista accanto a eventi e occasioni.
 2. **Canali.** A) Facebook, Instagram, LinkedIn, TikTok, Google (scheda dell'attività) e "altro", ognuno con le sue regole. B) solo Facebook, Instagram e LinkedIn per ora.
@@ -87,3 +87,5 @@ Valgono tutti quelli delle tappe 1–15. In più:
 8. **Il passo 2 (pubblicazione diretta).** A) in questa tappa solo la preparazione (interfaccia e pagina dei canali spenti); la pubblicazione vera si pianifica quando il CRM è online con il dominio. B) cominciare già adesso la richiesta dell'app a Meta (serve il dominio e la verifica dell'attività di Simone).
 
 Consiglio: **1A, 2A, 3A, 4A, 5A, 6A, 7B, 8A**. Per la 7 consiglio B: i prezzi non sono ancora fissati e i limiti si possono aggiungere dopo come per le altre parti.
+
+**Scelte di Simone:** 1A, 2A, 3A, 4A, 5A, 6A, **7A** (Base 30 post programmati al mese e 1 GB di file, Pro senza limiti), 8A.
