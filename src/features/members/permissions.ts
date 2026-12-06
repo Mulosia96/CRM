@@ -16,6 +16,7 @@ export const AREAS = [
   'automations',
   'reports',
   'sites',
+  'seo',
   'settings',
 ] as const
 export type Area = (typeof AREAS)[number]
@@ -37,6 +38,7 @@ export const AREA_LABEL: Record<Area, string> = {
   automations: 'Automazioni',
   reports: 'Report e dashboard',
   sites: 'Sito, moduli e landing page',
+  seo: 'Analisi SEO',
   settings: 'Impostazioni',
 }
 
@@ -63,6 +65,7 @@ export const ALLOWED: Record<Area, Action[]> = {
   automations: ['view', 'edit', 'delete', 'send'],
   reports: ['view', 'edit', 'delete', 'export'],
   sites: ['view', 'edit', 'send'],
+  seo: ['view', 'edit', 'delete', 'export'],
   settings: ['view', 'edit', 'export'],
 }
 
@@ -91,6 +94,7 @@ export const PRESETS: Record<PresetKey, { name: string; permissions: PermissionS
       automations: ['view', 'edit'],
       reports: ['view'],
       sites: ['view'],
+      seo: ['view'],
       settings: ['view'],
     },
   },
@@ -103,6 +107,7 @@ export const PRESETS: Record<PresetKey, { name: string; permissions: PermissionS
     permissions: {
       contacts: ['view', 'edit', 'export'],
       ...all('segments', 'lists', 'reports', 'campaigns', 'automations', 'sites'),
+      seo: ['view', 'edit', 'export'],
       products: ['view'],
       tasks: ['view', 'edit'],
     },
