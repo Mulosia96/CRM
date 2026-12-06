@@ -9,6 +9,8 @@ import { QuickAddPerson } from '@/components/events/quick-add-person'
 import { EmptyState } from '@/components/layout/empty-state'
 import { PageHeader } from '@/components/layout/page-header'
 import { SeeNumbers } from '@/components/reports/see-numbers'
+import { SocialPostsBox } from '@/components/social/posts-box'
+import { postsOf } from '@/features/social/service'
 import { Panel } from '@/components/layout/panel'
 import { Button } from '@/components/ui/button'
 import { withUserDb } from '@/db/client'
@@ -42,10 +44,11 @@ export default async function EventPage({ params }: PageProps<'/eventi/[id]'>) {
       people: await eventPeopleOf(tx, ctx.account.id, id),
       campaigns: await eventCampaigns(tx, ctx.account.id, id),
       choices: can(ctx.role, 'campaigns', 'edit') ? await eventListChoices(tx, ctx.account.id, ctx.role) : { lists: [], segments: [] },
+      posts: can(ctx.role, 'social', 'view') ? await postsOf(tx, ctx.account.id, { eventId: id }) : null,
     }
   })
   if (!data) notFound()
-  const { event, report, people, campaigns, choices } = data
+  const { event, report, people, campaigns, choices, posts } = data
   const canEdit = can(ctx.role, 'campaigns', 'edit')
   const canAdd = canEdit && can(ctx.role, 'contacts', 'edit')
   const when = event.startsOn === event.endsOn ? formatDate(event.startsOn) : `dal ${formatDate(event.startsOn)} al ${formatDate(event.endsOn)}`
@@ -133,6 +136,8 @@ export default async function EventPage({ params }: PageProps<'/eventi/[id]'>) {
           </ul>
         )}
       </Panel>
+
+      {posts && <SocialPostsBox posts={posts} newHref={can(ctx.role, 'social', 'edit') ? `/social/nuovo?evento=${event.id}` : undefined} />}
 
       {canEdit && (
         <Panel title="Dati dell’evento">

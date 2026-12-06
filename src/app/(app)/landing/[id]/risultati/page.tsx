@@ -9,6 +9,8 @@ import { withUserDb } from '@/db/client'
 import { accounts } from '@/db/schema'
 import { formsOf } from '@/features/landing/blocks'
 import { getPage, pageStats, pageUsedBy, publicBase } from '@/features/landing/service'
+import { can } from '@/features/members/permissions'
+import { postsOf } from '@/features/social/service'
 import { getAppContext } from '@/lib/context'
 import { formatDate } from '@/lib/format'
 import { guard } from '@/lib/guard'
@@ -28,10 +30,17 @@ export default async function LandingResultsPage({ params }: PageProps<'/landing
     const page = await getPage(tx, ctx.account.id, id)
     if (!page) return null
     const [acc] = await tx.select({ slug: accounts.publicSlug }).from(accounts).where(eq(accounts.id, ctx.account.id))
-    return { page, slug: acc?.slug ?? null, stats: await pageStats(tx, ctx.account.id, id), used: await pageUsedBy(tx, ctx.account.id, id) }
+    return {
+      page,
+      slug: acc?.slug ?? null,
+      stats: await pageStats(tx, ctx.account.id, id),
+      used: await pageUsedBy(tx, ctx.account.id, id),
+      // Tappa 16: the posts that bring people to the page.
+      posts: can(ctx.role, 'social', 'view') ? await postsOf(tx, ctx.account.id, { landingPageId: id }) : [],
+    }
   })
   if (!data) notFound()
-  const { page, slug, stats, used } = data
+  const { page, slug, stats, used, posts } = data
   const url = slug ? `${publicBase()}/p/${slug}/${page.slug}` : null
   const online = page.status === 'published' && url
   const formIds = formsOf(page.published ?? page.draft)
@@ -177,7 +186,15 @@ export default async function LandingResultsPage({ params }: PageProps<'/landing
               {a.status === 'active' ? ' (accesa)' : ''}
             </li>
           ))}
-          {formIds.length === 0 && used.campaigns.length === 0 && used.automations.length === 0 && <li>Niente per ora.</li>}
+          {posts.map(p => (
+            <li key={p.id}>
+              Post{' '}
+              <Link href={`/social/${p.id}`} className="underline">
+                {p.title}
+              </Link>
+            </li>
+          ))}
+          {formIds.length === 0 && used.campaigns.length === 0 && used.automations.length === 0 && posts.length === 0 && <li>Niente per ora.</li>}
         </ul>
       </Panel>
     </div>

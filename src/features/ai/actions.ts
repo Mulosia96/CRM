@@ -94,3 +94,19 @@ export async function askHelp(input: { question: string; page: string | null; hi
   const { askHelpFor } = await import('./tasks/help')
   return askHelpFor(await currentServiceCtx(), input)
 }
+
+// Social (tappa 16, Task 4): write a post, adapt it to the other channels, ideas for the month.
+export async function writePost(input: { topic: string; channels: import('@/db/schema').SocialChannel[]; length: 'breve' | 'media' | 'lunga' }) {
+  const { writePostFor } = await import('./tasks/social')
+  return writePostFor(await currentServiceCtx(), input)
+}
+
+export async function adaptPost(input: { text: string; to: import('@/db/schema').SocialChannel[] }) {
+  const { adaptPostFor } = await import('./tasks/social')
+  return adaptPostFor(await currentServiceCtx(), input)
+}
+
+export async function monthIdeas(month: string) {
+  const { monthIdeasFor } = await import('./tasks/social')
+  return monthIdeasFor(await currentServiceCtx(), month)
+}

@@ -18,6 +18,8 @@ export const userPreferences = pgTable(
     navCollapsed: boolean('nav_collapsed').notNull().default(false),
     /** The email at 8 in the morning with the reminders of the day (plan tappa 7, Task 8). */
     morningEmail: boolean('morning_email').notNull().default(true),
+    /** The email at the time of a post to publish, with its text (tappa 16, choice 4A). */
+    socialEmail: boolean('social_email').notNull().default(true),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
   },
   t => {

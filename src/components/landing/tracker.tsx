@@ -18,7 +18,8 @@ function writeCookie(name: string, value: string) {
 }
 
 function send(pageId: string, kind: 'visit' | 'person' | 'visit_person') {
-  const body = JSON.stringify({ pageId, kind, source: new URLSearchParams(location.search).get('utm_source') ?? '' })
+  const q = new URLSearchParams(location.search)
+  const body = JSON.stringify({ pageId, kind, source: q.get('utm_source') ?? '', content: q.get('utm_content') ?? '' })
   if (navigator.sendBeacon?.(`/api/pagine/visita`, new Blob([body], { type: 'application/json' }))) return
   void fetch('/api/pagine/visita', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body, keepalive: true }).catch(() => {})
 }

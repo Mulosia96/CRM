@@ -29,6 +29,7 @@ export type NavKey =
   | 'landing'
   | 'contracts'
   | 'seo'
+  | 'social'
 
 /** Menu group: the everyday work, or the tools to reach many people (design 2026-11-02 §3.1). */
 export type NavGroup = 'main' | 'marketing'
@@ -107,6 +108,7 @@ const NAV_ACCESS: Partial<Record<NavKey, [Area, Action][]>> = {
   landing: [['sites', 'view']],
   contracts: [['sales', 'view']],
   seo: [['seo', 'view']],
+  social: [['social', 'view']],
 }
 
 /** Menu entries: built parts that are switched on and that the role may see. Without a role, every part. */
@@ -133,6 +135,14 @@ export function navItems(modules: Modules, role?: RoleGrant): NavItem[] {
     { key: 'landing', label: 'Landing page', href: '/landing', group: 'marketing' },
     // Analisi SEO (tappa 15, choice 1A): every plan, in the marketing tools.
     { key: 'seo', label: 'Analisi SEO', href: '/seo', group: 'marketing' },
+    // Social (tappa 16, choice 1A): every plan, with the calendar and "Da pubblicare".
+    {
+      key: 'social',
+      label: 'Social',
+      href: '/social',
+      group: 'marketing',
+      children: [{ label: 'Da pubblicare', href: '/social/da-pubblicare' }],
+    },
   ]
   // Everyday work first, then marketing; inside each group the order above.
   return [...all.filter(i => i.group === 'main'), ...all.filter(i => i.group === 'marketing')].filter(visible)

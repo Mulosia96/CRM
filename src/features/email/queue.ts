@@ -110,6 +110,8 @@ export async function dueWork(now: Date): Promise<void> {
   const { maybeQueueMonthly, kickSeoScans } = await import('@/features/seo/worker')
   await maybeQueueMonthly(now)
   kickSeoScans(now)
+  const { remindDuePosts } = await import('@/features/social/worker')
+  await remindDuePosts(now)
   const { noticeDueTasks } = await import('@/features/tasks/daily')
   await noticeDueTasks(now)
   const { maybeRunBillingDaily } = await import('@/features/billing/daily')

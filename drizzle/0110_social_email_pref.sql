@@ -1,0 +1,1 @@
+ALTER TABLE "user_preferences" ADD COLUMN "social_email" boolean DEFAULT true NOT NULL;

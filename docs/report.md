@@ -64,7 +64,7 @@ Da **Report → Report pronti** (o "Report pronti" nella ricerca Ctrl+K) trovi l
 
 - **Vendite**: Vendite, Prodotti (i più venduti, l'incasso, quelli comprati insieme), Trattative.
 - **Clienti**: Clienti, Aziende, Fasi del lead, Fedeltà.
-- **Email e liste**: Email (consegnate, aperte, clic, disiscrizioni, per campagna e per tipo di campagna, il giorno e l'ora dei clic), Liste e moduli, Campagne e automazioni.
+- **Email, liste e social**: Email (consegnate, aperte, clic, disiscrizioni, per campagna e per tipo di campagna, il giorno e l'ora dei clic), Liste e moduli, Campagne e automazioni, Social.
 - **Eventi**: invitati, iscritti e presenti, la presenza nel tempo, le persone nuove portate dagli eventi.
 - **Team**: le attività da fare e in ritardo per persona, quante si chiudono e se in tempo.
 

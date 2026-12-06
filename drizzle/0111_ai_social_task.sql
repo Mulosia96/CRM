@@ -1,0 +1,2 @@
+ALTER TABLE "ai_usage" DROP CONSTRAINT "ai_usage_task_check";--> statement-breakpoint
+ALTER TABLE "ai_usage" ADD CONSTRAINT "ai_usage_task_check" CHECK ("ai_usage"."task" in ('email','tidy','fill','duplicates','card','report','segments','help','social'));
