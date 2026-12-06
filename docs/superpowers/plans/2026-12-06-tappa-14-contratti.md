@@ -1,6 +1,6 @@
 # Tappa 14 — Contratti: piano di sviluppo
 
-> **Stato (2026-12-06):** proposta generale approvata da Simone il 2026-11-30 ([nuove richieste](2026-11-30-nuove-richieste.md) §Tappa 14). Questo è il piano dettagliato. Le 8 scelte in fondo aspettano la conferma di Simone.
+> **Stato (2026-12-06):** proposta generale approvata da Simone il 2026-11-30 ([nuove richieste](2026-11-30-nuove-richieste.md) §Tappa 14). Questo è il piano dettagliato. Scelte confermate da Simone il 2026-12-06: 1A, 2B, 3A, 4B, 5A, 6A, 7A, 8C.
 
 **Goal:** chi vende servizi che durano (manutenzioni, abbonamenti, assistenza, affitti, consulenze) tiene nel CRM i contratti dei clienti: quanto valgono, quando scadono, se si rinnovano da soli e quando va mandata la disdetta. Il CRM avvisa per tempo il responsabile, così nessun contratto scade o si rinnova senza che qualcuno l'abbia deciso. Il PDF firmato sta insieme al contratto.
 
@@ -11,7 +11,7 @@
 - lo spazio file di Supabase, già usato per le immagini delle email e dei prodotti (pubbliche);
 - "Collegato a" (tappa 10), i report con le fonti e i modelli pronti (tappa 12), la ricerca Ctrl+K.
 
-**Architecture:** stesse fondamenta delle tappe 1–13. Tabelle nuove `contracts` (cliente, valore, date, rinnovo, preavviso, responsabile, stato), `contract_files` (allegati) e `contract_events` (storia: creato, rinnovato, disdetto, avvisi mandati). I file stanno in un **bucket privato** di Supabase, con il percorso che comincia dall'account e link firmati che durano pochi minuti, dati solo a chi ha il permesso. Lo stato "in scadenza / scaduto / rinnovato" e gli avvisi li calcola il lavoro del mattino del worker, una volta al giorno all'ora italiana. Permessi: area nuova `contracts` (vedere, modificare, eliminare, esportare) in tutti e tre i posti.
+**Architecture:** stesse fondamenta delle tappe 1–13. Tabelle nuove `contracts` (cliente, valore, date, rinnovo, preavviso, responsabile, stato), `contract_files` (allegati) e `contract_events` (storia: creato, rinnovato, disdetto, avvisi mandati). I file stanno in un **bucket privato** di Supabase, con il percorso che comincia dall'account e link firmati che durano pochi minuti, dati solo a chi ha il permesso. Lo stato "in scadenza / scaduto / rinnovato" e gli avvisi li calcola il lavoro del mattino del worker, una volta al giorno all'ora italiana. Permessi: gli stessi delle trattative, area `sales` (scelta 2B).
 
 ## Global Constraints
 
@@ -43,8 +43,8 @@ Valgono tutti quelli delle tappe 1–13. In più:
   - prima della fine (scelta 5) avvisa il responsabile;
   - prima del termine per la disdetta avvisa il responsabile, perché dopo quella data il contratto si rinnova da solo;
   - a ogni avviso crea un'attività per il responsabile, con la scadenza giusta e il link al contratto.
-- Il giorno dopo la fine: se c'è il rinnovo tacito e nessuno l'ha disdetto, si rinnova (scelta 4); altrimenti diventa "scaduto".
-- "Disdici" registra la data e il motivo; "Rinnova" a mano sposta le date e tiene la storia.
+- Il giorno dopo la fine diventa "scaduto"; con il rinnovo tacito e senza disdetta il CRM non rinnova da solo (scelta 4B): l'avviso dice "si rinnova da solo se non lo disdici" e il rinnovo si registra con un clic.
+- "Disdici" registra la data e il motivo; "Rinnova" sposta le date di un periodo e tiene la storia.
 - L'email del mattino delle 8 aggiunge "Contratti da guardare" a chi ne ha.
 
 ### Task 4: Elenco, filtri e calendario
@@ -67,7 +67,7 @@ Valgono tutti quelli delle tappe 1–13. In più:
 
 ### Task 7: Permessi, piani, menu, guida
 
-- Area `contracts` "Contratti" (vedere, modificare, eliminare, esportare): Titolare e Responsabile tutto, Collaboratore vede e modifica i suoi, Sola lettura vede, Cassa e Marketing niente.
+- Permessi delle trattative (area `sales`, scelta 2B): chi vede le trattative vede i contratti, chi le modifica modifica anche i contratti.
 - Modulo "Contratti" nelle impostazioni (acceso di base per chi vende alle aziende, come le trattative); limiti dei piani come la scelta 8.
 - Guida `docs/guida/contratti.md`.
 
@@ -79,7 +79,7 @@ Valgono tutti quelli delle tappe 1–13. In più:
 - `a11y` a 0 problemi su elenco, scheda e calendario, nei due temi.
 - Aggiornare `PROGETTO.md`, `STATO.md`, `CLAUDE.md`; aprire la PR.
 
-## Scelte (da confermare)
+## Scelte (confermate il 2026-12-06: 1A, 2B, 3A, 4B, 5A, 6A, 7A, 8C)
 
 1. **Dove stanno.** A: un modulo "Contratti" a sé nel menu Vendite, acceso di base per chi vende alle aziende e spegnibile. B: dentro il modulo "Trattative e preventivi".
 2. **Permessi.** A: una parte nuova "Contratti" nei ruoli (si può dare a chi non vede le trattative, per esempio all'amministrazione). B: gli stessi permessi delle trattative.
@@ -90,7 +90,7 @@ Valgono tutti quelli delle tappe 1–13. In più:
 7. **Da trattativa.** A: su una trattativa vinta compare "Crea contratto", già compilato. B: il contratto si crea da solo quando la trattativa è vinta.
 8. **Piani.** A: contratti in tutti i piani, senza limiti. B: solo nel Pro. C: nel Base fino a 10 contratti attivi, nel Pro senza limite.
 
-Consiglio di Claude: 1A, 2A, 3A, 4A, 5A, 6A, 7A, 8C.
+Consiglio di Claude era: 1A, 2A, 3A, 4A, 5A, 6A, 7A, 8C. Simone ha scelto 2B e 4B.
 
 ## Rimandato
 
