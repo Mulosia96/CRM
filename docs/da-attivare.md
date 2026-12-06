@@ -14,6 +14,8 @@ Simone ha deciso il 2026-11-27 di rimandare il Task 0 (nome, dominio, Amazon SES
 - [ ] Landing page (tappa 13): i link `/p/<attività>/<pagina>` e i QR code seguono `NEXT_PUBLIC_SITE_URL` da soli. "Collega una landing page" nelle email compare solo con l'indirizzo in https. Se in futuro il dominio cambia, i QR già stampati vanno rifatti o serve un redirect dal vecchio indirizzo.
 - [ ] Cloudflare Turnstile (gratuito, scelta 5B della tappa 13): creare il widget per il dominio del CRM e mettere `NEXT_PUBLIC_TURNSTILE_SITE_KEY` e `TURNSTILE_SECRET_KEY` (locale e Render). Senza le due chiavi resta acceso solo il nostro anti-spam.
 
+- [ ] Analisi SEO (tappa 15, scelta 3A): chiave gratuita di Google PageSpeed per il CRM (Google Cloud → API PageSpeed Insights → credenziali), limitata a quella API, in `PAGESPEED_API_KEY` (locale e Render, web e worker). Senza la chiave la velocità si misura solo dal nostro server e manca il controllo "Velocità misurata da Google". Guida: [`guida/seo.md`](guida/seo.md).
+
 ## 3. Email vere
 
 - [ ] Amazon SES in `eu-central-1`, verifica del dominio, record DNS (SPF, DKIM, DMARC), uscita dalla modalità di prova. Guida: [`email-invio.md`](email-invio.md).

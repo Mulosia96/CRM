@@ -112,6 +112,9 @@ function columnOf(table: Table, objectType: ObjectType, spec: FieldSpec, ctx: Co
     const link = objectType === 'contact' ? sql`${deals.contactId} = ${table.id}` : sql`${deals.companyId} = ${table.id}`
     return sql`(select count(*) from ${deals} join ${salesStages} on ${salesStages.id} = ${deals.stageId} where ${deals.accountId} = ${ctx.accountId} and ${link} and ${salesStages.kind} = 'open')`
   }
+  if (f === 'seo.score' && objectType === 'company')
+    return sql`(select s.last_score from seo_sites s where s.account_id = ${ctx.accountId} and s.company_id = ${table.id} and s.last_score is not null
+      order by s.last_scanned_at desc limit 1)`
   if (f === 'tasks.open') {
     const link = objectType === 'contact' ? sql`${tasks.contactId} = ${table.id}` : sql`${tasks.companyId} = ${table.id}`
     return sql`(select count(*) from ${tasks} where ${tasks.accountId} = ${ctx.accountId} and ${link} and ${tasks.status} <> 'done')`

@@ -52,6 +52,8 @@ export const BEHAVIOUR_FIELDS: FieldSpec[] = [
 const CREATED_DAYS: FieldSpec = { ...spec('created_days', 'Giorni da quando è nel CRM', 'number'), ops: COUNT_OPS }
 const OPEN_DEALS: FieldSpec = { ...spec('deals.open', 'Trattative aperte', 'number'), ops: COUNT_OPS }
 const OPEN_TASKS: FieldSpec = { ...spec('tasks.open', 'Attività aperte', 'number'), ops: COUNT_OPS }
+/** Analisi SEO (tappa 15, choice 6A): the last score of the company's site, to find who needs a new site. */
+const SEO_SCORE: FieldSpec = spec('seo.score', 'Punteggio SEO del sito', 'number')
 const PERSON_EXTRA: FieldSpec[] = [
   { ...spec('birthday.this_month', 'Compie gli anni questo mese', 'boolean'), ops: ['eq'] },
   { ...spec('email.opened_last_campaign', 'Ha aperto l’ultima campagna', 'boolean'), ops: ['eq'] },
@@ -69,6 +71,7 @@ export function fieldVisible(field: string, role?: RoleGrant): boolean {
   if (field.startsWith('email.')) return can(role, 'campaigns', 'view')
   if (field.startsWith('deals.')) return can(role, 'sales', 'view')
   if (field.startsWith('tasks.')) return can(role, 'tasks', 'view')
+  if (field.startsWith('seo.')) return can(role, 'seo', 'view')
   return true
 }
 
@@ -114,6 +117,7 @@ export function fieldCatalog(objectType: ObjectType, defs: CustomFieldDef[], rol
           spec('segment', 'Segmento', 'segment'),
           OPEN_DEALS,
           OPEN_TASKS,
+          SEO_SCORE,
         ]
   return [...base, ...defs.map(d => spec(`custom.${d.key}`, d.label, d.type, d.type === 'select' ? d.options : undefined))].filter(f =>
     fieldVisible(f.field, role),

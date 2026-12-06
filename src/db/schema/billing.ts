@@ -26,6 +26,9 @@ export type PlanLimits = {
   landingPages?: number | null
   /** Active contracts (tappa 14, choice 8C): Base 10, Pro without limit. Missing = no limit. */
   contracts?: number | null
+  /** Analisi SEO (tappa 15, choice 7A): sites followed and analyses a month. Base 5 and 30, Pro 50 and 500. Missing = no limit. */
+  seoSites?: number | null
+  seoScansMonth?: number | null
 }
 
 /** The plans on sale, with prices and limits that Simone changes from his panel (plan tappa 8, Task 1). */
