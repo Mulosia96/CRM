@@ -1,6 +1,6 @@
 # Tappa 13 — Moduli e landing page: piano di sviluppo
 
-> **Stato (2026-12-06):** proposta generale approvata da Simone il 2026-11-30 ([nuove richieste](2026-11-30-nuove-richieste.md) §Tappa 13). Questo è il piano dettagliato. Scelte da confermare (in fondo).
+> **Stato (2026-12-06):** proposta generale approvata da Simone il 2026-11-30 ([nuove richieste](2026-11-30-nuove-richieste.md) §Tappa 13). Questo è il piano dettagliato. Scelte confermate da Simone il 2026-12-06: 1A, 2A, 3A, 4A+B, 5A+B, 6A, 7A, 8A.
 
 **Goal:** chi non sa fare un sito si costruisce da solo una pagina con un modulo (raccolta contatti, iscrizione a una newsletter o a un evento, richiesta di preventivo, promozione), la pubblica con un link o un QR code e vede quante persone la visitano e la compilano. Chi compila entra nel CRM con le regole di sempre (consensi, doppia conferma) e fa partire quello che serve: lista, fase, etichetta, automazione, attività, email di ringraziamento.
 
@@ -20,7 +20,7 @@ Valgono tutti quelli delle tappe 1–12. In più:
 - **Niente si rompe.** Il codice dei moduli già incollato nei siti dei clienti continua a funzionare, con lo stesso indirizzo.
 - **Consensi come la legge chiede.** Il consenso alle email promozionali non è mai già spuntato; il testo dell'informativa e il link alla privacy dell'attività sono obbligatori su ogni modulo che raccoglie dati; doppia conferma per le liste come oggi.
 - **Pagine leggere e accessibili.** Le pagine pubbliche passano `a11y` a 0 problemi, si leggono bene sul telefono e pesano poco (niente librerie nel browser per i blocchi fissi).
-- **Niente cookie di tracciamento** nelle pagine pubbliche (scelta 4).
+- **Nessun cookie senza consenso** nelle pagine pubbliche: le visite si contano senza cookie; il cookie per le persone diverse solo dopo il sì del banner (scelta 4).
 - **Una pagina pubblicata non cambia da sola**: le modifiche restano in bozza finché non si preme "Pubblica".
 
 ## Task
@@ -89,13 +89,13 @@ Per ogni modulo, una lista di azioni (tutte facoltative):
 - `a11y` a 0 problemi sull'editor e sulle pagine pubbliche, nei due temi dell'app.
 - Aggiornare `PROGETTO.md`, `STATO.md`, `CLAUDE.md`; aprire la PR.
 
-## Scelte (da confermare)
+## Scelte (confermate il 2026-12-06)
 
 1. **Link prima del dominio.** A: le pagine si pubblicano subito sull'indirizzo del CRM (`…/p/<attività>/<pagina>`); quando avrai il dominio il link cambia da solo e i vecchi portano ai nuovi. B: finché non c'è il dominio si vede solo l'anteprima.
 2. **Editor.** A: sezioni una sotto l'altra con colonne e blocchi in fila, come l'editor delle email (leggero, accessibile, sempre ordinato sul telefono). B: blocchi posizionati liberamente sulla pagina, come Canva (più libertà, ma più difficile e peggio sul telefono).
 3. **Moduli di oggi.** A: diventano moduli nuovi da soli, con gli stessi campi e lo stesso codice incollato. B: restano a parte e i moduli nuovi sono un'altra cosa.
-4. **Visite.** A: contate senza cookie (una visita = una pagina aperta, i bot esclusi), nessun banner da mostrare. B: con un cookie per contare le persone diverse (serve il banner dei cookie).
-5. **Anti-spam.** A: solo controlli nostri (campo nascosto, tempo minimo, limiti, email che esiste), gratis e senza servizi esterni. B: in più Cloudflare Turnstile (gratis, ma un servizio esterno da attivare insieme al dominio).
+4. **Visite (4A+B).** Sempre contate senza cookie; se il visitatore accetta il banner dei cookie si contano anche le persone diverse (cookie solo con il consenso). Le opzioni erano: A: contate senza cookie (una visita = una pagina aperta, i bot esclusi), nessun banner da mostrare. B: con un cookie per contare le persone diverse (serve il banner dei cookie).
+5. **Anti-spam (5A+B).** I controlli nostri subito; Cloudflare Turnstile pronto ma spento, si accende con le chiavi insieme al dominio (`docs/da-attivare.md`). Le opzioni erano: A: solo controlli nostri (campo nascosto, tempo minimo, limiti, email che esiste), gratis e senza servizi esterni. B: in più Cloudflare Turnstile (gratis, ma un servizio esterno da attivare insieme al dominio).
 6. **Piani.** A: moduli e landing in tutti i piani; nel Base al massimo 3 pagine pubblicate, nel Pro senza limite. B: tutto in tutti i piani, senza limiti. C: moduli per tutti, landing page solo nel Pro.
 7. **Email di ringraziamento.** A: scritta con l'editor delle email, parte solo a chi ha appena compilato (email di servizio, anche senza consenso alle promozioni, senza offerte dentro). B: un testo semplice senza editor.
 8. **QR code.** A: per ogni pagina pubblicata, da scaricare in PNG e SVG. B: non ora.
