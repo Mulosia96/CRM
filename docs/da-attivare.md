@@ -36,6 +36,16 @@ Scelta del 2026-11-30: l'assistente è costruito e si prova con l'IA finta; il c
 - [ ] Prova completa sul CRM online e controllo dei costi veri in `/pannello` (`ia.md`, punto 5).
 - [ ] Segnaposto `[GIORNI]` nei documenti legali; avviso ai clienti 30 giorni prima del nuovo sub-responsabile.
 
+## 5b. Social: pubblicazione diretta (tappa 16, passo 2)
+
+Scelta 8A del 2026-12-06: oggi il CRM prepara i post, avvisa e registra; la pubblicazione la fa la persona. Per farla fare al CRM servono il dominio, il CRM online e l'approvazione di ogni social (pagina **Impostazioni → Social**). Nel codice c'è già l'interfaccia `SocialPublisher` (`src/features/social/publisher.ts`).
+
+- [ ] Facebook e Instagram: app su Meta for Developers, verifica dell'attività di Simone, informativa privacy pubblica sul dominio, revisione dei permessi `pages_manage_posts` e `instagram_content_publish` (di solito 2–6 settimane). Servono la pagina Facebook e un account Instagram Business collegato.
+- [ ] LinkedIn: richiesta della Community Management API per le pagine aziendali (qualche settimana).
+- [ ] TikTok: Content Posting API con verifica dell'app (qualche settimana).
+- [ ] Google: Business Profile API su richiesta.
+- [ ] Poi una tappa per collegare gli account (token cifrati in `social_accounts`) e i publisher veri.
+
 ## 6. Prima di vendere il CRM (fase B)
 
 - [ ] Rilettura dei documenti legali da un professionista.

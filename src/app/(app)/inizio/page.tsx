@@ -4,6 +4,7 @@ import { HomeKpis, homeTodo, HomeWeekly, weeklyTitle } from '@/components/dashbo
 import { PeriodSwitch } from '@/components/dashboard/period-switch'
 import { TodayBlock } from '@/components/dashboard/today-block'
 import { MyTasks } from '@/components/tasks/my-tasks'
+import { LatePosts } from '@/components/social/late-posts'
 import { PersonalHome } from '@/components/reports/personal-home'
 import { PersonalizeButton } from '@/components/reports/home-controls'
 import { Button } from '@/components/ui/button'
@@ -69,6 +70,7 @@ export default async function HomePage({ searchParams }: PageProps<'/inizio'>) {
           <PeriodSwitch current={period} basePath="/inizio" />
         </div>
         <MyTasks ctx={ctx} today={today} />
+        <LatePosts ctx={ctx} />
         <PersonalHome home={home} ctx={ctx} stats={s} todo={todo} reminders={reminders} today={today} period={period} />
       </div>
     )
@@ -129,6 +131,7 @@ export default async function HomePage({ searchParams }: PageProps<'/inizio'>) {
           </div>
 
           <MyTasks ctx={ctx} today={today} />
+        <LatePosts ctx={ctx} />
 
           <div className="grid gap-4 lg:grid-cols-2">
             {s.sources.length > 0 && (

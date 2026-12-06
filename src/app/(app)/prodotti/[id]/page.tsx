@@ -3,6 +3,8 @@ import { PageHeader } from '@/components/layout/page-header'
 import { Panel } from '@/components/layout/panel'
 import { ProductForm } from '@/components/products/product-form'
 import { ProductImage, ProductStatus } from '@/components/products/product-side'
+import { SocialPostsBox } from '@/components/social/posts-box'
+import { postsOf } from '@/features/social/service'
 import { withUserDb } from '@/db/client'
 import { hasProductPricing } from '@/features/billing/limits'
 import { can } from '@/features/members/permissions'
@@ -24,16 +26,17 @@ export default async function ProductPage({ params }: PageProps<'/prodotti/[id]'
   const data = await withUserDb(ctx.userId, async tx => {
     const p = await getProduct(tx, ctx.account.id, id)
     if (!p) return null
-    const [categories, lists, prices, use] = await Promise.all([
+    const [categories, lists, prices, use, posts] = await Promise.all([
       listCategories(tx, ctx.account.id),
       pricing ? listPriceLists(tx, ctx.account.id) : Promise.resolve([]),
       pricing ? pricesOf(tx, ctx.account.id, id) : Promise.resolve({}),
       productUse(tx, ctx.account.id, id, ctx.role),
+      can(ctx.role, 'social', 'view') ? postsOf(tx, ctx.account.id, { productId: id }) : Promise.resolve(null),
     ])
-    return { p, categories, lists, prices, use }
+    return { p, categories, lists, prices, use, posts }
   })
   if (!data) notFound()
-  const { p, categories, lists, prices, use } = data
+  const { p, categories, lists, prices, use, posts } = data
   const canEdit = can(ctx.role, 'products', 'edit')
 
   return (
@@ -74,6 +77,7 @@ export default async function ProductPage({ params }: PageProps<'/prodotti/[id]'
               )}
             </dl>
           </Panel>
+          {posts && <SocialPostsBox posts={posts} newHref={can(ctx.role, 'social', 'edit') ? `/social/nuovo?prodotto=${p.id}` : undefined} />}
           <Panel title="Stato">
             <ProductStatus id={p.id} active={p.active} canEdit={canEdit} canDelete={can(ctx.role, 'products', 'delete')} />
           </Panel>
