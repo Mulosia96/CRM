@@ -505,7 +505,7 @@ export function visitSource(raw: string | null | undefined): 'campaign' | 'socia
   if (!v) return 'other'
   if (v === 'qr' || v === 'qrcode' || v === 'qr-code') return 'qr'
   if (['email', 'newsletter', 'campagna', 'campaign', 'crm'].includes(v)) return 'campaign'
-  if (['facebook', 'instagram', 'fb', 'ig', 'social', 'whatsapp', 'tiktok', 'linkedin', 'x', 'twitter', 'youtube'].includes(v)) return 'social'
+  if (['facebook', 'instagram', 'fb', 'ig', 'social', 'whatsapp', 'tiktok', 'linkedin', 'x', 'twitter', 'youtube', 'google_business'].includes(v)) return 'social'
   return 'other'
 }
 

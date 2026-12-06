@@ -17,6 +17,7 @@ export const AREAS = [
   'reports',
   'sites',
   'seo',
+  'social',
   'settings',
 ] as const
 export type Area = (typeof AREAS)[number]
@@ -39,6 +40,7 @@ export const AREA_LABEL: Record<Area, string> = {
   reports: 'Report e dashboard',
   sites: 'Sito, moduli e landing page',
   seo: 'Analisi SEO',
+  social: 'Social',
   settings: 'Impostazioni',
 }
 
@@ -66,6 +68,7 @@ export const ALLOWED: Record<Area, Action[]> = {
   reports: ['view', 'edit', 'delete', 'export'],
   sites: ['view', 'edit', 'send'],
   seo: ['view', 'edit', 'delete', 'export'],
+  social: ['view', 'edit', 'delete', 'export', 'send'],
   settings: ['view', 'edit', 'export'],
 }
 
@@ -95,6 +98,7 @@ export const PRESETS: Record<PresetKey, { name: string; permissions: PermissionS
       reports: ['view'],
       sites: ['view'],
       seo: ['view'],
+      social: ['view', 'edit'],
       settings: ['view'],
     },
   },
@@ -108,6 +112,8 @@ export const PRESETS: Record<PresetKey, { name: string; permissions: PermissionS
       contacts: ['view', 'edit', 'export'],
       ...all('segments', 'lists', 'reports', 'campaigns', 'automations', 'sites'),
       seo: ['view', 'edit', 'export'],
+      // Social (tappa 16): everything but deleting the posts of the others (without "delete" only one's own).
+      social: ['view', 'edit', 'export', 'send'],
       products: ['view'],
       tasks: ['view', 'edit'],
     },

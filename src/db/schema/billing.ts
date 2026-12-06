@@ -29,6 +29,9 @@ export type PlanLimits = {
   /** Analisi SEO (tappa 15, choice 7A): sites followed and analyses a month. Base 5 and 30, Pro 50 and 500. Missing = no limit. */
   seoSites?: number | null
   seoScansMonth?: number | null
+  /** Social (tappa 16, choice 7A): posts scheduled a month and space for photos and videos. Base 30 and 1 GB, Pro without limit. */
+  socialPostsMonth?: number | null
+  socialStorageBytes?: number | null
 }
 
 /** The plans on sale, with prices and limits that Simone changes from his panel (plan tappa 8, Task 1). */

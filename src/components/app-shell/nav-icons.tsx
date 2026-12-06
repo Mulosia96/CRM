@@ -1,4 +1,4 @@
-import { AlarmClock, ChartColumn, Workflow, Briefcase, Building2, CalendarDays, Gift, Home, Layers, ListChecks, Mail, Megaphone, PanelsTopLeft, FileSignature, Package, SearchCheck, ShoppingBag, Users, type LucideIcon } from 'lucide-react'
+import { AlarmClock, ChartColumn, Workflow, Briefcase, Building2, CalendarDays, Gift, Home, Layers, ListChecks, Mail, Megaphone, PanelsTopLeft, FileSignature, Package, SearchCheck, Share2, ShoppingBag, Users, type LucideIcon } from 'lucide-react'
 import type { NavKey } from '@/features/accounts/modules'
 
 export const NAV_ICONS: Record<NavKey, LucideIcon> = {
@@ -20,4 +20,5 @@ export const NAV_ICONS: Record<NavKey, LucideIcon> = {
   landing: PanelsTopLeft,
   contracts: FileSignature,
   seo: SearchCheck,
+  social: Share2,
 }

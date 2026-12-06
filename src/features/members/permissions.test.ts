@@ -18,6 +18,7 @@ describe('catalogue', () => {
       'reports',
       'sites',
       'seo',
+      'social',
       'settings',
     ])
     expect(ACTIONS).toEqual(['view', 'edit', 'delete', 'export', 'send'])
@@ -47,6 +48,7 @@ describe('catalogue', () => {
       reports: ['view'],
       sites: ['view'],
       seo: ['view'],
+      social: ['view', 'edit'],
       settings: ['view'],
     }))
 
