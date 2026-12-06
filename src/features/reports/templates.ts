@@ -18,7 +18,7 @@ export type TemplateGroup = 'vendite' | 'clienti' | 'email' | 'eventi' | 'team'
 export const TEMPLATE_GROUPS: { key: TemplateGroup; label: string }[] = [
   { key: 'vendite', label: 'Vendite' },
   { key: 'clienti', label: 'Clienti' },
-  { key: 'email', label: 'Email e liste' },
+  { key: 'email', label: 'Email, liste e social' },
   { key: 'eventi', label: 'Eventi' },
   { key: 'team', label: 'Team' },
 ]
@@ -607,6 +607,43 @@ export const DASHBOARD_TEMPLATES: DashboardTemplate[] = [
           period: always,
           chart: { type: 'table' },
         },
+      },
+    ],
+  },
+  {
+    key: 'social',
+    name: 'Social',
+    description: 'I post del mese per canale e per stato, quanti escono in orario, le visite che portano alle landing page e i numeri scritti a mano.',
+    group: 'email',
+    data: { source: 'social', empty: 'Programma il primo post da “Social” per vedere questi numeri.' },
+    tiles: [
+      { name: 'Post del mese', width: 3, height: 1, spec: { source: 'social', measure: { ready: 'posts' }, split: [], period: month, chart: { type: 'number' } } },
+      { name: 'Pubblicati', width: 3, height: 1, spec: { source: 'social', measure: { ready: 'published' }, split: [], period: month, chart: { type: 'number' } } },
+      { name: 'Pubblicati in orario', width: 3, height: 1, spec: { source: 'social', measure: { ready: 'on_time_rate' }, split: [], period: month, chart: { type: 'number' } } },
+      { name: 'Visite dai post', width: 3, height: 1, spec: { source: 'social', measure: { ready: 'visits' }, split: [], period: month, chart: { type: 'number' } } },
+      {
+        name: 'Post per canale e stato',
+        width: 6,
+        height: 2,
+        spec: { source: 'social', measure: { op: 'count' }, split: [{ field: 'channel' }, { field: 'state' }], period: month, chart: { type: 'bar', stacked: true } },
+      },
+      {
+        name: 'Visite dai post per canale',
+        width: 6,
+        height: 2,
+        spec: { source: 'social', measure: { ready: 'visits' }, split: [{ field: 'channel' }], period: year, chart: { type: 'bar', horizontal: true } },
+      },
+      {
+        name: 'Post ogni mese',
+        width: 6,
+        height: 2,
+        spec: { source: 'social', measure: { ready: 'posts' }, split: [{ field: 'scheduled_at', grain: 'month' }], period: year, chart: { type: 'line' } },
+      },
+      {
+        name: 'I post con più visite',
+        width: 6,
+        height: 2,
+        spec: { source: 'social', measure: { ready: 'visits' }, split: [{ field: 'post' }], top: 10, period: year, chart: { type: 'table' } },
       },
     ],
   },

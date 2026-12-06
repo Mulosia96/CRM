@@ -5,6 +5,7 @@ import type { Area } from '@/features/members/permissions'
 import { SOURCE_LABEL } from '@/lib/format'
 import { CAMPAIGN_KIND_INFO } from '@/features/campaigns/kinds'
 import { CHECK_TEXT, GROUP_LABEL } from '@/features/seo/texts'
+import { CHANNELS, SOCIAL_CHANNELS, STATE_LABEL } from '@/features/social/channels'
 
 // What a report can analyse (design 2026-11-02 §7.1): the sources, and for each the fields it can be divided by
 // or measured on. Anything not here is refused by validateSpec; the SQL of each field is in compile.ts.
@@ -30,6 +31,7 @@ export const SOURCE_KEYS = [
   'pages',
   'products',
   'product_pairs',
+  'social',
 ] as const
 export type SourceKey = (typeof SOURCE_KEYS)[number]
 
@@ -83,6 +85,8 @@ const LEDGER_KIND: Record<string, string> = {
   refund: 'Storni',
   adjust: 'Correzioni',
 }
+const SOCIAL_CHANNEL = Object.fromEntries(SOCIAL_CHANNELS.map(c => [c, CHANNELS[c].label]))
+const SOCIAL_STATE = { ...STATE_LABEL, late: 'In ritardo' }
 const PAGE_SOURCE: Record<string, string> = { campaign: 'Campagne e email', social: 'Social', qr: 'QR code', other: 'Altro (link diretto, Google…)' }
 const EMAIL_KIND: Record<string, string> = { campaign: 'Campagna', automation: 'Automazione' }
 const EMAIL_STATUS: Record<string, string> = {
@@ -627,6 +631,37 @@ export function sourceCatalog(defs: { contact: CustomFieldDef[]; company: Custom
         { key: 'ordered_at', label: 'Data dell’ordine', type: 'date' },
       ],
       ready: [{ key: 'orders', label: 'Ordini con la coppia', unit: 'count' }],
+    },
+    {
+      key: 'social',
+      label: 'Social',
+      example: 'I post per canale e per stato, quanti escono in orario, le visite che portano e i numeri scritti a mano.',
+      area: 'social',
+      countLabel: 'Post per canale',
+      entity: 'contact',
+      dateField: 'scheduled_at',
+      fields: [
+        { key: 'scheduled_at', label: 'Giorno del post', type: 'date' },
+        { key: 'published_at', label: 'Data in cui è pubblicato', type: 'date' },
+        { key: 'post', label: 'Post', type: 'text' },
+        { key: 'channel', label: 'Canale', type: 'select', options: SOCIAL_CHANNEL },
+        { key: 'state', label: 'Stato', type: 'select', options: SOCIAL_STATE },
+        { key: 'owner', label: 'Chi lo pubblica', type: 'text' },
+        { key: 'on_time', label: 'Pubblicato in orario (entro un giorno)', type: 'bool' },
+        { key: 'visits', label: 'Visite alla landing page', type: 'number' },
+        { key: 'reach', label: 'Persone raggiunte (scritte a mano)', type: 'number' },
+        { key: 'likes', label: 'Mi piace (scritti a mano)', type: 'number' },
+        { key: 'comments', label: 'Commenti (scritti a mano)', type: 'number' },
+        { key: 'shares', label: 'Condivisioni (scritte a mano)', type: 'number' },
+      ],
+      ready: [
+        { key: 'posts', label: 'Post', unit: 'count' },
+        { key: 'published', label: 'Post pubblicati', unit: 'count' },
+        { key: 'on_time_rate', label: 'Pubblicati in orario', unit: 'percent' },
+        { key: 'visits', label: 'Visite dai post', unit: 'count' },
+        { key: 'reach', label: 'Persone raggiunte', unit: 'number' },
+        { key: 'likes', label: 'Mi piace', unit: 'number' },
+      ],
     },
   ]
 }

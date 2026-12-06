@@ -4,6 +4,7 @@ import { adminDb } from '@/db/admin'
 import { withMailDb, withUserDb } from '@/db/client'
 import { emailMessages, landingPages, notifications, socialPostMedia, socialPosts, subscriptions, tasks, userPreferences } from '@/db/schema'
 import { createPageFor } from '@/features/landing/service'
+import { runReport } from '@/features/reports/run'
 import { grantFor } from '@/features/members/permissions'
 import {
   backToDraftFor,
@@ -276,6 +277,42 @@ describe('links and visits', () => {
       .values({ accountId: otherAcc, title: 'X', channels: ['facebook'] })
       .returning({ id: socialPosts.id })
     expect(await recordPostVisit(page.data.id, foreign.id, 'facebook')).toBe(false)
+  })
+
+  test('the Social source of the reports: posts by channel and state, on time, visits, numbers by hand once per post', async () => {
+    const page = await createPageFor(owner, { name: 'Saldi', template: 'contatti' })
+    if (!page.ok) throw new Error(page.error)
+    await adminDb.update(landingPages).set({ status: 'published' }).where(eq(landingPages.id, page.data.id))
+    const id = await made({ channels: ['instagram', 'facebook'], landingPageId: page.data.id })
+    const [{ scheduledAt }] = await adminDb.select({ scheduledAt: socialPosts.scheduledAt }).from(socialPosts).where(eq(socialPosts.id, id))
+    await adminDb
+      .update(socialPosts)
+      .set({ status: 'published', publishedAt: new Date(scheduledAt!.getTime() + 3600_000), stats: { reach: 500, likes: 40 } })
+      .where(eq(socialPosts.id, id))
+    await made({ channels: ['linkedin'], status: 'draft' })
+    await recordPostVisit(page.data.id, id, 'instagram')
+    await recordPostVisit(page.data.id, id, 'instagram')
+    await recordPostVisit(page.data.id, id, 'facebook')
+    const run = (input: object) =>
+      withUserDb(owner.userId, tx =>
+        runReport(tx, accountId, { source: 'social', period: { preset: 'tutto' }, chart: { type: 'number' }, split: [], ...input }, { role: owner.role }),
+      )
+    expect((await run({ measure: { ready: 'posts' } })).rows[0].value).toBe(2)
+    expect((await run({ measure: { ready: 'published' } })).rows[0].value).toBe(1)
+    expect((await run({ measure: { ready: 'on_time_rate' } })).rows[0].value).toBe(100)
+    expect((await run({ measure: { ready: 'visits' } })).rows[0].value).toBe(3)
+    expect((await run({ measure: { ready: 'reach' } })).rows[0].value).toBe(500)
+    expect((await run({ measure: { ready: 'likes' } })).rows[0].value).toBe(40)
+    const byChannel = await run({ measure: { ready: 'visits' }, split: [{ field: 'channel' }], chart: { type: 'bar' } })
+    expect(Object.fromEntries(byChannel.rows.map(r => [r.keys[0], r.value]))).toMatchObject({ instagram: 2, facebook: 1 })
+    const byState = await run({ measure: { op: 'count' }, split: [{ field: 'state' }], chart: { type: 'bar' } })
+    expect(Object.fromEntries(byState.rows.map(r => [r.keys[0], r.value]))).toEqual({ published: 2, draft: 1 })
+    // The cash desk does not see the social.
+    await expect(
+      withUserDb(owner.userId, tx =>
+        runReport(tx, accountId, { source: 'social', measure: { op: 'count' }, split: [], chart: { type: 'number' } }, { role: grantFor('cassa') }),
+      ),
+    ).rejects.toThrow()
   })
 
   test('the mail role sees only the posts of its account', async () => {

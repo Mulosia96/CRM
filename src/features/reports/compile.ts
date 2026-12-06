@@ -516,6 +516,47 @@ function sourceSql(key: SourceKey, o: CompileOpts, defs: Record<string, string>)
           rate: sql`100.0 * sum(pg.submissions) / nullif(sum(pg.visits), 0)`,
         },
       }
+    case 'social': {
+      // One row per post and channel; the numbers written by hand belong to the post, so they sit on its first channel
+      // only (summed once). Visits come from the landing visits tagged with the post (utm_content).
+      const due = sql`(sx.status = 'scheduled' and sx.scheduled_at <= now())`
+      const onTime = sql`(sx.status = 'published' and sx.published_at <= sx.scheduled_at + interval '1 day')`
+      const stat = (k: string) => sql`case when sx.first then (sx.stats ->> ${k})::int end`
+      return {
+        from: sql`(
+          select sp.*, ch.channel, ch.n = 1 as first
+          from social_posts sp cross join lateral jsonb_array_elements_text(sp.channels) with ordinality as ch(channel, n)
+          where sp.account_id = ${acc}
+        ) sx left join (
+          select post_id, channel, sum(visits)::int as visits from social_post_visits where account_id = ${acc} group by post_id, channel
+        ) sv on sv.post_id = sx.id and sv.channel = sx.channel`,
+        where: sql`sx.scheduled_at is not null`,
+        entity: sql`null::uuid`,
+        date: local(sql`sx.scheduled_at`),
+        fields: {
+          scheduled_at: local(sql`sx.scheduled_at`),
+          published_at: local(sql`sx.published_at`),
+          post: sql`sx.title`,
+          channel: sql`sx.channel`,
+          state: sql`case when ${due} and sx.scheduled_at < now() - interval '2 days' then 'late' when ${due} then 'due' else sx.status end`,
+          owner: sql`coalesce(public.member_email(sx.account_id, sx.owner_user_id), 'Nessuno')`,
+          on_time: sql`${onTime}::text`,
+          visits: sql`coalesce(sv.visits, 0)`,
+          reach: stat('reach'),
+          likes: stat('likes'),
+          comments: stat('comments'),
+          shares: stat('shares'),
+        },
+        ready: {
+          posts: sql`count(distinct sx.id)`,
+          published: sql`count(distinct sx.id) filter (where sx.status = 'published')`,
+          on_time_rate: sql`100.0 * count(distinct sx.id) filter (where ${onTime}) / nullif(count(distinct sx.id) filter (where sx.status = 'published'), 0)`,
+          visits: sql`coalesce(sum(sv.visits), 0)`,
+          reach: sql`coalesce(sum(${stat('reach')}), 0)`,
+          likes: sql`coalesce(sum(${stat('likes')}), 0)`,
+        },
+      }
+    }
     case 'products': {
       // Sold (choice 7A): the lines of completed orders and of accepted quotes; a module off leaves its part out.
       const parts: SQL[] = []
