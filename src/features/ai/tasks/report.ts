@@ -29,6 +29,8 @@ Rispondi con:
    "split": [{"field": "<campo>", "grain": "day"|"week"|"month"|"quarter"|"year" (solo per le date, obbligatorio)} | {"field": "<campo numero>", "bands": [soglie crescenti]}] (al massimo 2),
    "filter": {"group": {"match": "all"|"any", "conditions": [{"field": "<campo del filtro>", "op": "<operatore>", "value": <valore>}]}} (facoltativo),
    "period": {"preset": "7g"|"30g"|"90g"|"12m"|"anno"|"tutto"} | {"from": "AAAA-MM-GG", "to": "AAAA-MM-GG"} (facoltativo),
+   "top": un numero da 1 a 50 (facoltativo: solo i primi N gruppi, dal più grande; con una sola divisione che non sia una data, grafico barre, torta o tabella),
+   "only": {"field": "<campo testo o scelta>", "values": ["<valore>"]} (facoltativo: solo le righe con quei valori, per esempio una sola campagna o un solo evento),
    "chart": {"type": "bar"|"line"|"pie"|"number"|"table"|"pivot"|"map"}};
 - note: vuota se tutto è chiaro, altrimenti una frase su cosa hai dovuto supporre.
 
@@ -51,6 +53,17 @@ export type ReportProposal = { understood: string; note: string; spec: ReportSpe
 function fakeAnswer(input: string): z.infer<typeof answerSchema> {
   const q = input.slice(input.lastIndexOf('Domanda:') + 8).toLowerCase()
   if (q.includes('meteo')) return { possible: false, understood: '', spec_json: '', note: 'Il CRM non ha dati sul meteo: puoi vedere gli ordini giorno per giorno.' }
+  // The sources of tappa 12 (choice 8A: the fake AI knows them by their words, at no cost).
+  const ready = (understood: string, spec: object) => ({ possible: true, understood, spec_json: JSON.stringify(spec), note: '' })
+  if (q.includes('prodott'))
+    return ready('I 10 prodotti più venduti negli ultimi 12 mesi, dagli ordini e dai preventivi accettati', {
+      source: 'products',
+      measure: { ready: 'sold' },
+      split: [{ field: 'product' }],
+      top: 10,
+      period: { preset: '12m' },
+      chart: { type: 'bar', horizontal: true },
+    })
   if (q.includes('vendut') || q.includes('ordini') || q.includes('incass'))
     return {
       possible: true,
@@ -58,6 +71,47 @@ function fakeAnswer(input: string): z.infer<typeof answerSchema> {
       spec_json: JSON.stringify({ source: 'orders', measure: { op: 'sum', field: 'total' }, split: [{ field: 'ordered_at', grain: 'month' }], period: { preset: '12m' }, chart: { type: 'bar' } }),
       note: '',
     }
+  if (q.includes('fase') || q.includes('fasi') || q.includes('lead') || q.includes('diventat'))
+    return ready('I passaggi tra le fasi negli ultimi 12 mesi, quante persone per ogni passaggio', {
+      source: 'stages',
+      measure: { ready: 'people' },
+      split: [{ field: 'move' }],
+      period: { preset: '12m' },
+      chart: { type: 'bar', horizontal: true },
+    })
+  if (q.includes('attivit') || q.includes('ritardo'))
+    return ready('Le attività da fare per persona del team, in ritardo o no', {
+      source: 'tasks',
+      measure: { ready: 'open' },
+      split: [{ field: 'assignee' }, { field: 'late' }],
+      period: { preset: 'tutto' },
+      chart: { type: 'bar', stacked: true },
+    })
+  if (q.includes('event') || q.includes('presenti'))
+    return ready('Invitate, iscritte e presenti per evento negli ultimi 12 mesi', {
+      source: 'events',
+      measure: { op: 'count' },
+      split: [{ field: 'event' }, { field: 'status' }],
+      period: { preset: '12m' },
+      chart: { type: 'bar', stacked: true },
+    })
+  if (q.includes('modul'))
+    return ready('Invii dei moduli, mese per mese, negli ultimi 12 mesi', {
+      source: 'forms',
+      measure: { op: 'count' },
+      split: [{ field: 'submitted_at', grain: 'month' }],
+      period: { preset: '12m' },
+      chart: { type: 'bar' },
+    })
+  if (q.includes('campagn') || q.includes('apert') || q.includes('email'))
+    return ready('Il tasso di apertura delle 10 campagne più aperte negli ultimi 90 giorni', {
+      source: 'emails',
+      measure: { ready: 'open_rate' },
+      split: [{ field: 'from' }],
+      top: 10,
+      period: { preset: '90g' },
+      chart: { type: 'bar', horizontal: true },
+    })
   if (q.includes('[[campo inventato]]'))
     return { possible: true, understood: 'x', spec_json: JSON.stringify({ source: 'contacts', measure: { op: 'sum', field: 'stipendio' }, split: [], chart: { type: 'number' } }), note: '' }
   if (q.includes('[[fonte nascosta]]'))

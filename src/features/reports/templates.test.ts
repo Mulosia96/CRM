@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest'
 import { grantFor } from '@/features/members/permissions'
 import { validateSpec } from './spec'
-import { DASHBOARD_TEMPLATES, templateTiles } from './templates'
+import { askedFocus, DASHBOARD_TEMPLATES, focusTiles, templateTiles } from './templates'
 
 const allOn = { loyalty: true, orders: true, sales: true, campaigns: true, events: true }
 
@@ -30,5 +30,29 @@ describe('ready-made dashboards', () => {
   test('the role decides too: the cash desk has no reports about emails', () => {
     const tiles = templateTiles(DASHBOARD_TEMPLATES.find(t => t.key === 'campagne')!, { role: grantFor('cassa'), modules: allOn })
     expect(tiles).toHaveLength(0)
+  })
+})
+
+describe('Report pronti (tappa 12)', () => {
+  const owner = grantFor('titolare')
+  test('every template has a group, and the twelve are all there', () => {
+    expect(DASHBOARD_TEMPLATES).toHaveLength(12)
+    for (const t of DASHBOARD_TEMPLATES) expect(['vendite', 'clienti', 'email', 'eventi', 'team']).toContain(t.group)
+  })
+  test('"Vedi i numeri" of an event keeps only the tiles about events, each for that event', () => {
+    const t = DASHBOARD_TEMPLATES.find(x => x.key === 'eventi')!
+    const tiles = focusTiles(templateTiles(t, { role: owner, modules: allOn }), t, 'evento', ' Fiera ')!
+    expect(tiles.length).toBe(t.tiles.length)
+    for (const tile of tiles) expect(tile.spec.only).toEqual({ field: 'event', values: ['Fiera'] })
+    for (const tile of tiles) expect(validateSpec(tile.spec, { role: owner, modules: allOn }).ok).toBe(true)
+  })
+  test('a form in "Liste e moduli" keeps only the tiles about forms; an unknown focus is refused', () => {
+    const t = DASHBOARD_TEMPLATES.find(x => x.key === 'liste')!
+    const tiles = focusTiles(t.tiles, t, 'modulo', 'Contatti')!
+    expect(tiles.map(x => x.spec.source)).toEqual(['forms', 'forms'])
+    expect(focusTiles(t.tiles, t, 'constructor', 'x')).toBeNull()
+    expect(focusTiles(t.tiles, t, 'evento', 'x')).toBeNull()
+    expect(askedFocus(t, { lista: 'Newsletter', modulo: 'x' })).toEqual({ param: 'lista', label: 'lista', value: 'Newsletter' })
+    expect(askedFocus(t, { lista: 'x'.repeat(201) })).toBeNull()
   })
 })

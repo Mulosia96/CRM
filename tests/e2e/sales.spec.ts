@@ -178,8 +178,8 @@ test('the ready-made dashboard "Trattative" and the open deals on the start page
   await page.goto('/inizio')
   await expect(page.getByRole('group', { name: 'Trattative aperte: 1' })).toContainText('12.000 €')
 
-  await page.goto('/report')
-  await page.getByRole('button', { name: 'Usa la dashboard pronta Trattative' }).click()
+  await page.goto('/report/pronti/trattative')
+  await page.getByRole('button', { name: 'Tienila tra le dashboard' }).click()
   await page.waitForURL('**/report/dashboard/**')
   await expect(page.getByText('Carico…')).toHaveCount(0)
   await expect(page.getByRole('heading', { name: 'Valore aperto per fase' })).toBeVisible()

@@ -10,7 +10,7 @@ import type { ServiceCtx } from '@/lib/service-ctx'
 import { accountCatalog } from './run'
 import { cleanVisibleTo, type ReportCtx } from './service'
 import { PERIOD_PRESETS, TIME_GRAINS, type PeriodPreset, type ReportSpec, type TimeGrain } from './spec'
-import { DASHBOARD_TEMPLATES, templateTiles } from './templates'
+import { DASHBOARD_TEMPLATES, focusTiles, templateTiles } from './templates'
 
 // Dashboards (plan tappa 6, Task 9): tiles of saved reports on a 12-column grid, a period for the whole page,
 // the roles that see it. The personal start page is a dashboard too (kind 'home', Task 11).
@@ -135,14 +135,19 @@ export async function createDashboardFor(ctx: ServiceCtx, input: { name: string;
 }
 
 /** A ready-made dashboard (Task 10): its reports are saved one by one, then placed on a new dashboard. */
-export async function createFromTemplateFor(ctx: ReportCtx, key: string): Promise<ActionResult<{ id: string }>> {
+export async function createFromTemplateFor(ctx: ReportCtx, key: string, focus?: { param: string; value: string }): Promise<ActionResult<{ id: string }>> {
   const denied = requirePermission(ctx, 'reports', 'edit')
   if (denied) return denied
   const template = DASHBOARD_TEMPLATES.find(t => t.key === key)
   if (!template) return fail('Modello non trovato', 'not_found')
   return withUserDb(ctx.userId, async tx => {
-    const tiles = templateTiles(template, { role: ctx.role, modules: ctx.modules ?? {}, catalog: await accountCatalog(tx, ctx.accountId) })
+    const all = templateTiles(template, { role: ctx.role, modules: ctx.modules ?? {}, catalog: await accountCatalog(tx, ctx.accountId) })
+    // "Vedi i numeri" of one thing (Report pronti, tappa 12): only the tiles about it.
+    const focused = focus ? focusTiles(all, template, focus.param, focus.value) : all
+    if (!focused) return fail('Modello non trovato', 'not_found')
+    const tiles = focused
     if (!tiles.length) return fail('Questo modello usa parti del CRM spente o che il tuo ruolo non vede', 'forbidden')
+    const name = (focus ? `${template.name}: ${focus.value.trim()}` : template.name).slice(0, 120)
     const [{ n }] = await tx
       .select({ n: count() })
       .from(dashboards)
@@ -162,7 +167,7 @@ export async function createFromTemplateFor(ctx: ReportCtx, key: string): Promis
       .returning({ id: reports.id })
     const [d] = await tx
       .insert(dashboards)
-      .values({ accountId: ctx.accountId, name: template.name, templateKey: template.key, createdBy: ctx.userId })
+      .values({ accountId: ctx.accountId, name, templateKey: template.key, createdBy: ctx.userId })
       .returning({ id: dashboards.id })
     await tx.insert(dashboardTiles).values(
       tiles.map((t, position) => ({ accountId: ctx.accountId, dashboardId: d.id, reportId: made[position].id, position, width: t.width, height: t.height })),

@@ -30,9 +30,9 @@ export async function createDashboard(name: string): Promise<ActionResult<{ id: 
   return r
 }
 
-export async function createFromTemplate(key: string): Promise<ActionResult<{ id: string }>> {
+export async function createFromTemplate(key: string, focus?: { param: string; value: string }): Promise<ActionResult<{ id: string }>> {
   const c = await getAppContext()
-  const r = await createFromTemplateFor({ userId: c.userId, accountId: c.account.id, role: c.role, modules: c.account.modules }, key)
+  const r = await createFromTemplateFor({ userId: c.userId, accountId: c.account.id, role: c.role, modules: c.account.modules }, key, focus)
   refresh()
   return r
 }

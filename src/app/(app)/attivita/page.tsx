@@ -5,7 +5,7 @@ import { TaskBoard, TaskForm, TaskList } from '@/components/tasks/tasks'
 import { withUserDb } from '@/db/client'
 import { can } from '@/features/members/permissions'
 import { listMembers } from '@/features/members/service'
-import { getTask, listTasks, type TaskWhen, type TaskWho } from '@/features/tasks/service'
+import { getTask, listTasks, myTaskNumbers, type TaskWhen, type TaskWho } from '@/features/tasks/service'
 import { taskItems } from '@/features/tasks/view'
 import { getAppContext } from '@/lib/context'
 import { guard } from '@/lib/guard'
@@ -40,11 +40,13 @@ export default async function TasksPage({ searchParams }: PageProps<'/attivita'>
   const open = typeof sp.apri === 'string' && UUID.test(sp.apri) ? sp.apri : null
   const today = romeDay(new Date())
   const filters = { who, when, status: board ? ('all' as const) : done ? ('done' as const) : ('open' as const) }
-  const [rows, opened, members] = await Promise.all([
+  const [rows, opened, members, mine] = await Promise.all([
     withUserDb(ctx.userId, tx => listTasks(tx, ctx.account.id, ctx.userId, filters, board ? 500 : 300)),
     open ? withUserDb(ctx.userId, tx => getTask(tx, ctx.account.id, open)) : Promise.resolve(null),
     listMembers({ userId: ctx.userId, accountId: ctx.account.id, role: ctx.role }),
+    withUserDb(ctx.userId, tx => myTaskNumbers(tx, ctx.account.id, ctx.userId)),
   ])
+  const n = (k: number, one: string, many: string) => (k === 1 ? `1 ${one}` : `${k.toLocaleString('it-IT')} ${many}`)
   const people = members.map(m => ({ userId: m.userId, email: m.email }))
   const items = taskItems(rows, ctx, people)
   const href = (change: Record<string, string | null>) => {
@@ -61,6 +63,17 @@ export default async function TasksPage({ searchParams }: PageProps<'/attivita'>
         title="Attività"
         description="Il lavoro del team: chi fa cosa, entro quando. I promemoria personali restano in Promemoria."
       />
+      <p className="text-sm text-muted-foreground">
+        I tuoi numeri: {n(mine.open, 'da fare', 'da fare')}, {n(mine.late, 'in ritardo', 'in ritardo')}, {n(mine.doneWeek, 'fatta', 'fatte')} negli ultimi 7 giorni.
+        {can(ctx.role, 'reports', 'view') && (
+          <>
+            {' '}
+            <Link href="/report/pronti/attivita" className="text-primary underline underline-offset-4">
+              I numeri del team
+            </Link>
+          </>
+        )}
+      </p>
       {opened && (
         <Panel title="L’attività dell’avviso">
           <TaskList items={taskItems([opened], ctx, people)} today={today} members={people} meId={ctx.userId} />

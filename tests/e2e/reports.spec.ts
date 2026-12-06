@@ -76,8 +76,8 @@ test('a ready-made dashboard: moved, wider, another period, the same after reloa
   const anna = await addContact(accountId, { firstName: 'Anna', city: 'Cagliari' })
   await addOrder(accountId, { contactId: anna, totalCents: 2500 })
 
-  await page.goto('/report')
-  await page.getByRole('button', { name: 'Usa la dashboard pronta Vendite' }).click()
+  await page.goto('/report/pronti/vendite')
+  await page.getByRole('button', { name: 'Tienila tra le dashboard' }).click()
   await page.waitForURL('**/report/dashboard/**')
   const url = page.url().split('?')[0]
   if (info.project.name !== 'mobile') {

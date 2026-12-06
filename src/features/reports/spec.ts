@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import { can, type RoleGrant } from '@/features/members/permissions'
 import type { FilterGroup } from '@/features/segments/types'
-import { SOURCE_KEYS, sourceCatalog, type ReportField, type SourceSpec, type Unit } from './catalog'
+import { SOURCE_KEYS, sourceCatalog, type ReportField, type ReportModule, type SourceSpec, type Unit } from './catalog'
 
 // The structured description of a report (design 2026-11-02 §7, design §5.13): the same one the AI of tappa 9
 // will write. validateSpec refuses anything that is not in the catalogue before it reaches the database.
@@ -35,6 +35,8 @@ export const CHART_LABEL: Record<ChartType, string> = {
 
 export const MAX_SPLITS = 2
 export const MAX_BANDS = 10
+export const MAX_TOP = 50
+export const MAX_ONLY = 20
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
@@ -61,6 +63,10 @@ export const reportSpecSchema = z.object({
   ]),
   split: z.array(splitSchema).max(MAX_SPLITS),
   filter: filterSchema.optional(),
+  /** Only the rows whose field has one of these values (e.g. one event, one campaign): the "Vedi i numeri" of tappa 12. */
+  only: z.object({ field: z.string().min(1).max(80), values: z.array(z.string().max(200)).min(1).max(MAX_ONLY) }).optional(),
+  /** Only the first N groups, the biggest first ("i 10 prodotti più venduti"). */
+  top: z.number().int().min(1).max(MAX_TOP).optional(),
   period: z.union([z.object({ preset: z.enum(PERIOD_PRESETS) }), z.object({ from: z.string().regex(DATE), to: z.string().regex(DATE) })]).optional(),
   chart: z.object({
     type: z.enum(CHART_TYPES),
@@ -78,7 +84,7 @@ export type ValidCtx = {
   role?: RoleGrant
   /** The catalogue with the custom fields of the account. */
   catalog?: SourceSpec[]
-  modules?: Partial<Record<'orders' | 'loyalty' | 'campaigns' | 'sales', boolean>>
+  modules?: Partial<Record<ReportModule, boolean>>
 }
 
 export type Validated = { ok: true; spec: ReportSpec; source: SourceSpec } | { ok: false; error: string }
@@ -87,7 +93,10 @@ const fieldsOf = (s: SourceSpec) => new Map(s.fields.map(f => [f.key, f]))
 
 /** True when the role (and the modules on) let it see the source. */
 export function sourceVisible(s: SourceSpec, ctx: ValidCtx): boolean {
-  if (s.module && ctx.modules && ctx.modules[s.module] === false) return false
+  if (s.module && ctx.modules) {
+    const needed = Array.isArray(s.module) ? s.module : [s.module]
+    if (needed.every(m => ctx.modules![m] === false)) return false
+  }
   return !ctx.role || can(ctx.role, s.area, 'view')
 }
 
@@ -138,6 +147,16 @@ export function validateSpec(input: unknown, ctx: ValidCtx = {}): Validated {
     if ((f.type === 'number' || f.type === 'money') && !s.bands) return { ok: false, error: `Per dividere per “${f.label}” scrivi le fasce` }
   }
   if (new Set(spec.split.map(s => s.field)).size !== spec.split.length) return { ok: false, error: 'Due divisioni uguali' }
+
+  if (spec.only) {
+    const f = fields.get(spec.only.field)
+    if (!f || f.type === 'number' || f.type === 'money' || f.type === 'date') return { ok: false, error: 'Filtro sui valori non valido' }
+    if (!fieldAllowed(f, ctx)) return { ok: false, error: 'Il tuo ruolo non vede questi dati' }
+  }
+  if (spec.top !== undefined) {
+    if (spec.split.length !== 1 || spec.split[0].grain) return { ok: false, error: '“Solo i primi” vale con una sola divisione che non sia una data' }
+    if (['line', 'map', 'number', 'pivot'].includes(spec.chart.type)) return { ok: false, error: '“Solo i primi” vale per barre, torta e tabella' }
+  }
 
   const region = spec.split.find(s => s.field.endsWith('region'))
   switch (spec.chart.type) {

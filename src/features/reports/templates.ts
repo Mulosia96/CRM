@@ -1,7 +1,7 @@
 import type { Modules } from '@/db/schema'
 import type { RoleGrant } from '@/features/members/permissions'
 import { validateSpec, type ReportSpec } from './spec'
-import type { SourceSpec } from './catalog'
+import type { SourceKey, SourceSpec } from './catalog'
 
 // Ready-made dashboards (plan tappa 6, Task 10; design §7.3): made with one click, then changed like any other.
 // Each tile becomes a saved report of its own. "Trattative" came with tappa 7.
@@ -14,7 +14,29 @@ export type TemplateTile = {
   /** A module the tile needs beyond its source (e.g. the loyalty level of people). */
   needs?: 'orders' | 'loyalty' | 'campaigns' | 'sales'
 }
-export type DashboardTemplate = { key: string; name: string; description: string; tiles: TemplateTile[] }
+export type TemplateGroup = 'vendite' | 'clienti' | 'email' | 'eventi' | 'team'
+export const TEMPLATE_GROUPS: { key: TemplateGroup; label: string }[] = [
+  { key: 'vendite', label: 'Vendite' },
+  { key: 'clienti', label: 'Clienti' },
+  { key: 'email', label: 'Email e liste' },
+  { key: 'eventi', label: 'Eventi' },
+  { key: 'team', label: 'Team' },
+]
+
+/** "Vedi i numeri" from a page (an event, a campaign…): the field each source names that thing with. */
+export type TemplateFocus = { label: string; fields: Partial<Record<SourceKey, string>> }
+
+export type DashboardTemplate = {
+  key: string
+  name: string
+  description: string
+  group: TemplateGroup
+  /** The source whose rows say the template has something to show, and what to do when it has none. */
+  data: { source: SourceKey; empty: string }
+  /** By URL parameter (`?evento=Fiera`): the dashboard of one thing, with only the tiles about it. */
+  focus?: Record<string, TemplateFocus>
+  tiles: TemplateTile[]
+}
 
 const year = { preset: '12m' } as const
 const month = { preset: '30g' } as const
@@ -25,6 +47,8 @@ const always = { preset: 'tutto' } as const
 export const DASHBOARD_TEMPLATES: DashboardTemplate[] = [
   {
     key: 'trattative',
+    group: 'vendite',
+    data: { source: 'deals', empty: 'Crea la prima trattativa per vedere questi numeri.' },
     name: 'Trattative',
     description: 'Quanto c’è in ballo e in quale fase, cosa si vince ogni mese, chi chiude di più, perché si perde.',
     tiles: [
@@ -86,6 +110,8 @@ export const DASHBOARD_TEMPLATES: DashboardTemplate[] = [
   },
   {
     key: 'vendite',
+    group: 'vendite',
+    data: { source: 'orders', empty: 'Registra il primo ordine per vedere questi numeri.' },
     name: 'Vendite',
     description: 'Quanto vendi, come cambia mese per mese, da quali canali e prodotti, in quali regioni.',
     tiles: [
@@ -141,6 +167,8 @@ export const DASHBOARD_TEMPLATES: DashboardTemplate[] = [
   },
   {
     key: 'clienti',
+    group: 'clienti',
+    data: { source: 'contacts', empty: 'Aggiungi o importa i tuoi contatti per vedere questi numeri.' },
     name: 'Clienti',
     description: 'Quanti clienti nuovi arrivano, da dove, dove vivono, quanto spendono e quanti tornano.',
     tiles: [
@@ -186,6 +214,8 @@ export const DASHBOARD_TEMPLATES: DashboardTemplate[] = [
   },
   {
     key: 'fedelta',
+    group: 'clienti',
+    data: { source: 'loyalty', empty: 'Dai i primi punti fedeltà per vedere questi numeri.' },
     name: 'Fedeltà',
     description: 'Gli iscritti per livello, i punti dati e riscattati, i premi più richiesti.',
     tiles: [
@@ -242,6 +272,8 @@ export const DASHBOARD_TEMPLATES: DashboardTemplate[] = [
   },
   {
     key: 'campagne',
+    group: 'email',
+    data: { source: 'emails', empty: 'Manda la prima campagna per vedere questi numeri.' },
     name: 'Campagne e automazioni',
     description: 'Le email inviate, quante si aprono e si cliccano, gli iscritti alle liste, le persone nelle automazioni.',
     tiles: [
@@ -277,9 +309,306 @@ export const DASHBOARD_TEMPLATES: DashboardTemplate[] = [
       },
     ],
   },
+  {
+    key: 'aziende',
+    name: 'Aziende',
+    description: 'Le aziende per fase, regione e settore, quante ne arrivano ogni mese, le dieci che spendono di più.',
+    group: 'clienti',
+    data: { source: 'companies', empty: 'Aggiungi le aziende dei tuoi clienti per vedere questi numeri.' },
+    tiles: [
+      { name: 'Aziende per fase', width: 6, height: 2, spec: { source: 'companies', measure: { op: 'count' }, split: [{ field: 'stage' }], chart: { type: 'pie', donut: true } } },
+      {
+        name: 'Aziende nuove ogni mese',
+        width: 6,
+        height: 2,
+        spec: { source: 'companies', measure: { op: 'count' }, split: [{ field: 'created_at', grain: 'month' }], period: year, chart: { type: 'line' } },
+      },
+      { name: 'Aziende per regione', width: 6, height: 2, spec: { source: 'companies', measure: { op: 'count' }, split: [{ field: 'region' }], chart: { type: 'map' } } },
+      {
+        name: 'Aziende per settore',
+        width: 6,
+        height: 2,
+        spec: { source: 'companies', measure: { op: 'count' }, split: [{ field: 'industry' }], top: 10, chart: { type: 'bar', horizontal: true } },
+      },
+      {
+        name: 'Le 10 aziende che spendono di più',
+        width: 12,
+        height: 2,
+        needs: 'orders',
+        spec: { source: 'companies', measure: { op: 'sum', field: 'spent' }, split: [{ field: 'name' }], top: 10, chart: { type: 'bar', horizontal: true } },
+      },
+    ],
+  },
+  {
+    key: 'prodotti',
+    name: 'Prodotti',
+    description: 'I prodotti più venduti, dagli ordini e dai preventivi accettati, l’incasso nel tempo, quelli comprati insieme.',
+    group: 'vendite',
+    data: { source: 'products', empty: 'Registra un ordine o un preventivo accettato per vedere questi numeri.' },
+    tiles: [
+      { name: 'Incasso dei prodotti', width: 6, height: 1, spec: { source: 'products', measure: { ready: 'revenue' }, split: [], period: year, chart: { type: 'number' } } },
+      { name: 'Clienti che hanno comprato', width: 6, height: 1, spec: { source: 'products', measure: { ready: 'customers' }, split: [], period: year, chart: { type: 'number' } } },
+      {
+        name: 'I 10 prodotti più venduti',
+        width: 6,
+        height: 2,
+        spec: { source: 'products', measure: { ready: 'sold' }, split: [{ field: 'product' }], top: 10, period: year, chart: { type: 'bar', horizontal: true } },
+      },
+      {
+        name: 'Incasso ogni mese',
+        width: 6,
+        height: 2,
+        spec: { source: 'products', measure: { ready: 'revenue' }, split: [{ field: 'sold_at', grain: 'month' }], period: year, chart: { type: 'line' } },
+      },
+      {
+        name: 'Clienti per prodotto',
+        width: 6,
+        height: 2,
+        spec: { source: 'products', measure: { ready: 'customers' }, split: [{ field: 'product' }], top: 10, period: year, chart: { type: 'bar', horizontal: true } },
+      },
+      {
+        name: 'Prodotti comprati insieme',
+        width: 6,
+        height: 2,
+        needs: 'orders',
+        spec: { source: 'product_pairs', measure: { ready: 'orders' }, split: [{ field: 'pair' }], top: 10, period: year, chart: { type: 'bar', horizontal: true } },
+      },
+    ],
+  },
+  {
+    key: 'email',
+    name: 'Email',
+    description: 'Consegnate, aperte, cliccate e disiscrizioni: per campagna, per tipo di campagna e nel tempo, con il giorno e l’ora dei clic.',
+    group: 'email',
+    data: { source: 'emails', empty: 'Manda la prima campagna per vedere questi numeri.' },
+    focus: { campagna: { label: 'campagna', fields: { emails: 'from' } } },
+    tiles: [
+      { name: 'Consegnate', width: 3, height: 1, spec: { source: 'emails', measure: { ready: 'delivered' }, split: [], period: month, chart: { type: 'number' } } },
+      { name: 'Tasso di apertura', width: 3, height: 1, spec: { source: 'emails', measure: { ready: 'open_rate' }, split: [], period: month, chart: { type: 'number' } } },
+      { name: 'Tasso di clic', width: 3, height: 1, spec: { source: 'emails', measure: { ready: 'click_rate' }, split: [], period: month, chart: { type: 'number' } } },
+      {
+        name: 'Tasso di disiscrizione',
+        width: 3,
+        height: 1,
+        spec: { source: 'emails', measure: { ready: 'unsubscribe_rate' }, split: [], period: month, chart: { type: 'number' } },
+      },
+      {
+        name: 'Aperte ogni settimana',
+        width: 6,
+        height: 2,
+        spec: { source: 'emails', measure: { ready: 'opened' }, split: [{ field: 'sent_at', grain: 'week' }], period: quarter, chart: { type: 'line' } },
+      },
+      {
+        name: 'Cliccate ogni settimana',
+        width: 6,
+        height: 2,
+        spec: { source: 'emails', measure: { ready: 'clicked' }, split: [{ field: 'sent_at', grain: 'week' }], period: quarter, chart: { type: 'line' } },
+      },
+      {
+        name: 'Tasso di apertura per campagna',
+        width: 6,
+        height: 2,
+        spec: { source: 'emails', measure: { ready: 'open_rate' }, split: [{ field: 'from' }], top: 10, period: quarter, chart: { type: 'bar', horizontal: true } },
+      },
+      {
+        name: 'Tasso di clic per tipo di campagna',
+        width: 6,
+        height: 2,
+        spec: { source: 'emails', measure: { ready: 'click_rate' }, split: [{ field: 'campaign_kind' }], period: year, chart: { type: 'bar' } },
+      },
+      {
+        name: 'Clic per giorno della settimana',
+        width: 6,
+        height: 2,
+        spec: { source: 'emails', measure: { ready: 'clicked' }, split: [{ field: 'weekday' }], period: year, chart: { type: 'bar' } },
+      },
+      { name: 'Clic per ora dell’invio', width: 6, height: 2, spec: { source: 'emails', measure: { ready: 'clicked' }, split: [{ field: 'hour' }], period: year, chart: { type: 'bar' } } },
+    ],
+  },
+  {
+    key: 'liste',
+    name: 'Liste e moduli',
+    description: 'Gli iscritti di ogni lista, le iscrizioni e le uscite ogni mese, da dove arrivano, gli invii dei moduli del sito.',
+    group: 'email',
+    data: { source: 'lists', empty: 'Crea una lista e iscrivi le prime persone per vedere questi numeri.' },
+    focus: { lista: { label: 'lista', fields: { lists: 'list' } }, modulo: { label: 'modulo', fields: { forms: 'form' } } },
+    tiles: [
+      {
+        name: 'Iscritte ora per lista',
+        width: 6,
+        height: 2,
+        spec: { source: 'lists', measure: { ready: 'subscribed' }, split: [{ field: 'list' }], chart: { type: 'bar', horizontal: true } },
+      },
+      {
+        name: 'Iscrizioni ogni mese',
+        width: 6,
+        height: 2,
+        spec: { source: 'lists', measure: { op: 'count' }, split: [{ field: 'subscribed_at', grain: 'month' }], period: year, chart: { type: 'line' } },
+      },
+      {
+        name: 'Disiscrizioni dalle email ogni mese',
+        width: 6,
+        height: 2,
+        needs: 'campaigns',
+        spec: { source: 'emails', measure: { ready: 'unsubscribed' }, split: [{ field: 'sent_at', grain: 'month' }], period: year, chart: { type: 'bar' } },
+      },
+      {
+        name: 'Da dove arrivano gli iscritti',
+        width: 6,
+        height: 2,
+        spec: { source: 'lists', measure: { op: 'count' }, split: [{ field: 'origin' }], period: year, chart: { type: 'pie', donut: true } },
+      },
+      {
+        name: 'Invii dei moduli ogni mese',
+        width: 6,
+        height: 2,
+        spec: { source: 'forms', measure: { op: 'count' }, split: [{ field: 'submitted_at', grain: 'month' }], period: year, chart: { type: 'bar' } },
+      },
+      {
+        name: 'Persone nuove dai moduli, per modulo',
+        width: 6,
+        height: 2,
+        spec: { source: 'forms', measure: { ready: 'new_people' }, split: [{ field: 'form' }], period: year, chart: { type: 'bar', horizontal: true } },
+      },
+    ],
+  },
+  {
+    key: 'eventi',
+    name: 'Eventi',
+    description: 'Invitati, iscritti e presenti per evento, la presenza nel tempo, le persone nuove portate dagli eventi.',
+    group: 'eventi',
+    data: { source: 'events', empty: 'Crea il primo evento e aggiungi le persone per vedere questi numeri.' },
+    focus: { evento: { label: 'evento', fields: { events: 'event' } } },
+    tiles: [
+      { name: 'Presenti', width: 6, height: 1, spec: { source: 'events', measure: { ready: 'present' }, split: [], period: year, chart: { type: 'number' } } },
+      {
+        name: 'Persone nuove dagli eventi',
+        width: 6,
+        height: 1,
+        spec: { source: 'events', measure: { ready: 'new_people' }, split: [], period: year, chart: { type: 'number' } },
+      },
+      {
+        name: 'Invitate, iscritte e presenti per evento',
+        width: 12,
+        height: 2,
+        spec: { source: 'events', measure: { op: 'count' }, split: [{ field: 'event' }, { field: 'status' }], period: year, chart: { type: 'bar', stacked: true } },
+      },
+      {
+        name: 'Presenza per evento',
+        width: 6,
+        height: 2,
+        spec: { source: 'events', measure: { ready: 'presence_rate' }, split: [{ field: 'event' }], period: year, chart: { type: 'bar', horizontal: true } },
+      },
+      {
+        name: 'Presenza nel tempo',
+        width: 6,
+        height: 2,
+        spec: { source: 'events', measure: { ready: 'presence_rate' }, split: [{ field: 'event_on', grain: 'month' }], period: year, chart: { type: 'line' } },
+      },
+    ],
+  },
+  {
+    key: 'fasi',
+    name: 'Fasi del lead',
+    description: 'Quante persone ci sono in ogni fase, quante passano da una all’altra e in quanto tempo, chi è fermo da troppo.',
+    group: 'clienti',
+    data: { source: 'contacts', empty: 'Aggiungi o importa i tuoi contatti per vedere questi numeri.' },
+    tiles: [
+      {
+        name: 'Clienti su persone entrate',
+        width: 6,
+        height: 1,
+        spec: { source: 'stages', measure: { ready: 'customer_rate' }, split: [], period: year, chart: { type: 'number' } },
+      },
+      { name: 'Diventate clienti', width: 6, height: 1, spec: { source: 'stages', measure: { ready: 'new_customers' }, split: [], period: year, chart: { type: 'number' } } },
+      { name: 'Persone per fase oggi', width: 6, height: 2, spec: { source: 'contacts', measure: { op: 'count' }, split: [{ field: 'stage' }], chart: { type: 'bar' } } },
+      {
+        name: 'Il percorso tra le fasi',
+        width: 6,
+        height: 2,
+        spec: { source: 'stages', measure: { ready: 'people' }, split: [{ field: 'move' }], top: 15, period: year, chart: { type: 'bar', horizontal: true } },
+      },
+      {
+        name: 'Tempo tipico prima del passaggio (giorni)',
+        width: 6,
+        height: 2,
+        spec: { source: 'stages', measure: { ready: 'typical_days' }, split: [{ field: 'move' }], top: 15, period: year, chart: { type: 'bar', horizontal: true } },
+      },
+      {
+        name: 'Diventate clienti ogni mese',
+        width: 6,
+        height: 2,
+        spec: { source: 'stages', measure: { ready: 'new_customers' }, split: [{ field: 'moved_at', grain: 'month' }], period: year, chart: { type: 'line' } },
+      },
+      {
+        name: 'Da quanto sono nella fase (giorni)',
+        width: 12,
+        height: 2,
+        spec: { source: 'contacts', measure: { op: 'count' }, split: [{ field: 'stage' }, { field: 'stage_days', bands: [30, 90] }], chart: { type: 'bar', stacked: true } },
+      },
+    ],
+  },
+  {
+    key: 'attivita',
+    name: 'Attività del team',
+    description: 'Cosa c’è da fare e cosa è in ritardo per ogni persona del team, quante attività si chiudono e se in tempo.',
+    group: 'team',
+    data: { source: 'tasks', empty: 'Crea la prima attività per vedere questi numeri.' },
+    tiles: [
+      { name: 'Da fare', width: 3, height: 1, spec: { source: 'tasks', measure: { ready: 'open' }, split: [], period: always, chart: { type: 'number' } } },
+      { name: 'In ritardo', width: 3, height: 1, spec: { source: 'tasks', measure: { ready: 'late' }, split: [], period: always, chart: { type: 'number' } } },
+      { name: 'Fatte in tempo', width: 3, height: 1, spec: { source: 'tasks', measure: { ready: 'on_time_rate' }, split: [], period: quarter, chart: { type: 'number' } } },
+      {
+        name: 'Giorni medi per farle',
+        width: 3,
+        height: 1,
+        spec: { source: 'tasks', measure: { ready: 'avg_days_to_done' }, split: [], period: quarter, chart: { type: 'number' } },
+      },
+      {
+        name: 'Da fare per persona, in ritardo o no',
+        width: 6,
+        height: 2,
+        spec: { source: 'tasks', measure: { ready: 'open' }, split: [{ field: 'assignee' }, { field: 'late' }], period: always, chart: { type: 'bar', stacked: true, horizontal: true } },
+      },
+      {
+        name: 'Fatte ogni settimana',
+        width: 6,
+        height: 2,
+        spec: { source: 'tasks', measure: { ready: 'done' }, split: [{ field: 'done_at', grain: 'week' }], period: quarter, chart: { type: 'line' } },
+      },
+      {
+        name: 'Fatte in tempo per persona',
+        width: 6,
+        height: 2,
+        spec: { source: 'tasks', measure: { ready: 'on_time_rate' }, split: [{ field: 'assignee' }], period: quarter, chart: { type: 'bar', horizontal: true } },
+      },
+      { name: 'Da fare per priorità', width: 6, height: 2, spec: { source: 'tasks', measure: { ready: 'open' }, split: [{ field: 'priority' }], period: always, chart: { type: 'pie' } } },
+    ],
+  },
 ]
 
 /** The tiles of a template that the account has on and the role can see; a template with none left is not offered. */
 export function templateTiles(t: DashboardTemplate, ctx: { role: RoleGrant; modules: Partial<Modules>; catalog?: SourceSpec[] }): TemplateTile[] {
   return t.tiles.filter(tile => (!tile.needs || ctx.modules[tile.needs] !== false) && validateSpec(tile.spec, ctx).ok)
+}
+
+/** The template kept to one thing ("Vedi i numeri" of an event, a campaign…): only the tiles about it, each with `only`. Null when the template has no such focus. */
+export function focusTiles(tiles: TemplateTile[], t: DashboardTemplate, param: string, value: string): TemplateTile[] | null {
+  const focus = t.focus && Object.hasOwn(t.focus, param) ? t.focus[param] : undefined
+  if (!focus || !value.trim() || value.length > 200) return null
+  value = value.trim()
+  return tiles.flatMap(tile => {
+    const field = focus.fields[tile.spec.source]
+    return field ? [{ ...tile, spec: { ...tile.spec, only: { field, values: [value] } } }] : []
+  })
+}
+
+/** The first focus asked in the URL parameters of the template, if any. */
+export function askedFocus(t: DashboardTemplate, params: Record<string, string | string[] | undefined>): { param: string; label: string; value: string } | null {
+  for (const [param, f] of Object.entries(t.focus ?? {})) {
+    const v = params[param]
+    const value = Array.isArray(v) ? v[0] : v
+    if (value && value.trim() && value.length <= 200) return { param, label: f.label, value: value.trim() }
+  }
+  return null
 }

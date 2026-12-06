@@ -8,6 +8,7 @@ import { listMailingLists } from '@/features/mailing-lists/service'
 import { getAppContext } from '@/lib/context'
 import { EMPTY_FORM, FormEditor, Snippet } from './form-editor'
 import { PageHeader } from '@/components/layout/page-header'
+import { SeeNumbers } from '@/components/reports/see-numbers'
 
 export const metadata = { title: 'Moduli per il sito' }
 
@@ -42,10 +43,13 @@ export default async function FormsPage() {
 
       {forms.map(f => (
         <section key={f.id} className="space-y-4 rounded-lg border p-4">
-          <h2 className="text-lg font-semibold">
-            {f.name}
-            {!f.active && <span className="ml-2 text-sm font-normal text-muted-foreground">(disattivato)</span>}
-          </h2>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-lg font-semibold">
+              {f.name}
+              {!f.active && <span className="ml-2 text-sm font-normal text-muted-foreground">(disattivato)</span>}
+            </h2>
+            {can(ctx.role, 'reports', 'view') && <SeeNumbers template="liste" param="modulo" value={f.name} size="sm" />}
+          </div>
           <Snippet code={`<div data-crm-form="${f.id}"></div><script src="${origin}/f/${f.id}" async></script>`} />
           <details>
             <summary className="cursor-pointer text-sm font-medium">{canManage ? 'Modifica' : 'Impostazioni del modulo'}</summary>

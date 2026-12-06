@@ -3,7 +3,6 @@ import { EmptyState } from '@/components/layout/empty-state'
 import { PageHeader } from '@/components/layout/page-header'
 import { Panel } from '@/components/layout/panel'
 import { NewDashboardButton } from '@/components/reports/new-dashboard'
-import { TemplateButton } from '@/components/reports/template-button'
 import { Button } from '@/components/ui/button'
 import { withUserDb } from '@/db/client'
 import { can } from '@/features/members/permissions'
@@ -27,7 +26,7 @@ export default async function ReportsPage({ searchParams }: PageProps<'/report'>
     reports: await listReports(tx, ctx.account.id),
   }))
   const vctx = { role: ctx.role, modules: ctx.account.modules }
-  const templates = canEdit ? DASHBOARD_TEMPLATES.map(t => ({ ...t, count: templateTiles(t, vctx).length })).filter(t => t.count > 0) : []
+  const templates = DASHBOARD_TEMPLATES.map(t => ({ ...t, count: templateTiles(t, vctx).length })).filter(t => t.count > 0)
   return (
     <div className="mx-auto max-w-5xl space-y-4 p-4 md:p-6">
       <PageHeader
@@ -69,17 +68,21 @@ export default async function ReportsPage({ searchParams }: PageProps<'/report'>
         )}
       </Panel>
       {templates.length > 0 && (
-        <Panel title="Dashboard pronte">
-          <p className="-mt-2 mb-3 text-sm text-muted-foreground">Un clic e hai la dashboard con i suoi report: poi la cambi come vuoi.</p>
-          <ul className="grid gap-3 sm:grid-cols-2">
+        <Panel
+          title="Report pronti"
+          actions={
+            <Button variant="outline" size="sm" nativeButton={false} render={<Link href="/report/pronti" />}>
+              Tutti i report pronti
+            </Button>
+          }
+        >
+          <p className="-mt-2 mb-3 text-sm text-muted-foreground">I numeri di ogni parte del CRM, già riempiti con i tuoi dati: aprili e, se ti servono spesso, tienili.</p>
+          <ul className="flex flex-wrap gap-2">
             {templates.map(t => (
-              <li key={t.key} className="flex flex-col gap-2 rounded-lg border p-3">
-                <div className="flex-1">
-                  <p className="font-medium">{t.name}</p>
-                  <p className="text-sm text-muted-foreground">{t.description}</p>
-                  <p className="mt-1 text-xs text-muted-foreground">{t.count === 1 ? '1 riquadro' : `${t.count} riquadri`}</p>
-                </div>
-                <TemplateButton templateKey={t.key} name={t.name} />
+              <li key={t.key}>
+                <Link href={`/report/pronti/${t.key}`} className="inline-block rounded-full border px-3 py-1 text-sm hover:bg-muted">
+                  {t.name}
+                </Link>
               </li>
             ))}
           </ul>

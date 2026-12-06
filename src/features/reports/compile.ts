@@ -13,6 +13,8 @@ export type CompileOpts = {
   loyalty?: LoyaltyProgram
   /** WHERE on the people (FROM contacts) or companies (FROM companies) of the report, from a filter or a segment. */
   entityFilter?: SQL
+  /** The modules on: a source made of more parts leaves out the ones off. */
+  modules?: Partial<Record<'orders' | 'sales', boolean>>
   /** Only the people subscribed to this list. */
   listId?: string
   /** Period of the dashboard, instead of the one of the report. */
@@ -101,9 +103,14 @@ function sourceSql(key: SourceKey, o: CompileOpts, defs: Record<string, string>)
             sql`(select coalesce(sum(o.total_cents), 0) from orders o where o.account_id = ${acc} and o.contact_id = contacts.id and o.status = 'completed')`,
           ),
           order_count: sql`(select count(*) from orders o where o.account_id = ${acc} and o.contact_id = contacts.id and o.status = 'completed')`,
+          stage_days: sql`extract(epoch from (now() - sm.last_at)) / 86400.0`,
           ...custom('contacts'),
         },
-        joins: { tag: tagJoin(acc, 'contact', sql`contacts.id`) },
+        joins: {
+          tag: tagJoin(acc, 'contact', sql`contacts.id`),
+          // Since when the person is in its stage: the last move, logged or estimated (stage_moves, migration 0097).
+          stage_days: sql`left join (select contact_id, max(moved_at) as last_at from public.stage_moves(${acc}) group by contact_id) sm on sm.contact_id = contacts.id`,
+        },
         ready: {},
       }
     case 'companies':
@@ -114,6 +121,7 @@ function sourceSql(key: SourceKey, o: CompileOpts, defs: Record<string, string>)
         date: local(sql`companies.created_at`),
         fields: {
           created_at: local(sql`companies.created_at`),
+          name: sql`companies.name`,
           industry: tidy(sql`companies.industry`),
           stage: sql`companies.stage`,
           city: tidy(sql`companies.address ->> 'city'`),
@@ -200,7 +208,10 @@ function sourceSql(key: SourceKey, o: CompileOpts, defs: Record<string, string>)
           sent_at: local(sql`coalesce(email_messages.sent_at, email_messages.queued_at)`),
           from: sql`case when email_messages.kind = 'automation' then au.name else cm.name end`,
           kind: sql`email_messages.kind`,
+          campaign_kind: sql`cm.kind`,
           status: sql`email_messages.status`,
+          weekday: sql`extract(isodow from ${local(sql`coalesce(email_messages.sent_at, email_messages.queued_at)`)})::int`,
+          hour: sql`to_char(${local(sql`coalesce(email_messages.sent_at, email_messages.queued_at)`)}, 'HH24')`,
           clicks: sql`email_messages.clicks`,
           ...personFields('person.'),
         },
@@ -210,8 +221,11 @@ function sourceSql(key: SourceKey, o: CompileOpts, defs: Record<string, string>)
           opened: n(OUTCOME_FILTER.opened),
           clicked: n(OUTCOME_FILTER.clicked),
           unsubscribed: n(OUTCOME_FILTER.unsubscribed),
+          complained: n(OUTCOME_FILTER.complained),
           open_rate: sql`100.0 * ${n(OUTCOME_FILTER.opened)} / nullif(${base}, 0)`,
           click_rate: sql`100.0 * ${n(OUTCOME_FILTER.clicked)} / nullif(${base}, 0)`,
+          unsubscribe_rate: sql`100.0 * ${n(OUTCOME_FILTER.unsubscribed)} / nullif(${base}, 0)`,
+          complaint_rate: sql`100.0 * ${n(OUTCOME_FILTER.complained)} / nullif(${base}, 0)`,
         },
       }
     }
@@ -310,6 +324,144 @@ function sourceSql(key: SourceKey, o: CompileOpts, defs: Record<string, string>)
         },
         ready: {},
       }
+    case 'events': {
+      const signed = sql`event_people.status in ('registered','present')`
+      return {
+        from: sql`event_people join events ev on ev.id = event_people.event_id ${PERSON_JOIN(acc, sql`event_people.contact_id`)}`,
+        where: sql`event_people.account_id = ${acc} and ev.account_id = ${acc}`,
+        entity: sql`event_people.contact_id`,
+        date: sql`ev.starts_on::timestamp`,
+        fields: {
+          event_on: sql`ev.starts_on::timestamp`,
+          event: sql`ev.name`,
+          type: sql`ev.type`,
+          status: sql`event_people.status`,
+          ...personFields('person.'),
+        },
+        ready: {
+          registered: sql`count(*) filter (where ${signed})`,
+          present: sql`count(*) filter (where event_people.status = 'present')`,
+          presence_rate: sql`100.0 * count(*) filter (where event_people.status = 'present') / nullif(count(*) filter (where ${signed}), 0)`,
+          new_people: sql`count(distinct event_people.contact_id) filter (where pc.source = 'event')`,
+        },
+      }
+    }
+    case 'tasks': {
+      // Late: not done and past its day, or done after it (Rome days).
+      const today = sql`(now() at time zone ${ROME})::date`
+      const doneDay = sql`(tasks.done_at at time zone ${ROME})::date`
+      const late = sql`(tasks.due_on is not null and ((tasks.status <> 'done' and tasks.due_on < ${today}) or (tasks.status = 'done' and ${doneDay} > tasks.due_on)))`
+      return {
+        from: sql`tasks`,
+        where: sql`tasks.account_id = ${acc}`,
+        entity: sql`tasks.contact_id`,
+        date: local(sql`tasks.created_at`),
+        fields: {
+          created_at: local(sql`tasks.created_at`),
+          due_on: sql`tasks.due_on::timestamp`,
+          done_at: local(sql`tasks.done_at`),
+          assignee: sql`coalesce(public.member_email(tasks.account_id, tasks.assigned_user_id), 'Nessuno')`,
+          status: sql`tasks.status`,
+          priority: sql`tasks.priority`,
+          late: sql`${late}::text`,
+          days_to_done: sql`case when tasks.status = 'done' then extract(epoch from (tasks.done_at - tasks.created_at)) / 86400.0 end`,
+        },
+        ready: {
+          open: sql`count(*) filter (where tasks.status <> 'done')`,
+          done: sql`count(*) filter (where tasks.status = 'done')`,
+          late: sql`count(*) filter (where tasks.status <> 'done' and tasks.due_on < ${today})`,
+          on_time_rate: sql`100.0 * count(*) filter (where tasks.status = 'done' and tasks.due_on is not null and ${doneDay} <= tasks.due_on) / nullif(count(*) filter (where tasks.status = 'done' and tasks.due_on is not null), 0)`,
+          avg_days_to_done: sql`avg(extract(epoch from (tasks.done_at - tasks.created_at)) / 86400.0) filter (where tasks.status = 'done')`,
+        },
+      }
+    }
+    case 'stages':
+      return {
+        from: sql`public.stage_moves(${acc}) sm ${PERSON_JOIN(acc, sql`sm.contact_id`)}`,
+        where: sql`true`,
+        entity: sql`sm.contact_id`,
+        date: local(sql`sm.moved_at`),
+        fields: {
+          moved_at: local(sql`sm.moved_at`),
+          move: sql`coalesce(sm.from_stage, 'new') || '>' || sm.to_stage`,
+          from: sql`coalesce(sm.from_stage, 'new')`,
+          to: sql`sm.to_stage`,
+          estimated: sql`sm.estimated::text`,
+          days_before: sql`sm.days_before`,
+          ...personFields('person.'),
+        },
+        ready: {
+          people: sql`count(distinct sm.contact_id)`,
+          new_customers: sql`count(distinct sm.contact_id) filter (where sm.to_stage = 'customer')`,
+          customer_rate: sql`100.0 * count(distinct sm.contact_id) filter (where sm.to_stage = 'customer') / nullif(count(distinct sm.contact_id) filter (where sm.from_stage is null), 0)`,
+          // The typical time (choice 3A): the median, that rare cases do not pull.
+          typical_days: sql`percentile_cont(0.5) within group (order by sm.days_before) filter (where sm.from_stage is not null)`,
+        },
+      }
+    case 'forms':
+      return {
+        from: sql`timeline_events fe ${PERSON_JOIN(acc, sql`fe.entity_id`)} left join forms fm on fm.id::text = fe.data ->> 'formId' and fm.account_id = ${acc}`,
+        where: sql`fe.account_id = ${acc} and fe.kind = 'form' and fe.entity_type = 'contact'`,
+        entity: sql`fe.entity_id`,
+        date: local(sql`fe.occurred_at`),
+        fields: {
+          submitted_at: local(sql`fe.occurred_at`),
+          form: sql`coalesce(fm.name, fe.data ->> 'formName')`,
+          // New: the person was made by this submission (a few minutes before it at most).
+          new_person: sql`(pc.created_at >= fe.occurred_at - interval '5 minutes')::text`,
+          ...personFields('person.'),
+        },
+        ready: {
+          people: sql`count(distinct fe.entity_id)`,
+          new_people: sql`count(distinct fe.entity_id) filter (where pc.created_at >= fe.occurred_at - interval '5 minutes')`,
+        },
+      }
+    case 'products': {
+      // Sold (choice 7A): the lines of completed orders and of accepted quotes; a module off leaves its part out.
+      const parts: SQL[] = []
+      if (o.modules?.orders !== false)
+        parts.push(sql`select ol.name, o.ordered_at as sold_at, 'order' as origin, ol.quantity::numeric as quantity,
+            (ol.quantity * ol.unit_price_cents)::numeric as cents, o.contact_id
+          from order_lines ol join orders o on o.id = ol.order_id
+          where ol.account_id = ${acc} and o.account_id = ${acc} and o.status = 'completed' and not ol.is_reward`)
+      if (o.modules?.sales !== false)
+        parts.push(sql`select ql.name, coalesce(q.answered_at, q.sent_at) as sold_at, 'quote' as origin, ql.quantity::numeric as quantity,
+            round(ql.quantity * ql.unit_price_cents * (100 - ql.discount_percent) / 100.0) as cents, q.contact_id
+          from quote_lines ql join quotes q on q.id = ql.quote_id
+          where ql.account_id = ${acc} and q.account_id = ${acc} and q.deleted_at is null and q.status = 'accepted'`)
+      const union = parts.length ? sql.join(parts, sql` union all `) : sql`select null::text as name, null::timestamptz as sold_at, null::text as origin, 0::numeric as quantity, 0::numeric as cents, null::uuid as contact_id where false`
+      return {
+        from: sql`(${union}) pl`,
+        where: sql`true`,
+        entity: sql`pl.contact_id`,
+        date: local(sql`pl.sold_at`),
+        fields: {
+          product: tidy(sql`pl.name`),
+          sold_at: local(sql`pl.sold_at`),
+          origin: sql`pl.origin`,
+          quantity: sql`pl.quantity`,
+          amount: euro(sql`pl.cents`),
+        },
+        ready: {
+          customers: sql`count(distinct pl.contact_id)`,
+          sold: sql`coalesce(sum(pl.quantity), 0)`,
+          revenue: euro(sql`coalesce(sum(pl.cents), 0)`),
+        },
+      }
+    }
+    case 'product_pairs':
+      return {
+        from: sql`order_lines pa join order_lines pb on pb.order_id = pa.order_id and pb.account_id = ${acc}
+          and ${tidy(sql`pa.name`)} < ${tidy(sql`pb.name`)} join orders on orders.id = pa.order_id`,
+        where: sql`pa.account_id = ${acc} and orders.account_id = ${acc} and orders.status = 'completed' and not pa.is_reward and not pb.is_reward`,
+        entity: sql`orders.contact_id`,
+        date: local(sql`orders.ordered_at`),
+        fields: {
+          pair: sql`${tidy(sql`pa.name`)} || ' + ' || ${tidy(sql`pb.name`)}`,
+          ordered_at: local(sql`orders.ordered_at`),
+        },
+        ready: { orders: sql`count(distinct orders.id)` },
+      }
     case 'lists':
       return {
         from: sql`list_subscriptions join mailing_lists ml on ml.id = list_subscriptions.list_id`,
@@ -391,6 +543,14 @@ function base(spec: ReportSpec, o: CompileOpts, customTypes: Record<string, stri
         : sql`exists (select 1 from contacts where contacts.id = ${src.entity} and contacts.account_id = ${o.accountId} and ${o.entityFilter})`,
     )
   }
+  if (spec.only) {
+    const col = src.fields[spec.only.field]
+    if (!col) throw new Error(`campo sconosciuto: ${spec.only.field}`)
+    where.push(sql`(${col})::text in (${sql.join(
+      spec.only.values.map(v => sql`${v}`),
+      sql`, `,
+    )})`)
+  }
   if (o.listId) {
     where.push(
       sql`exists (select 1 from list_subscriptions ls where ls.account_id = ${o.accountId} and ls.list_id = ${o.listId} and ls.contact_id = ${src.entity} and ls.status = 'subscribed')`,
@@ -405,8 +565,13 @@ export function compileReport(spec: ReportSpec, o: CompileOpts, customTypes: Rec
   const keys = spec.split.map((s, i) => sql`${splitSql(s, src)} as ${sql.raw(`k${i}`)}`)
   const select = [...keys, sql`(${measureSql(spec, src)})::float8 as v`]
   const groupBy = spec.split.length ? sql` group by ${sql.raw(spec.split.map((_, i) => String(i + 1)).join(', '))}` : sql``
-  const orderBy = spec.split.length ? sql` order by ${sql.raw(spec.split.map((_, i) => `${i + 1} nulls last`).join(', '))}` : sql``
-  return sql`select ${sql.join(select, sql`, `)} from ${from} where ${sql.join(where, sql` and `)}${groupBy}${orderBy} limit ${o.limit}`
+  const orderBy = spec.top
+    ? sql` order by v desc nulls last, 1 nulls last`
+    : spec.split.length
+      ? sql` order by ${sql.raw(spec.split.map((_, i) => `${i + 1} nulls last`).join(', '))}`
+      : sql``
+  const limit = spec.top ? Math.min(spec.top, o.limit) : o.limit
+  return sql`select ${sql.join(select, sql`, `)} from ${from} where ${sql.join(where, sql` and `)}${groupBy}${orderBy} limit ${limit}`
 }
 
 /**
@@ -421,4 +586,10 @@ export function compilePeople(spec: ReportSpec, o: CompileOpts, keys: (string | 
     where.push(k === null ? sql`${splitSql(s, src)} is null` : sql`${splitSql(s, src)} = ${k}`)
   })
   return sql`select distinct ${src.entity} as id from ${from} where ${sql.join(where, sql` and `)} and ${src.entity} is not null limit ${o.limit}`
+}
+
+/** Whether a source has any row at all for the account ("Report pronti" says what to do when it has none). */
+export function compileExists(key: SourceKey, o: Pick<CompileOpts, 'accountId' | 'now' | 'modules'>): SQL {
+  const src = sourceSql(key, { ...o, limit: 1 }, {})
+  return sql`select exists (select 1 from ${src.from} where ${src.where}) as yes`
 }
