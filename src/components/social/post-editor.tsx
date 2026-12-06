@@ -75,11 +75,13 @@ async function uploadFile(postId: string, file: File, d: { width: number | null;
   return done.ok ? null : done.error
 }
 
+const NO_MEDIA: EditorMedia[] = []
+
 /** New or changed post (tappa 16, Task 1): channels, text (also per channel), photos or a video, link, day and time. */
 export function PostEditor({
   postId,
   initial,
-  media: initialMedia = [],
+  media: initialMedia = NO_MEDIA,
   members,
   events,
   products,
@@ -425,6 +427,8 @@ export function PostEditor({
               id="sp-files"
               type="file"
               className="sr-only"
+              tabIndex={-1}
+              aria-label="Scegli foto o video"
               multiple
               accept="image/jpeg,image/png,image/webp,video/mp4"
               onChange={e => {

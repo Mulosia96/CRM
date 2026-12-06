@@ -330,6 +330,36 @@ for (const theme of ['dark', 'light'] as const) {
     expect(await violations(page), 'manda al cliente').toEqual([])
   })
 
+  test(`the social pages have no accessibility violations, theme ${theme}`, async ({ page, loggedInOwner }) => {
+    test.setTimeout(120_000)
+    const { accountId, userId } = loggedInOwner
+    await setTheme(userId, theme)
+    const [due] = await db()`insert into public.social_posts (account_id, title, channels, body, status, scheduled_at, owner_user_id, created_by)
+      values (${accountId}, 'Saldi di febbraio', ${db().json(['facebook', 'instagram'])}, 'Saldi su tutto! #saldi', 'scheduled', now() - interval '1 hour', ${userId}, ${userId}) returning id`
+    await db()`insert into public.social_posts (account_id, title, channels, body, status, scheduled_at, owner_user_id, created_by, published_at, stats)
+      values (${accountId}, 'Nuovi arrivi', ${db().json(['linkedin'])}, 'Sono arrivati i nuovi modelli.', 'published', now() - interval '2 days', ${userId}, ${userId}, now() - interval '2 days', ${db().json({ reach: 300 })})`
+    await db()`insert into public.social_posts (account_id, title, channels, body, status, created_by) values (${accountId}, 'Idea da finire', ${db().json(['tiktok'])}, '', 'draft', ${userId})`
+    for (const path of [
+      '/social',
+      '/social?vista=settimana',
+      '/social?vista=elenco',
+      '/social/nuovo',
+      `/social/${due.id}`,
+      `/social/${due.id}/modifica`,
+      '/social/da-pubblicare',
+      '/impostazioni/social',
+    ]) {
+      await page.goto(path)
+      await expect(page.locator('html')).toHaveClass(new RegExp(`\\b${theme}\\b`))
+      await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+      expect(await violations(page), path).toEqual([])
+    }
+    await page.goto('/social/da-pubblicare')
+    await page.getByRole('button', { name: 'Segna pubblicato' }).click()
+    await expect(page.getByRole('dialog')).toBeVisible()
+    expect(await violations(page), 'segna pubblicato').toEqual([])
+  })
+
   test(`the sign-in page has no accessibility violations, theme ${theme}`, async ({ browser }) => {
     const context = await browser.newContext()
     await context.addInitScript(t => window.localStorage.setItem('theme', t), theme)
