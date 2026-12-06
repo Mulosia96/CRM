@@ -50,18 +50,22 @@ async function signedIn(browser: Browser, email: string): Promise<Page> {
   return page
 }
 
-/** From the gallery to the summary: a template (or the empty email), a subject, a list. */
+/** Through the 5 steps to the final check: a list, a template (or the blank page), a subject, as soon as it is sent. */
 async function draftToSummary(page: Page, template: RegExp | string, subject: string, list: string) {
   await page.goto('/campagne/nuova')
-  await page.getByRole('button', { name: template }).click()
-  await page.getByLabel('Oggetto').fill(subject)
+  await page.getByRole('button', { name: 'Avanti: A chi' }).click()
   await page
     .getByRole('group', { name: 'Chi la riceve' })
     .getByRole('checkbox', { name: new RegExp(`^${list}`) })
-    .check()
-  await page.getByRole('button', { name: 'Vai al riepilogo' }).click()
+    .check({ timeout: 30_000 })
+  await page.getByRole('button', { name: 'Avanti: Contenuto' }).click()
+  await page.getByRole('button', { name: template }).click({ timeout: 30_000 })
+  await page.getByLabel('Oggetto').fill(subject)
+  await page.getByRole('button', { name: 'Avanti: Quando' }).click()
+  await expect(page.getByRole('radio', { name: /^Appena la invii/ })).toBeVisible({ timeout: 30_000 })
+  await page.getByRole('button', { name: 'Avanti: Controllo e invio' }).click()
   // The first visit compiles the page in the dev server (MJML included).
-  await expect(page.getByRole('heading', { name: 'Riepilogo' })).toBeVisible({ timeout: 30_000 })
+  await expect(page.getByText(/^Parte a /)).toBeVisible({ timeout: 30_000 })
 }
 
 test.describe('tappa 4: email, liste, eventi', () => {
@@ -121,7 +125,7 @@ test.describe('tappa 4: email, liste, eventi', () => {
     })
     const helper = await signedIn(browser, user.email)
 
-    await draftToSummary(helper, 'Email vuota', `Bozza da approvare ${run}`, 'Newsletter')
+    await draftToSummary(helper, 'Pagina bianca', `Bozza da approvare ${run}`, 'Newsletter')
     await expect(helper.getByText('La bozza è pronta. La invia chi ha il permesso di inviare le campagne.')).toBeVisible()
     await expect(helper.getByRole('button', { name: 'Invia adesso' })).toHaveCount(0)
 
@@ -205,14 +209,18 @@ test.describe('tappa 4: email, liste, eventi', () => {
     const list = await addList(accountId, 'Newsletter')
     await subscribe(accountId, list, anna.id)
 
-    await draftToSummary(page, 'Email vuota', `Programmata ${run}`, 'Newsletter')
+    await draftToSummary(page, 'Pagina bianca', `Programmata ${run}`, 'Newsletter')
     // Two minutes from now, in Italian time, as the field of the page wants it.
     const at = new Date(Date.now() + 2 * 60_000)
     const local = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Rome', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' })
       .format(at)
       .replace(' ', 'T')
-    await page.getByLabel('Oppure il giorno e l’ora (ora italiana)').fill(local)
-    await page.getByRole('button', { name: 'Programma' }).click()
+    // Step 4 holds the time; the final check schedules it.
+    await page.getByRole('link', { name: /Quando/ }).click()
+    await page.getByRole('radio', { name: /^Un giorno e un’ora/ }).check({ timeout: 30_000 })
+    await page.getByLabel('Giorno e ora (ora italiana)').fill(local)
+    await page.getByRole('button', { name: 'Avanti: Controllo e invio' }).click()
+    await page.getByRole('button', { name: /^Programma: parte / }).click({ timeout: 30_000 })
     await page.waitForURL(/\/campagne\/[0-9a-f-]{36}$/)
     await expect(page.getByRole('status').first()).toContainText('Programmata per')
 

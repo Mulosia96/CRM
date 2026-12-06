@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm'
-import { check, index, integer, jsonb, pgPolicy, pgTable, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core'
+import { boolean, check, index, integer, jsonb, pgPolicy, pgTable, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core'
 import { authenticatedRole, authUsers } from 'drizzle-orm/supabase'
 import { isMemberOf, mailPolicies, mailRole, permissionPolicies, permittedTo, sitePolicies, siteRole } from './_policies'
 import { accounts } from './accounts'
@@ -136,6 +136,8 @@ export const listSubscriptions = pgTable(
   ],
 ).enableRLS()
 
+/** What a campaign is for (tappa 11): it picks the examples, the templates shown first and the reports. */
+export type CampaignKind = 'promo' | 'newsletter' | 'event' | 'greetings' | 'other'
 export type CampaignStatus = 'draft' | 'scheduled' | 'sending' | 'sent' | 'cancelled' | 'skipped'
 export type Audience = {
   lists: string[]
@@ -154,6 +156,7 @@ export const campaigns = pgTable(
       .notNull()
       .references(() => accounts.id, { onDelete: 'cascade' }),
     name: text('name').notNull(),
+    kind: text('kind').$type<CampaignKind>().notNull().default('other'),
     status: text('status').$type<CampaignStatus>().notNull().default('draft'),
     subject: text('subject').notNull(),
     preheader: text('preheader'),
@@ -164,6 +167,10 @@ export const campaigns = pgTable(
       .default(sql`'{"lists":[],"segments":[],"excludeLists":[],"excludeSegments":[]}'::jsonb`),
     scheduledAt: timestamp('scheduled_at', { withTimezone: true }),
     sentAt: timestamp('sent_at', { withTimezone: true }),
+    /** Step 4 of a draft (tappa 11): the day and time chosen, null = as soon as it is sent. Not a schedule until step 5. */
+    plannedAt: timestamp('planned_at', { withTimezone: true }),
+    /** False for a draft made from step 1 until a template or the blank page is chosen in step 3. */
+    contentChosen: boolean('content_chosen').notNull().default(true),
     eventId: uuid('event_id').references(() => events.id, { onDelete: 'set null' }),
     /** An issue of a newsletter with a fixed cadence (tappa 5): it leaves only if approved in time. */
     automationId: uuid('automation_id').references(() => automations.id, { onDelete: 'set null' }),
@@ -182,6 +189,7 @@ export const campaigns = pgTable(
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
   },
   t => [
+    check('campaigns_kind_check', sql`${t.kind} in ('promo','newsletter','event','greetings','other')`),
     check('campaigns_status_check', sql`${t.status} in ('draft','scheduled','sending','sent','cancelled','skipped')`),
     index('campaigns_automation_idx').on(t.automationId),
     /** One issue of a newsletter per date, even with two workers. */

@@ -16,6 +16,8 @@ type Common = {
   isOwner: boolean
   mailingLists?: { id: string; name: string }[]
   ai?: boolean
+  /** Automations switched on that start by hand (contacts, only for who can switch them on). */
+  manualAutomations?: { id: string; name: string }[]
 }
 
 /** List with row selection, the bulk actions bar and the undo notice. */
@@ -42,6 +44,7 @@ export function SelectableList(props: Common & ({ entityType: 'contact'; rows: C
         mailingLists={props.mailingLists}
         onDone={onDone}
         ai={props.ai}
+        manualAutomations={props.manualAutomations}
       />
       {props.entityType === 'contact' ? (
         <ContactsTable rows={props.rows} customDefs={props.customDefs} tagsById={props.tagsById} onSelectionChange={setSelected} selectionResetKey={resetKey} />

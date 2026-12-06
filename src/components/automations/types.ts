@@ -11,8 +11,10 @@ export type Choices = {
   users: Option[]
   dateFields: Option[]
   levels: Option[]
+  /** Events of the CRM, with their dates in the name. */
+  events: Option[]
 }
-export type Allowed = { tags: boolean; lists: boolean; loyalty: boolean; orders: boolean; campaigns: boolean; sales: boolean; tasks: boolean }
+export type Allowed = { tags: boolean; lists: boolean; loyalty: boolean; orders: boolean; campaigns: boolean; sales: boolean; tasks: boolean; events: boolean }
 
 export const selectClass = 'h-9 w-full rounded-lg border border-input bg-card px-2 text-sm disabled:opacity-50'
 
@@ -29,5 +31,6 @@ export function namesOf(c: Choices) {
     emails: m(c.emails),
     users: m(c.users),
     fields: m(c.dateFields),
+    events: m(c.events),
   }
 }

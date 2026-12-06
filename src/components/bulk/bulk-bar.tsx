@@ -12,6 +12,7 @@ import type { CustomFieldDef } from '@/features/custom-fields/validate'
 import type { Tag } from '@/features/tags/service'
 import type { Notice } from './undo-notice'
 import { FillButton } from '@/components/ai/fill-dialog'
+import { EnrollByHand } from '@/components/automations/enroll-by-hand'
 
 type Props = {
   entityType: 'contact' | 'company'
@@ -25,11 +26,13 @@ type Props = {
   onDone: (notice: Notice) => void
   /** The assistant can complete and tidy the chosen contacts (plan tappa 9, Task 6). */
   ai?: boolean
+  /** Automations switched on that start by hand (plan tappa 11, Task 4). */
+  manualAutomations?: { id: string; name: string }[]
 }
 
 /** Appears when rows are selected: add a tag, change one field, delete. */
-export function BulkBar({ entityType, selected, tags, customDefs, staticSegments, isOwner, mailingLists = [], onDone, ai = false }: Props) {
-  const [mode, setMode] = useState<'none' | 'tag' | 'field' | 'segment' | 'list'>('none')
+export function BulkBar({ entityType, selected, tags, customDefs, staticSegments, isOwner, mailingLists = [], onDone, ai = false, manualAutomations = [] }: Props) {
+  const [mode, setMode] = useState<'none' | 'tag' | 'field' | 'segment' | 'list' | 'automation'>('none')
   const [listId, setListId] = useState('')
   const [segmentId, setSegmentId] = useState('')
   const [tagId, setTagId] = useState('')
@@ -78,6 +81,11 @@ export function BulkBar({ entityType, selected, tags, customDefs, staticSegments
             Iscrivi a una lista
           </Button>
         )}
+        {entityType === 'contact' && manualAutomations.length > 0 && (
+          <Button size="sm" variant={mode === 'automation' ? 'secondary' : 'outline'} onClick={() => setMode(mode === 'automation' ? 'none' : 'automation')}>
+            Metti in automazione
+          </Button>
+        )}
         {ai && entityType === 'contact' && selected.length <= 200 && <FillButton selected={selected} onDone={onDone} />}
         <Button
           size="sm"
@@ -93,6 +101,7 @@ export function BulkBar({ entityType, selected, tags, customDefs, staticSegments
           Elimina
         </Button>
       </div>
+      {mode === 'automation' && <EnrollByHand automations={manualAutomations} target={{ contactIds: selected }} label="Metti" />}
       {mode === 'tag' && (
         <div className="flex flex-wrap items-center gap-2">
           <select

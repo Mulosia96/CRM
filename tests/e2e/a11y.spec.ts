@@ -12,6 +12,7 @@ import {
   addPendingSubscription,
   addSentCampaignEmail,
   addBirthdayAutomation,
+  addManualAutomation,
   grantEmailConsent,
   setModules,
   setTheme,
@@ -198,8 +199,13 @@ for (const theme of ['dark', 'light'] as const) {
 
     for (const path of [
       '/campagne',
+      '/campagne/nuova',
+      '/campagne?tipo=promo',
       `/campagne/${draft}/modifica`,
-      `/campagne/${draft}/riepilogo`,
+      `/campagne/${draft}/modifica?passo=2`,
+      `/campagne/${draft}/modifica?passo=3`,
+      `/campagne/${draft}/modifica?passo=4`,
+      `/campagne/${draft}/modifica?passo=5`,
       '/liste',
       `/liste/${list}`,
       '/eventi',
@@ -235,6 +241,7 @@ for (const theme of ['dark', 'light'] as const) {
     await setTheme(userId, theme)
     const anna = await addContact(accountId, { firstName: 'Anna' })
     const { id, emailId } = await addBirthdayAutomation(accountId)
+    await addManualAutomation(accountId)
     for (const path of [
       '/automazioni',
       '/automazioni/nuova',
@@ -244,6 +251,7 @@ for (const theme of ['dark', 'light'] as const) {
       `/automazioni/${id}/risultati?persone=entered`,
       `/automazioni/${id}/email/${emailId}`,
       `/contatti/${anna}`,
+      '/contatti?q=anna',
     ]) {
       await page.goto(path)
       await expect(page.locator('html')).toHaveClass(new RegExp(`\\b${theme}\\b`))

@@ -8,6 +8,7 @@ import {
   automationEnrollments,
   automations,
   campaigns,
+  events,
   forms,
   loyaltyRewards,
   mailingLists,
@@ -106,6 +107,7 @@ export async function validationCtxFor(tx: Tx, accountId: string, automationId: 
     rewards: await ids(tx.select({ id: loyaltyRewards.id }).from(loyaltyRewards).where(eq(loyaltyRewards.accountId, accountId))),
     campaigns: await ids(tx.select({ id: campaigns.id }).from(campaigns).where(eq(campaigns.accountId, accountId))),
     dateFields: new Set(dateDefs.map(d => d.key)),
+    events: await ids(tx.select({ id: events.id }).from(events).where(eq(events.accountId, accountId))),
     users: new Set((await tx.select({ id: memberships.userId }).from(memberships).where(eq(memberships.accountId, accountId))).map(r => r.id)),
     compile: {
       objectType: 'contact',

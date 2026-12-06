@@ -1,5 +1,6 @@
 'use server'
 
+import { enrollByHandFor, type ManualResult, type ManualTarget } from './manual'
 import { revalidatePath } from 'next/cache'
 import type { ActionResult } from '@/lib/action-result'
 import { currentServiceCtx } from '@/lib/service-ctx'
@@ -105,5 +106,15 @@ export async function segmentFromReport(id: string, key: string, period: Period,
 export async function exitFromAutomation(enrollmentId: string, contactId: string): Promise<ActionResult<null>> {
   const r = await exitEnrollmentFor(await currentServiceCtx(), enrollmentId)
   if (r.ok) revalidatePath(`/contatti/${contactId}`)
+  return r
+}
+
+/** "Metti in automazione" from the page of a person or the contacts list (plan tappa 11, Task 4). */
+export async function enrollByHand(automationId: string, target: ManualTarget): Promise<ActionResult<ManualResult>> {
+  const r = await enrollByHandFor(await currentServiceCtx(), automationId, target)
+  if (r.ok) {
+    revalidatePath(`/automazioni/${automationId}`)
+    if ('contactIds' in target && target.contactIds.length === 1) revalidatePath(`/contatti/${target.contactIds[0]}`)
+  }
   return r
 }

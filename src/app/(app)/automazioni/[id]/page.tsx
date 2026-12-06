@@ -1,4 +1,6 @@
 import { notFound } from 'next/navigation'
+import { listEvents } from '@/features/events/service'
+import { formatDate } from '@/lib/format'
 import { AutomationStatusBadge, KIND_LABEL } from '@/components/automations/automation-status'
 import { PageHeader } from '@/components/layout/page-header'
 import type { Allowed, Choices } from '@/components/automations/types'
@@ -54,6 +56,9 @@ export default async function AutomationPage({ params }: PageProps<'/automazioni
       users: [],
       dateFields: (await listCustomFields(tx, acc, 'contact')).filter(d => d.type === 'date').map(d => ({ id: d.key, name: d.label })),
       levels: modules.loyalty ? LEVEL_ORDER.map(k => ({ id: k, name: LEVEL_LABEL[k] })) : [],
+      events: modules.events
+        ? await listEvents(tx, acc).then(({ next, past }) => [...next, ...past].map(e => ({ id: e.id, name: `${e.name} (${formatDate(e.startsOn)})` })))
+        : [],
     }
     const check = validateAutomation({ kind: found.automation.kind, trigger: found.automation.trigger, steps }, await validationCtxFor(tx, acc, id, ctx.role))
     const links = await linksOf(tx, { accountId: acc, role: ctx.role, modules }, 'automation', id)
@@ -71,6 +76,7 @@ export default async function AutomationPage({ params }: PageProps<'/automazioni
     campaigns: modules.campaigns,
     sales: modules.sales,
     tasks: can(ctx.role, 'tasks', 'edit'),
+    events: modules.events,
   }
   const trigger = a.trigger as Trigger
   return (

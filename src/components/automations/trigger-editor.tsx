@@ -28,7 +28,14 @@ const LABEL: Partial<Record<TriggerType, string>> = {
   inactive_email: 'Non apre più le email',
   quote_no_reply: 'Preventivo senza risposta',
   deal_stuck: 'Trattativa ferma',
+  event_date: 'La data di un evento',
+  manual: 'La metti tu, a mano',
 }
+const EVENT_PEOPLE: Option[] = [
+  { id: 'invited', name: 'Gli invitati' },
+  { id: 'registered', name: 'Gli iscritti' },
+  { id: 'present', name: 'I presenti' },
+]
 
 /** The starts the kind and the parts switched on allow. */
 export function triggerTypes(kind: AutomationKind, allowed: Allowed): TriggerType[] {
@@ -39,6 +46,8 @@ export function triggerTypes(kind: AutomationKind, allowed: Allowed): TriggerTyp
   if (allowed.orders) all.push('first_order', 'order_completed', 'no_order_for')
   if (allowed.campaigns) all.push('clicked_campaign', 'inactive_email')
   if (allowed.sales) all.push('quote_no_reply', 'deal_stuck')
+  if (allowed.events) all.push('event_date')
+  all.push('manual')
   return all
 }
 
@@ -83,6 +92,10 @@ export function defaultTrigger(type: TriggerType, c: Choices): Trigger {
       return { type, days: 7 }
     case 'deal_stuck':
       return { type, days: 14 }
+    case 'event_date':
+      return { type, eventId: null, statuses: ['registered'], when: 'before', days: 1 }
+    case 'manual':
+      return { type }
   }
 }
 
@@ -242,6 +255,30 @@ export function TriggerEditor({
       )}
       {t.type === 'inactive_email' && (
         <Num id="t-emails" label="Email di fila senza aperture né clic" value={t.emails} min={3} max={20} onChange={v => set({ emails: v })} />
+      )}
+      {t.type === 'event_date' && (
+        <>
+          <Pick id="t-event" label="Evento" value={t.eventId ?? ''} options={choices.events} any="Ogni evento" onChange={v => set({ eventId: v || null })} />
+          <Many
+            legend="Per chi"
+            options={EVENT_PEOPLE}
+            picked={t.statuses}
+            onChange={v => set({ statuses: EVENT_PEOPLE.map(o => o.id).filter(id => v.includes(id)) })}
+          />
+          <div className="space-y-1">
+            <Label htmlFor="t-when">Quando</Label>
+            <select id="t-when" className={selectClass} value={t.when} onChange={e => set({ when: e.target.value })}>
+              <option value="before">Prima dell’inizio</option>
+              <option value="after">Dopo la fine</option>
+            </select>
+          </div>
+          <Num id="t-days" label="Quanti giorni (0 = il giorno stesso)" value={t.days} min={0} max={60} onChange={v => set({ days: v })} />
+        </>
+      )}
+      {t.type === 'manual' && (
+        <p className="text-sm text-muted-foreground sm:col-span-2">
+          Accesa, la trovi in “Metti in automazione” sulla scheda di una persona e nell’elenco dei contatti, per chi hai scelto o per tutti quelli del filtro.
+        </p>
       )}
       {t.type === 'audience' && (
         <>

@@ -13,7 +13,8 @@ import { Label } from '@/components/ui/label'
 import type { AutomationKind, AutomationStatus, Reentry } from '@/db/schema'
 import { createAutomationEmail, peopleOnRemovedSteps, saveAutomation } from '@/features/automations/actions'
 import { describeSchedule, type Schedule } from '@/features/automations/cadence'
-import { blankStep, insertStep, removeStep, replaceStep } from '@/features/automations/edit'
+import { blankStep, insertStep, moveStep, removeBranchKeeping, removeStep, replaceStep } from '@/features/automations/edit'
+import { describeTrigger } from '@/features/automations/describe'
 import { findStep, type Step, type Trigger, type ValidationError } from '@/features/automations/schema'
 
 const WEEKDAYS = ['lunedì', 'martedì', 'mercoledì', 'giovedì', 'venerdì', 'sabato', 'domenica']
@@ -196,7 +197,6 @@ export function AutomationEditor({
 
   return (
     <div className="space-y-4">
-      <p className="rounded-lg border bg-muted/40 p-3 text-sm md:hidden">Sul telefono lo schema si può solo guardare: per cambiarlo usa un computer.</p>
       {general.length > 0 && (
         <div role="alert" className="rounded-lg border border-destructive/40 bg-destructive/10 p-3 text-sm">
           <p className="font-medium">Prima di accenderla:</p>
@@ -242,15 +242,16 @@ export function AutomationEditor({
       </section>
 
       {kind !== 'newsletter' && (
-        <div className="grid gap-4 md:grid-cols-[minmax(0,1fr)_20rem]">
-          <section aria-labelledby="steps-title" className="min-w-0 rounded-xl border bg-card p-4">
+        <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
+          <section aria-labelledby="steps-title" className="min-w-0 space-y-2 rounded-xl border bg-card p-4">
             <h2 id="steps-title" className="font-semibold">
               I passi
             </h2>
-            {steps.length === 0 && <p className="mt-2 text-sm text-muted-foreground">Ancora nessun passo. {canEdit && 'Aggiungi il primo con “+”.'}</p>}
+            {steps.length === 0 && <p className="text-sm text-muted-foreground">Ancora nessun passo. {canEdit && 'Aggiungi il primo con “+”.'}</p>}
             <Flow
               steps={steps}
               names={names}
+              start={describeTrigger(trigger, names)}
               people={people}
               errors={byStep}
               selected={selected}
@@ -262,13 +263,20 @@ export function AutomationEditor({
                 changeSteps(insertStep(steps, at, s))
                 setSelected(s.id)
               }}
-              onRemove={sid => {
-                changeSteps(removeStep(steps, sid))
+              onRemove={(sid, keep) => {
+                changeSteps(keep === undefined ? removeStep(steps, sid) : removeBranchKeeping(steps, sid, keep))
                 if (selected === sid) setSelected(null)
+              }}
+              onMove={(sid, to) => {
+                const next = moveStep(steps, sid, to)
+                if (!next) return false
+                if (next !== steps) changeSteps(next)
+                return true
               }}
             />
           </section>
-          <aside aria-labelledby="step-title" className="hidden h-fit space-y-3 rounded-xl border bg-card p-4 md:block">
+          {/* On a phone the settings of the chosen block come under the diagram, the whole width. */}
+          <aside aria-labelledby="step-title" className="h-fit space-y-3 rounded-xl border bg-card p-4 lg:sticky lg:top-4">
             <h2 id="step-title" className="font-semibold">
               Il passo scelto
             </h2>
@@ -282,7 +290,7 @@ export function AutomationEditor({
                 onOpenEmail={openEmail}
               />
             ) : (
-              <p className="text-sm text-muted-foreground">Scegli un passo dello schema per cambiarlo.</p>
+              <p className="text-sm text-muted-foreground">Scegli un blocco del diagramma per cambiarlo.</p>
             )}
           </aside>
         </div>
@@ -315,7 +323,7 @@ export function AutomationEditor({
         </p>
       )}
       {canEdit && (
-        <div className="hidden items-center justify-end gap-3 md:flex">
+        <div className="sticky bottom-0 flex items-center justify-end gap-3 border-t bg-background/95 py-3">
           {dirty && <span className="text-sm text-muted-foreground">Ci sono modifiche non salvate</span>}
           <Button disabled={pending || !dirty} onClick={() => save()}>
             <Save aria-hidden />

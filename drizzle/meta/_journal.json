@@ -666,6 +666,20 @@
       "when": 1796054021171,
       "tag": "0094_stage_from_orders_bulk",
       "breakpoints": true
+    },
+    {
+      "idx": 95,
+      "version": "7",
+      "when": 1796554371587,
+      "tag": "0095_campaign_steps",
+      "breakpoints": true
+    },
+    {
+      "idx": 96,
+      "version": "7",
+      "when": 1796556417846,
+      "tag": "0096_manual_entry",
+      "breakpoints": true
     }
   ]
 }

@@ -14,6 +14,7 @@ export type Names = {
   emails?: Record<string, string>
   users?: Record<string, string>
   fields?: Record<string, string>
+  events?: Record<string, string>
 }
 
 const q = (v: string | undefined, fallback: string) => (v ? `“${v}”` : fallback)
@@ -62,8 +63,18 @@ export function describeTrigger(t: Trigger, n: Names = {}): string {
       return `Quando un preventivo è senza risposta da ${days(t.days)}`
     case 'deal_stuck':
       return `Quando una trattativa è ferma da ${days(t.days)}`
+    case 'event_date': {
+      const who = t.statuses.map(x => EVENT_PEOPLE[x]).join(', ').replace(/, ([^,]*)$/, ' e $1')
+      const what = t.eventId ? `dell’evento ${q(n.events?.[t.eventId], 'scelto')}` : 'di ogni evento'
+      const at = t.when === 'before' ? (t.days === 0 ? 'il giorno dell’inizio' : `${days(t.days)} prima dell’inizio`) : t.days === 0 ? 'il giorno della fine' : `${days(t.days)} dopo la fine`
+      return `Per ${who} ${what}, ${at}`
+    }
+    case 'manual':
+      return 'Quando la metti a mano, dalla scheda della persona o dall’elenco dei contatti'
   }
 }
+
+const EVENT_PEOPLE = { invited: 'gli invitati', registered: 'gli iscritti', present: 'i presenti' } as const
 
 const WEEKDAY = ['', 'lunedì', 'martedì', 'mercoledì', 'giovedì', 'venerdì', 'sabato', 'domenica']
 

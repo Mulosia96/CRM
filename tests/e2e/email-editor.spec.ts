@@ -15,9 +15,11 @@ async function emailWithSubject(subject: string): Promise<{ HTML: string; Subjec
 
 test('write an email from a template: edit, add and move a block, preview on phone, test email, save as template', async ({ page, loggedInOwner }, info) => {
   await setModules(loggedInOwner.accountId, { campaigns: true })
+  // Step 1 makes the draft, step 3 starts the email from a template.
   await page.goto('/campagne/nuova')
-  await page.getByRole('button', { name: /^Promozione · Negozio/ }).click()
-  await expect(page.getByRole('heading', { name: 'Promozione · Negozio' })).toBeVisible()
+  await page.getByRole('button', { name: 'Avanti: A chi' }).click()
+  await page.getByRole('button', { name: 'Avanti: Contenuto' }).click({ timeout: 30_000 })
+  await page.getByRole('button', { name: /^Promozione · Negozio/ }).click({ timeout: 30_000 })
 
   const blocks = page.getByRole('list', { name: 'Blocchi dell’email' })
   await blocks.getByRole('button', { name: /^Titolo/ }).click()
@@ -41,8 +43,11 @@ test('write an email from a template: edit, add and move a block, preview on pho
   await expect(preview.getByText(`${unique} Mario`)).toBeVisible()
   await expect(page.locator('iframe[title="Anteprima dell’email"]')).toHaveAttribute('width', '375')
 
-  await page.getByRole('button', { name: 'Salva la bozza' }).click()
-  await expect(page.getByRole('status').filter({ hasText: 'Bozza salvata' })).toBeVisible()
+  // Moving to another step saves the draft: back on the content, the title is there.
+  await page.getByRole('button', { name: 'Avanti: Quando' }).click()
+  await expect(page.getByRole('radio', { name: /^Appena la invii/ })).toBeVisible({ timeout: 30_000 })
+  await page.getByRole('button', { name: 'Indietro' }).click()
+  await expect(blocks.getByRole('button', { name: /^Titolo/ })).toContainText(unique, { timeout: 30_000 })
 
   if (info.project.name === 'desktop') {
     // A subject of this run only: Mailpit keeps the emails of the previous runs.
@@ -57,6 +62,6 @@ test('write an email from a template: edit, add and move a block, preview on pho
   await page.getByLabel('Nome del modello').fill('Promo di novembre')
   await page.getByRole('button', { name: 'Salva il modello' }).click()
   await expect(page.getByRole('status').filter({ hasText: 'Modello salvato' })).toBeVisible()
-  await page.goto('/campagne/nuova')
+  await page.getByRole('button', { name: 'Cambia modello' }).click()
   await expect(page.getByRole('button', { name: /^Promo di novembre/ })).toBeVisible()
 })

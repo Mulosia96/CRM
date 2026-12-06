@@ -1,4 +1,4 @@
-import { flatten, newStepId, type Step } from './schema'
+import { depthOf, flatten, LIMITS, newStepId, type Step } from './schema'
 
 // Changes to the steps made by the flow editor, without touching the original array.
 
@@ -22,6 +22,44 @@ export function insertStep(steps: Step[], at: Place, step: Step): Step[] {
 
 export function removeStep(steps: Step[], id: string): Step[] {
   return mapLists(steps, list => list.filter(s => s.id !== id))
+}
+
+/** Where a step is now: its row and its index there. */
+export function placeOf(steps: Step[], id: string): Place | null {
+  let found: Place | null = null
+  mapLists(steps, (list, branchId, side) => {
+    const index = list.findIndex(s => s.id === id)
+    if (index >= 0) found = { branchId, side, index }
+    return list
+  })
+  return found
+}
+
+/** The ids of a step and of everything inside it (for a "if… then…", both sides). */
+export function idsInside(step: Step): Set<string> {
+  return new Set(flatten([step]).map(s => s.id))
+}
+
+/**
+ * Moves a step (with what is inside it) to another arrow, also into or out of a side of a "if… then…".
+ * Null when the move is not possible: into itself, or past the deepest "if… then…" allowed.
+ */
+export function moveStep(steps: Step[], id: string, to: Place): Step[] | null {
+  const from = placeOf(steps, id)
+  const step = flatten(steps).find(s => s.id === id)
+  if (!from || !step) return null
+  if (to.branchId !== null && idsInside(step).has(to.branchId)) return null
+  const sameRow = from.branchId === to.branchId && (from.branchId === null || from.side === to.side)
+  // Dropped on the arrow just above or below itself: nothing changes.
+  if (sameRow && (to.index === from.index || to.index === from.index + 1)) return steps
+  const index = sameRow && to.index > from.index ? to.index - 1 : to.index
+  const next = insertStep(removeStep(steps, id), { ...to, index }, step)
+  return depthOf(next) > LIMITS.depth ? null : next
+}
+
+/** Removes a "if… then…" keeping the steps of one side in its place (or none). */
+export function removeBranchKeeping(steps: Step[], id: string, keep: 'yes' | 'no' | null): Step[] {
+  return mapLists(steps, list => list.flatMap(s => (s.id !== id ? [s] : s.type === 'branch' && keep ? s[keep] : [])))
 }
 
 export function replaceStep(steps: Step[], id: string, step: Step): Step[] {
