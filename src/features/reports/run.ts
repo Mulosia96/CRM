@@ -9,7 +9,8 @@ import { filterWhere, segmentWhere } from '@/features/segments/service'
 import { FilterError, HiddenFieldError } from '@/features/segments/compile'
 import { provinceName } from '@/lib/italy'
 import { sourceCatalog, type SourceSpec, type Unit } from './catalog'
-import { compilePeople, compileReport } from './compile'
+import { compileExists, compilePeople, compileReport } from './compile'
+import type { SourceKey } from './catalog'
 import { bandLabel, GRAIN_LABEL, unitOf, validateSpec, type ReportSpec, type Split, type TimeGrain } from './spec'
 
 export type ReportRow = { keys: (string | null)[]; labels: string[]; value: number }
@@ -141,6 +142,7 @@ async function prepare(tx: Tx, accountId: string, input: unknown, o: RunOpts) {
     accountId,
     now: o.now ?? new Date(),
     loyalty: source.key === 'contacts' ? await getProgram(tx, accountId) : undefined,
+    modules: o.modules,
     entityFilter,
     listId,
     period: o.period ?? spec.period,
@@ -217,3 +219,13 @@ export async function runReport(tx: Tx, accountId: string, input: unknown, o: Ru
 }
 
 export { GRAIN_LABEL }
+
+/** The sources (of those given) with at least one row the user can see. */
+export async function sourcesWithData(tx: Tx, accountId: string, keys: SourceKey[], modules?: Modules): Promise<Set<SourceKey>> {
+  const found = new Set<SourceKey>()
+  for (const key of new Set(keys)) {
+    const [r] = await timed<{ yes: boolean }>(tx, compileExists(key, { accountId, now: new Date(), modules }))
+    if (r?.yes) found.add(key)
+  }
+  return found
+}

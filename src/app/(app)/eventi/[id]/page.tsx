@@ -8,6 +8,7 @@ import { EventPeople } from '@/components/events/event-people'
 import { QuickAddPerson } from '@/components/events/quick-add-person'
 import { EmptyState } from '@/components/layout/empty-state'
 import { PageHeader } from '@/components/layout/page-header'
+import { SeeNumbers } from '@/components/reports/see-numbers'
 import { Panel } from '@/components/layout/panel'
 import { Button } from '@/components/ui/button'
 import { withUserDb } from '@/db/client'
@@ -55,7 +56,12 @@ export default async function EventPage({ params }: PageProps<'/eventi/[id]'>) {
         back={{ href: '/eventi', label: 'Tutti gli eventi' }}
         title={event.name}
         description={[when, event.place].filter(Boolean).join(', ')}
-        actions={can(ctx.role, 'campaigns', 'delete') && <DeleteEvent id={event.id} />}
+        actions={
+          <>
+            {can(ctx.role, 'reports', 'view') && <SeeNumbers template="eventi" param="evento" value={event.name} />}
+            {can(ctx.role, 'campaigns', 'delete') && <DeleteEvent id={event.id} />}
+          </>
+        }
       />
 
       <section aria-label="Numeri dell’evento" className="grid grid-cols-2 gap-3 lg:grid-cols-5">

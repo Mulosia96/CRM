@@ -317,3 +317,17 @@ export async function moveTasksFor(ctx: ServiceCtx, ids: string[], status: TaskS
     return ok({ moved: rows.length })
   })
 }
+
+/** "I tuoi numeri" on the Attività page (plan tappa 12, choice 4A): each person sees their own; the team's are in the reports. */
+export async function myTaskNumbers(tx: Tx, accountId: string, userId: string, now = new Date()): Promise<{ open: number; late: number; doneWeek: number }> {
+  const today = romeDay(now)
+  const [r] = await tx
+    .select({
+      open: sql<number>`count(*) filter (where ${tasks.status} <> 'done')::int`,
+      late: sql<number>`count(*) filter (where ${tasks.status} <> 'done' and ${tasks.dueOn} < ${today})::int`,
+      doneWeek: sql<number>`count(*) filter (where ${tasks.status} = 'done' and ${tasks.doneAt} >= ${new Date(now.getTime() - 7 * 86_400_000).toISOString()}::timestamptz)::int`,
+    })
+    .from(tasks)
+    .where(and(eq(tasks.accountId, accountId), eq(tasks.assignedUserId, userId)))
+  return r
+}

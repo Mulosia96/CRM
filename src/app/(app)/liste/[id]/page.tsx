@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation'
 import { StatCard } from '@/components/dashboard/stat-card'
 import { EmptyState } from '@/components/layout/empty-state'
 import { PageHeader } from '@/components/layout/page-header'
+import { SeeNumbers } from '@/components/reports/see-numbers'
 import { Panel } from '@/components/layout/panel'
 import { withUserDb } from '@/db/client'
 import { listMailingLists, listMembers, listStats } from '@/features/mailing-lists/service'
@@ -48,12 +49,18 @@ export default async function MailingListPage({ params, searchParams }: PageProp
           list.segmentName ? `Collegata al segmento “${list.segmentName}”: chi entra nel segmento entra anche qui.` : (list.description ?? undefined)
         }
         actions={
-          (can(ctx.role, 'lists', 'edit') || can(ctx.role, 'lists', 'delete')) && (
-            <ListActions
-              id={list.id}
-              name={list.name}
-              usedIn={usedInLines(links)} canRename={can(ctx.role, 'lists', 'edit')} canDelete={can(ctx.role, 'lists', 'delete')} />
-          )
+          <>
+            {can(ctx.role, 'reports', 'view') && <SeeNumbers template="liste" param="lista" value={list.name} />}
+            {(can(ctx.role, 'lists', 'edit') || can(ctx.role, 'lists', 'delete')) && (
+              <ListActions
+                id={list.id}
+                name={list.name}
+                usedIn={usedInLines(links)}
+                canRename={can(ctx.role, 'lists', 'edit')}
+                canDelete={can(ctx.role, 'lists', 'delete')}
+              />
+            )}
+          </>
         }
       />
       <section aria-label="Numeri della lista" className="grid grid-cols-2 gap-3 lg:grid-cols-4">

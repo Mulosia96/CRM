@@ -85,3 +85,25 @@ describe('helpers', () => {
     expect(bandLabel([10000, 50000], 2, true)).toBe('50.000 € e oltre')
   })
 })
+
+describe('tappa 12: only and top', () => {
+  const base = { source: 'events', measure: { op: 'count' }, split: [{ field: 'event' }], chart: { type: 'bar' } } as const
+  test('"only" on a text or choice field, not on numbers or dates', () => {
+    expect(validateSpec({ ...base, only: { field: 'event', values: ['Fiera'] } }).ok).toBe(true)
+    expect(validateSpec({ ...base, only: { field: 'event_on', values: ['2026-01-01'] } }).ok).toBe(false)
+    expect(validateSpec({ ...base, only: { field: 'inventato', values: ['x'] } }).ok).toBe(false)
+  })
+  test('"top" needs one division that is not a date, and a chart of groups', () => {
+    expect(validateSpec({ ...base, top: 10 }).ok).toBe(true)
+    expect(validateSpec({ ...base, top: 10, chart: { type: 'line' } }).ok).toBe(false)
+    expect(validateSpec({ ...base, top: 10, split: [{ field: 'event_on', grain: 'month' }] }).ok).toBe(false)
+    expect(validateSpec({ ...base, top: 10, split: [] , chart: { type: 'number' } }).ok).toBe(false)
+    expect(validateSpec({ ...base, top: 51 }).ok).toBe(false)
+  })
+  test('a source made of two modules stays while one of them is on', () => {
+    const spec = { source: 'products', measure: { op: 'count' }, split: [], chart: { type: 'number' } }
+    expect(validateSpec(spec, { modules: { orders: false, sales: true } }).ok).toBe(true)
+    expect(validateSpec(spec, { modules: { orders: false, sales: false } }).ok).toBe(false)
+    expect(validateSpec({ ...spec, source: 'events' }, { modules: { events: false } }).ok).toBe(false)
+  })
+})

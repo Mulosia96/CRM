@@ -64,6 +64,18 @@ describe('report a parole', () => {
     expect(await used()).toBe(1)
   })
 
+  test.each([
+    ['quali sono i prodotti più venduti?', 'products'],
+    ['quante persone passano da lead a cliente?', 'stages'],
+    ['attività in ritardo per persona', 'tasks'],
+    ['presenti all’ultimo evento', 'events'],
+    ['quanti invii dei moduli ogni mese?', 'forms'],
+    ['aperture delle campagne', 'emails'],
+  ])('le fonti nuove della tappa 12: “%s” → %s', async (question, source) => {
+    const r = await askReportFor({ ...ctx, modules }, question)
+    expect(r.ok ? r.data.spec.source : r.error).toBe(source)
+  })
+
   test('un campo inventato viene rifiutato e non consuma crediti', async () => {
     const r = await askReportFor({ ...ctx, modules }, '[[campo inventato]]')
     expect(r.ok).toBe(false)

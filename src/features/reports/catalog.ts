@@ -3,6 +3,7 @@ import { STAGE_LABEL } from '@/features/stages/stages'
 import { LEVEL_LABEL } from '@/features/loyalty/rules'
 import type { Area } from '@/features/members/permissions'
 import { SOURCE_LABEL } from '@/lib/format'
+import { CAMPAIGN_KIND_INFO } from '@/features/campaigns/kinds'
 
 // What a report can analyse (design 2026-11-02 §7.1): the sources, and for each the fields it can be divided by
 // or measured on. Anything not here is refused by validateSpec; the SQL of each field is in compile.ts.
@@ -19,6 +20,12 @@ export const SOURCE_KEYS = [
   'deals',
   'quotes',
   'quote_lines',
+  'events',
+  'tasks',
+  'stages',
+  'forms',
+  'products',
+  'product_pairs',
 ] as const
 export type SourceKey = (typeof SOURCE_KEYS)[number]
 
@@ -39,6 +46,8 @@ export type ReportField = {
 
 export type ReadyMeasure = { key: string; label: string; unit: Unit; area?: Area }
 
+export type ReportModule = 'orders' | 'loyalty' | 'campaigns' | 'sales' | 'events'
+
 export type SourceSpec = {
   key: SourceKey
   label: string
@@ -46,8 +55,8 @@ export type SourceSpec = {
   example: string
   /** The part of the CRM the role must see. */
   area: Area
-  /** The module that must be on, if any. */
-  module?: 'orders' | 'loyalty' | 'campaigns' | 'sales'
+  /** The module that must be on, if any; with a list, at least one of them. */
+  module?: ReportModule | ReportModule[]
   /** What "how many" counts. */
   countLabel: string
   /** The people (or companies) the filters, segments and lists apply to. */
@@ -59,6 +68,7 @@ export type SourceSpec = {
 }
 
 const CONTACT_SOURCES: Record<string, string> = SOURCE_LABEL
+const CAMPAIGN_KIND: Record<string, string> = Object.fromEntries(Object.entries(CAMPAIGN_KIND_INFO).map(([k, v]) => [k, v.label]))
 const CONSENT: Record<string, string> = { granted: 'Sì', revoked: 'Ritirato', unknown: 'Non chiesto' }
 const ORDER_CHANNEL: Record<string, string> = { banco: 'Banco', sito: 'Sito', telefono: 'Telefono', altro: 'Altro' }
 const LEDGER_KIND: Record<string, string> = {
@@ -88,7 +98,24 @@ const SUB_SOURCE: Record<string, string> = {
   form: 'Modulo del sito',
   segment: 'Da un segmento',
   automation: 'Da un’automazione',
+  event: 'Da un evento',
 }
+const EVENT_TYPE: Record<string, string> = { promo: 'Promozione', live: 'Dal vivo' }
+const EVENT_STATUS: Record<string, string> = { invited: 'Invitata', registered: 'Iscritta', present: 'Presente' }
+const TASK_STATUS: Record<string, string> = { todo: 'Da fare', doing: 'In corso', done: 'Fatta' }
+const TASK_PRIORITY: Record<string, string> = { low: 'Bassa', normal: 'Normale', high: 'Alta' }
+const PRODUCT_ORIGIN: Record<string, string> = { order: 'Ordine', quote: 'Preventivo accettato' }
+const WEEKDAY: Record<string, string> = { '1': 'Lunedì', '2': 'Martedì', '3': 'Mercoledì', '4': 'Giovedì', '5': 'Venerdì', '6': 'Sabato', '7': 'Domenica' }
+const HOUR: Record<string, string> = Object.fromEntries(Array.from({ length: 24 }, (_, h) => [String(h).padStart(2, '0'), `Ore ${h}`]))
+const FROM_STAGE: Record<string, string> = { new: 'Entrata nel CRM', ...STAGE_LABEL }
+/** "lead>customer" → "Lead → Cliente"; from "new" it reads "Entrata come Lead". */
+const STAGE_MOVE: Record<string, string> = Object.fromEntries(
+  Object.keys(FROM_STAGE).flatMap(a =>
+    Object.keys(STAGE_LABEL)
+      .filter(b => a !== b)
+      .map(b => [`${a}>${b}`, a === 'new' ? `Entrata come ${STAGE_LABEL[b as keyof typeof STAGE_LABEL]}` : `${FROM_STAGE[a]} → ${STAGE_LABEL[b as keyof typeof STAGE_LABEL]}`]),
+  ),
+)
 const SUB_STATUS: Record<string, string> = { pending: 'Da confermare', subscribed: 'Iscritta', unsubscribed: 'Disiscritta' }
 const DEAL_OUTCOME: Record<string, string> = { open: 'Aperta', won: 'Vinta', lost: 'Persa' }
 const QUOTE_STATUS: Record<string, string> = {
@@ -136,6 +163,7 @@ export function sourceCatalog(defs: { contact: CustomFieldDef[]; company: Custom
         { key: 'loyalty_level', label: 'Livello fedeltà', type: 'select', options: { ...LEVEL_LABEL, none: 'Senza tessera' }, area: 'loyalty_desk' },
         { key: 'spent', label: 'Speso in tutto', type: 'money', area: 'orders' },
         { key: 'order_count', label: 'Ordini in tutto', type: 'number', area: 'orders' },
+        { key: 'stage_days', label: 'Giorni nella fase attuale', type: 'number' },
         ...customFields(defs.contact),
       ],
       ready: [],
@@ -150,6 +178,7 @@ export function sourceCatalog(defs: { contact: CustomFieldDef[]; company: Custom
       dateField: 'created_at',
       fields: [
         { key: 'created_at', label: 'Data di creazione', type: 'date' },
+        { key: 'name', label: 'Nome', type: 'text' },
         { key: 'industry', label: 'Settore', type: 'text' },
         { key: 'stage', label: 'Fase', type: 'select', options: STAGE_LABEL },
         { key: 'city', label: 'Città', type: 'text' },
@@ -241,7 +270,10 @@ export function sourceCatalog(defs: { contact: CustomFieldDef[]; company: Custom
         { key: 'sent_at', label: 'Data di invio', type: 'date' },
         { key: 'from', label: 'Campagna o automazione', type: 'text' },
         { key: 'kind', label: 'Tipo', type: 'select', options: EMAIL_KIND },
+        { key: 'campaign_kind', label: 'Tipo di campagna', type: 'select', options: CAMPAIGN_KIND },
         { key: 'status', label: 'Stato', type: 'select', options: EMAIL_STATUS },
+        { key: 'weekday', label: 'Giorno della settimana dell’invio', type: 'select', options: WEEKDAY },
+        { key: 'hour', label: 'Ora dell’invio', type: 'select', options: HOUR },
         { key: 'clicks', label: 'Clic', type: 'number' },
         ...personFields('person.'),
       ],
@@ -251,8 +283,11 @@ export function sourceCatalog(defs: { contact: CustomFieldDef[]; company: Custom
         { key: 'opened', label: 'Aperte', unit: 'count' },
         { key: 'clicked', label: 'Cliccate', unit: 'count' },
         { key: 'unsubscribed', label: 'Disiscritte', unit: 'count' },
+        { key: 'complained', label: 'Segnalate come spam', unit: 'count' },
         { key: 'open_rate', label: 'Tasso di apertura', unit: 'percent' },
         { key: 'click_rate', label: 'Tasso di clic', unit: 'percent' },
+        { key: 'unsubscribe_rate', label: 'Tasso di disiscrizione', unit: 'percent' },
+        { key: 'complaint_rate', label: 'Tasso di segnalazioni come spam', unit: 'percent' },
       ],
     },
     {
@@ -372,6 +407,135 @@ export function sourceCatalog(defs: { contact: CustomFieldDef[]; company: Custom
         { key: 'amount', label: 'Importo (IVA esclusa)', type: 'money' },
       ],
       ready: [],
+    },
+    {
+      key: 'events',
+      label: 'Eventi',
+      example: 'Invitati, iscritti e presenti per evento, la presenza nel tempo.',
+      area: 'campaigns',
+      module: 'events',
+      countLabel: 'Persone dell’evento',
+      entity: 'contact',
+      dateField: 'event_on',
+      fields: [
+        { key: 'event_on', label: 'Data dell’evento', type: 'date' },
+        { key: 'event', label: 'Evento', type: 'text' },
+        { key: 'type', label: 'Tipo di evento', type: 'select', options: EVENT_TYPE },
+        { key: 'status', label: 'Stato della persona', type: 'select', options: EVENT_STATUS },
+        ...personFields('person.'),
+      ],
+      ready: [
+        { key: 'registered', label: 'Iscritte (con le presenti)', unit: 'count' },
+        { key: 'present', label: 'Presenti', unit: 'count' },
+        { key: 'presence_rate', label: 'Presenza (presenti su iscritte)', unit: 'percent' },
+        { key: 'new_people', label: 'Persone nuove arrivate dagli eventi', unit: 'count' },
+      ],
+    },
+    {
+      key: 'tasks',
+      label: 'Attività del team',
+      example: 'Attività da fare e in ritardo per persona, quante si chiudono in tempo.',
+      area: 'tasks',
+      countLabel: 'Attività',
+      entity: 'contact',
+      dateField: 'created_at',
+      fields: [
+        { key: 'created_at', label: 'Data di creazione', type: 'date' },
+        { key: 'due_on', label: 'Scadenza', type: 'date' },
+        { key: 'done_at', label: 'Data in cui è fatta', type: 'date' },
+        { key: 'assignee', label: 'Assegnata a', type: 'text' },
+        { key: 'status', label: 'Stato', type: 'select', options: TASK_STATUS },
+        { key: 'priority', label: 'Priorità', type: 'select', options: TASK_PRIORITY },
+        { key: 'late', label: 'In ritardo', type: 'bool' },
+        { key: 'days_to_done', label: 'Giorni per farla', type: 'number' },
+      ],
+      ready: [
+        { key: 'open', label: 'Da fare', unit: 'count' },
+        { key: 'done', label: 'Fatte', unit: 'count' },
+        { key: 'late', label: 'In ritardo', unit: 'count' },
+        { key: 'on_time_rate', label: 'Fatte in tempo', unit: 'percent' },
+        { key: 'avg_days_to_done', label: 'Giorni medi per farle', unit: 'number' },
+      ],
+    },
+    {
+      key: 'stages',
+      label: 'Fasi delle persone',
+      example: 'Quante persone passano da lead a cliente e in quanto tempo.',
+      area: 'contacts',
+      countLabel: 'Passaggi',
+      entity: 'contact',
+      dateField: 'moved_at',
+      fields: [
+        { key: 'moved_at', label: 'Data del passaggio', type: 'date' },
+        { key: 'move', label: 'Passaggio', type: 'select', options: STAGE_MOVE },
+        { key: 'from', label: 'Da fase', type: 'select', options: FROM_STAGE },
+        { key: 'to', label: 'A fase', type: 'select', options: STAGE_LABEL },
+        { key: 'estimated', label: 'Stimato (prima del 30/11/2026)', type: 'bool' },
+        { key: 'days_before', label: 'Giorni nella fase prima', type: 'number' },
+        ...personFields('person.').filter(f => f.key !== 'person.stage'),
+      ],
+      ready: [
+        { key: 'people', label: 'Persone diverse', unit: 'count' },
+        { key: 'new_customers', label: 'Diventate clienti', unit: 'count' },
+        { key: 'customer_rate', label: 'Clienti su persone entrate', unit: 'percent' },
+        { key: 'typical_days', label: 'Tempo tipico nella fase prima (giorni)', unit: 'number' },
+      ],
+    },
+    {
+      key: 'forms',
+      label: 'Moduli',
+      example: 'Invii dei moduli del sito ogni mese, quante persone nuove portano.',
+      area: 'contacts',
+      countLabel: 'Invii',
+      entity: 'contact',
+      dateField: 'submitted_at',
+      fields: [
+        { key: 'submitted_at', label: 'Data dell’invio', type: 'date' },
+        { key: 'form', label: 'Modulo', type: 'text' },
+        { key: 'new_person', label: 'Persona nuova', type: 'bool' },
+        ...personFields('person.'),
+      ],
+      ready: [
+        { key: 'people', label: 'Persone diverse', unit: 'count' },
+        { key: 'new_people', label: 'Persone nuove', unit: 'count' },
+      ],
+    },
+    {
+      key: 'products',
+      label: 'Prodotti',
+      example: 'I prodotti più venduti, dagli ordini e dai preventivi accettati, e quanti clienti li comprano.',
+      area: 'products',
+      module: ['orders', 'sales'],
+      countLabel: 'Righe',
+      entity: 'contact',
+      dateField: 'sold_at',
+      fields: [
+        { key: 'product', label: 'Prodotto', type: 'text' },
+        { key: 'sold_at', label: 'Data della vendita', type: 'date' },
+        { key: 'origin', label: 'Da dove', type: 'select', options: PRODUCT_ORIGIN },
+        { key: 'quantity', label: 'Quantità', type: 'number' },
+        { key: 'amount', label: 'Incasso (IVA esclusa nei preventivi)', type: 'money' },
+      ],
+      ready: [
+        { key: 'customers', label: 'Clienti diversi', unit: 'count' },
+        { key: 'sold', label: 'Quantità venduta', unit: 'number' },
+        { key: 'revenue', label: 'Incasso', unit: 'euro' },
+      ],
+    },
+    {
+      key: 'product_pairs',
+      label: 'Prodotti comprati insieme',
+      example: 'Le coppie di prodotti che finiscono più spesso nello stesso ordine.',
+      area: 'orders',
+      module: 'orders',
+      countLabel: 'Coppie',
+      entity: 'contact',
+      dateField: 'ordered_at',
+      fields: [
+        { key: 'pair', label: 'Coppia di prodotti', type: 'text' },
+        { key: 'ordered_at', label: 'Data dell’ordine', type: 'date' },
+      ],
+      ready: [{ key: 'orders', label: 'Ordini con la coppia', unit: 'count' }],
     },
   ]
 }

@@ -108,6 +108,8 @@ export function ReportBuilder(props: BuilderProps) {
     setMessage(null)
     setSpec(s => {
       const next = { ...s, ...patch }
+      // "Solo i primi" needs one division that is not a date.
+      if (next.top !== undefined && (next.split.length !== 1 || next.split[0].grain)) next.top = undefined
       // A chart that no longer fits the divisions becomes the suggested one.
       if (!validateSpec(next, { catalog }).ok && patch.chart === undefined) next.chart = { type: suggestChart(next, source) }
       return next
@@ -252,11 +254,39 @@ export function ReportBuilder(props: BuilderProps) {
                 </div>
               )
             })}
+            {spec.split.length === 1 && !spec.split[0].grain && (
+              <div className="space-y-2">
+                <Label htmlFor="report-top">Quanti gruppi</Label>
+                <select
+                  id="report-top"
+                  className={selectClass}
+                  value={spec.top ?? ''}
+                  onChange={e => set({ top: e.target.value ? Number(e.target.value) : undefined })}
+                >
+                  <option value="">Tutti</option>
+                  {[5, 10, 20].map(n => (
+                    <option key={n} value={n}>
+                      Solo i primi {n}, dal più grande
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
           </div>
         </Panel>
 
         <Panel title="4. Filtra">
           <div className="space-y-2">
+            {spec.only && (
+              <p className="flex flex-wrap items-center gap-2 text-sm">
+                <span>
+                  Solo {source.fields.find(f => f.key === spec.only!.field)?.label.toLowerCase() ?? spec.only.field}: <strong>{spec.only.values.join(', ')}</strong>
+                </span>
+                <Button type="button" variant="ghost" size="sm" onClick={() => set({ only: undefined })}>
+                  Togli
+                </Button>
+              </p>
+            )}
             <select
               aria-label="Tipo di filtro"
               className={selectClass}

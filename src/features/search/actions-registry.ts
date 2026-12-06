@@ -145,6 +145,13 @@ export const APP_ACTIONS: AppAction[] = [
     href: '/report',
     permission: ['reports', 'view'],
   },
+  {
+    id: 'ready-reports',
+    label: 'Report pronti',
+    keywords: ['statistiche', 'numeri', 'dashboard', 'modelli', 'fasi', 'eventi', 'attività', 'prodotti', 'email', 'andamento'],
+    href: '/report/pronti',
+    permission: ['reports', 'view'],
+  },
   { id: 'new-segment', label: 'Nuovo segmento', keywords: ['gruppo', 'lista', 'filtro', 'punti di partenza'], href: '/segmenti/nuovo', permission: ['segments', 'edit'] },
   { id: 'trash', label: 'Cestino', keywords: ['eliminati', 'recupera', 'ripristina', 'annulla'], href: '/cestino', permission: ['contacts', 'view'] },
   {

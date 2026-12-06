@@ -4,6 +4,7 @@ import { campaignStatusLabel, isWaiting } from '@/components/campaigns/campaign-
 import { StatCard } from '@/components/dashboard/stat-card'
 import { EmptyState } from '@/components/layout/empty-state'
 import { PageHeader } from '@/components/layout/page-header'
+import { SeeNumbers } from '@/components/reports/see-numbers'
 import { Panel } from '@/components/layout/panel'
 import { withUserDb } from '@/db/client'
 import { LinkedTo } from '@/components/links/linked-to'
@@ -68,12 +69,15 @@ export default async function CampaignPage({ params, searchParams }: PageProps<'
         title={campaign.name}
         description={campaign.subject}
         actions={
-          due &&
-          (campaign.automationId ? (
-            <IssueActions id={campaign.id} canApprove={can(ctx.role, 'automations', 'send')} canEdit={can(ctx.role, 'campaigns', 'edit')} />
+          due ? (
+            campaign.automationId ? (
+              <IssueActions id={campaign.id} canApprove={can(ctx.role, 'automations', 'send')} canEdit={can(ctx.role, 'campaigns', 'edit')} />
+            ) : (
+              can(ctx.role, 'campaigns', 'send') && <CancelScheduled id={campaign.id} />
+            )
           ) : (
-            can(ctx.role, 'campaigns', 'send') && <CancelScheduled id={campaign.id} />
-          ))
+            !campaign.automationId && can(ctx.role, 'reports', 'view') && <SeeNumbers template="email" param="campagna" value={campaign.name} />
+          )
         }
       />
       {campaign.automationId && (
