@@ -8,6 +8,7 @@ import {
   automations,
   automationStepRuns,
   contacts,
+  contracts,
   deals,
   emailMessages,
   entityTags,
@@ -617,6 +618,12 @@ async function salesExitReason(tx: Tx, trigger: unknown, context: Record<string,
     const [d] = await tx.select({ stageId: deals.stageId, deletedAt: deals.deletedAt }).from(deals).where(eq(deals.id, context.dealId))
     if (!d || d.deletedAt) return 'La trattativa non c’è più'
     if (d.stageId !== context.stageId) return 'La trattativa si è mossa'
+  }
+  if (t.data.type === 'contract_ending' && typeof context.contractId === 'string') {
+    const [k] = await tx.select({ status: contracts.status, endsOn: contracts.endsOn }).from(contracts).where(eq(contracts.id, context.contractId))
+    if (!k) return 'Il contratto non c’è più'
+    if (k.status !== 'active') return 'Il contratto non è più attivo'
+    if (k.endsOn !== context.endsOn) return 'Il contratto è stato rinnovato'
   }
   return null
 }

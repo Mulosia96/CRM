@@ -85,6 +85,12 @@ export const triggerSchema = z.discriminatedUnion('type', [
     type: z.literal('deal_stuck'),
     days: z.number().int().min(1).max(365),
   }),
+  // contracts (tappa 14): some days before the end of an active contract, for its person
+  z.object({
+    type: z.literal('contract_ending'),
+    days: z.number().int().min(0).max(180),
+    kind: z.string().trim().max(40).nullable().default(null),
+  }),
   // events of the CRM (tappa 11): some days before the start or after the end, for its people (choice 7)
   z.object({
     type: z.literal('event_date'),
@@ -116,7 +122,7 @@ export const EVENT_TRIGGERS: TriggerType[] = [
   'clicked_campaign',
 ]
 /** Starts checked once a day at 6:00 Rome time. */
-export const DAILY_TRIGGERS: TriggerType[] = ['birthday', 'anniversary', 'date_field', 'no_order_for', 'inactive_email', 'quote_no_reply', 'deal_stuck', 'event_date']
+export const DAILY_TRIGGERS: TriggerType[] = ['birthday', 'anniversary', 'date_field', 'no_order_for', 'inactive_email', 'quote_no_reply', 'deal_stuck', 'event_date', 'contract_ending']
 /** Starts tied to a date: their emails do not leave after that day. */
 export const DATED_TRIGGERS: TriggerType[] = ['birthday', 'anniversary', 'date_field']
 
@@ -366,6 +372,7 @@ export function validateAutomation(
     const tr = t.data
     if ((tr.type === 'quote_no_reply' || tr.type === 'deal_stuck') && !(BUILT_MODULES.has('sales') && ctx.modules.sales))
       errors.push({ message: 'Questa partenza richiede le trattative accese' })
+    if (tr.type === 'contract_ending' && !ctx.modules.contracts) errors.push({ message: 'Questa partenza richiede i contratti accesi' })
     if (tr.type === 'list_joined' && !ctx.lists.has(tr.listId)) errors.push({ message: 'La lista di partenza non esiste' })
     if (tr.type === 'segment_entered' && !ctx.segments.has(tr.segmentId)) errors.push({ message: 'Il segmento di partenza non esiste' })
     if (tr.type === 'tag_added' && !ctx.tags.has(tr.tagId)) errors.push({ message: 'L’etichetta di partenza non esiste' })

@@ -24,6 +24,8 @@ export type PlanLimits = {
   productPricing?: boolean
   /** Landing pages published at the same time (tappa 13, choice 6A): Base 3, Pro without limit. Missing = no limit. */
   landingPages?: number | null
+  /** Active contracts (tappa 14, choice 8C): Base 10, Pro without limit. Missing = no limit. */
+  contracts?: number | null
 }
 
 /** The plans on sale, with prices and limits that Simone changes from his panel (plan tappa 8, Task 1). */

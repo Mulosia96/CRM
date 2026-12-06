@@ -10,6 +10,7 @@ describe('modulesFromOnboarding', () => {
       sales: false,
       campaigns: true,
       events: true,
+      contracts: false,
     }))
 
   test('plumber: companies, no loyalty', () =>
@@ -19,6 +20,7 @@ describe('modulesFromOnboarding', () => {
       sales: true,
       campaigns: true,
       events: true,
+      contracts: true,
     }))
 
   test('both: sales and orders on', () =>
@@ -30,7 +32,7 @@ describe('modulesFromOnboarding', () => {
 
 describe('navItems', () => {
   const allOff = { loyalty: false, orders: false, sales: false, campaigns: false, events: false }
-  const allOn = { loyalty: true, orders: true, sales: true, campaigns: true, events: true }
+  const allOn = { loyalty: true, orders: true, sales: true, campaigns: true, events: true, contracts: true }
 
   test('navItems always has home, contacts, companies, tasks, reports, segments, landing pages', () =>
     expect(navItems(allOff).map(i => i.key)).toEqual(['home', 'contacts', 'companies', 'tasks', 'reports', 'segments', 'landing']))
@@ -44,6 +46,7 @@ describe('navItems', () => {
       'loyalty',
       'deals',
       'reminders',
+      'contracts',
       'products',
       'tasks',
       'reports',

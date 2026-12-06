@@ -14,7 +14,17 @@ export type Choices = {
   /** Events of the CRM, with their dates in the name. */
   events: Option[]
 }
-export type Allowed = { tags: boolean; lists: boolean; loyalty: boolean; orders: boolean; campaigns: boolean; sales: boolean; tasks: boolean; events: boolean }
+export type Allowed = {
+  tags: boolean
+  lists: boolean
+  loyalty: boolean
+  orders: boolean
+  campaigns: boolean
+  sales: boolean
+  tasks: boolean
+  events: boolean
+  contracts?: boolean
+}
 
 export const selectClass = 'h-9 w-full rounded-lg border border-input bg-card px-2 text-sm disabled:opacity-50'
 

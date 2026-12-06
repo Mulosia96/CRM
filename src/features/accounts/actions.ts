@@ -43,6 +43,7 @@ const modulesInput = z.object({
   sales: z.boolean(),
   campaigns: z.boolean(),
   events: z.boolean(),
+  contracts: z.boolean().default(false),
 })
 
 export async function updateModules(m: Modules): Promise<ActionResult<Modules>> {

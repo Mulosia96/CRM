@@ -89,6 +89,19 @@ function describe(e: TimelineEntry): string {
       return DEAL_TEXT[String(d.op)]?.(d) ?? `Trattativa “${String(d.title ?? '')}”`
     case 'quote':
       return QUOTE_TEXT[String(d.op)]?.(d) ?? `Preventivo ${String(d.number ?? '')}`
+    case 'contract': {
+      const title = `“${String(d.title ?? '')}”`
+      const op = String(d.op)
+      return op === 'created'
+        ? `Contratto ${title} aggiunto`
+        : op === 'renewed'
+          ? `Contratto ${title} rinnovato fino al ${String(d.endsOn ?? '')}`
+          : op === 'cancelled'
+            ? `Contratto ${title} disdetto`
+            : op === 'expired'
+              ? `Contratto ${title} scaduto`
+              : `Contratto ${title}`
+    }
     case 'stage': {
       const label = (s: unknown) => (isStage(s) ? STAGE_LABEL[s] : String(s ?? ''))
       const why = STAGE_REASON[String(d.reason)]

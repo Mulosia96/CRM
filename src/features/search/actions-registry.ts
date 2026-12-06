@@ -51,6 +51,22 @@ export const APP_ACTIONS: AppAction[] = [
     permission: ['sales', 'edit'],
   },
   {
+    id: 'new-contract',
+    label: 'Nuovo contratto',
+    keywords: ['contratto', 'manutenzione', 'abbonamento', 'assistenza', 'rinnovo', 'crea'],
+    href: '/contratti/nuovo',
+    module: 'contracts',
+    permission: ['sales', 'edit'],
+  },
+  {
+    id: 'contracts-calendar',
+    label: 'Scadenze dei contratti',
+    keywords: ['contratti', 'scadenze', 'rinnovi', 'disdetta', 'calendario'],
+    href: '/contratti?vista=calendario',
+    module: 'contracts',
+    permission: ['sales', 'view'],
+  },
+  {
     id: 'new-reminder',
     label: 'Nuovo promemoria',
     keywords: ['ricorda', 'richiamare', 'cosa fare', 'scadenza', 'promemoria'],

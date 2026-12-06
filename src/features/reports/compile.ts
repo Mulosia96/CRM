@@ -324,6 +324,40 @@ function sourceSql(key: SourceKey, o: CompileOpts, defs: Record<string, string>)
         },
         ready: {},
       }
+    case 'contracts': {
+      // Live = active (also when it waits for the renewal to be recorded); the annual value of a one-off contract is none.
+      const today = sql`(now() at time zone ${ROME})::date`
+      const annual = sql`case contracts.frequency when 'month' then contracts.value_cents * 12 when 'year' then contracts.value_cents end`
+      const live = sql`contracts.status = 'active'`
+      return {
+        from: sql`contracts ${PERSON_JOIN(acc, sql`contracts.contact_id`)}`,
+        where: sql`contracts.account_id = ${acc}`,
+        entity: sql`contracts.contact_id`,
+        date: sql`contracts.starts_on::timestamp`,
+        fields: {
+          starts_on: sql`contracts.starts_on::timestamp`,
+          ends_on: sql`contracts.ends_on::timestamp`,
+          signed_on: sql`contracts.signed_on::timestamp`,
+          kind: sql`contracts.kind`,
+          status: sql`contracts.status`,
+          frequency: sql`contracts.frequency`,
+          tacit: sql`contracts.tacit_renewal::text`,
+          owner: sql`public.member_email(contracts.account_id, contracts.owner_user_id)`,
+          cancel_reason: sql`contracts.cancel_reason`,
+          value: euro(sql`contracts.value_cents`),
+          annual_value: euro(annual),
+          renewals: sql`contracts.renewals`,
+          ...personFields('person.'),
+        },
+        ready: {
+          active_annual_value: euro(sql`coalesce(sum(${annual}) filter (where ${live}), 0)`),
+          active: sql`count(*) filter (where ${live})`,
+          ending_90: sql`count(*) filter (where ${live} and contracts.ends_on between ${today} and ${today} + 90)`,
+          cancelled: sql`count(*) filter (where contracts.status = 'cancelled')`,
+          renewed: sql`coalesce(sum(contracts.renewals), 0)`,
+        },
+      }
+    }
     case 'events': {
       const signed = sql`event_people.status in ('registered','present')`
       return {

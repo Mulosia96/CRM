@@ -20,6 +20,7 @@ export const SOURCE_KEYS = [
   'deals',
   'quotes',
   'quote_lines',
+  'contracts',
   'events',
   'tasks',
   'stages',
@@ -47,7 +48,7 @@ export type ReportField = {
 
 export type ReadyMeasure = { key: string; label: string; unit: Unit; area?: Area }
 
-export type ReportModule = 'orders' | 'loyalty' | 'campaigns' | 'sales' | 'events'
+export type ReportModule = 'orders' | 'loyalty' | 'campaigns' | 'sales' | 'events' | 'contracts'
 
 export type SourceSpec = {
   key: SourceKey
@@ -120,6 +121,8 @@ const STAGE_MOVE: Record<string, string> = Object.fromEntries(
 )
 const SUB_STATUS: Record<string, string> = { pending: 'Da confermare', subscribed: 'Iscritta', unsubscribed: 'Disiscritta' }
 const DEAL_OUTCOME: Record<string, string> = { open: 'Aperta', won: 'Vinta', lost: 'Persa' }
+const CONTRACT_STATUS: Record<string, string> = { draft: 'Bozza', active: 'Attivo', expired: 'Scaduto', cancelled: 'Disdetto' }
+const CONTRACT_FREQUENCY: Record<string, string> = { once: 'Una volta', month: 'Al mese', year: 'All’anno' }
 const QUOTE_STATUS: Record<string, string> = {
   draft: 'Bozza',
   sent: 'Inviato',
@@ -409,6 +412,38 @@ export function sourceCatalog(defs: { contact: CustomFieldDef[]; company: Custom
         { key: 'amount', label: 'Importo (IVA esclusa)', type: 'money' },
       ],
       ready: [],
+    },
+    {
+      key: 'contracts',
+      label: 'Contratti',
+      example: 'Valore all’anno dei contratti attivi per tipo, contratti che finiscono ogni mese, disdette.',
+      area: 'sales',
+      module: 'contracts',
+      countLabel: 'Contratti',
+      entity: 'contact',
+      dateField: 'starts_on',
+      fields: [
+        { key: 'starts_on', label: 'Data di inizio', type: 'date' },
+        { key: 'ends_on', label: 'Data di fine', type: 'date' },
+        { key: 'signed_on', label: 'Data della firma', type: 'date' },
+        { key: 'kind', label: 'Tipo', type: 'text' },
+        { key: 'status', label: 'Stato', type: 'select', options: CONTRACT_STATUS },
+        { key: 'frequency', label: 'Ogni quanto si paga', type: 'select', options: CONTRACT_FREQUENCY },
+        { key: 'tacit', label: 'Rinnovo tacito', type: 'bool' },
+        { key: 'owner', label: 'Responsabile', type: 'text' },
+        { key: 'cancel_reason', label: 'Motivo della disdetta', type: 'text' },
+        { key: 'value', label: 'Valore', type: 'money' },
+        { key: 'annual_value', label: 'Valore all’anno', type: 'money' },
+        { key: 'renewals', label: 'Rinnovi', type: 'number' },
+        ...personFields('person.'),
+      ],
+      ready: [
+        { key: 'active_annual_value', label: 'Valore all’anno dei contratti attivi', unit: 'euro' },
+        { key: 'active', label: 'Contratti attivi', unit: 'count' },
+        { key: 'ending_90', label: 'Finiscono entro 90 giorni', unit: 'count' },
+        { key: 'cancelled', label: 'Contratti disdetti', unit: 'count' },
+        { key: 'renewed', label: 'Rinnovi fatti', unit: 'count' },
+      ],
     },
     {
       key: 'events',

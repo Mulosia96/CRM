@@ -2,6 +2,7 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { PageHeader } from '@/components/layout/page-header'
 import { Panel } from '@/components/layout/panel'
+import { ContractsBox } from '@/components/contracts/contracts-box'
 import { DealStageControl, DeleteDealButton } from '@/components/sales/deal-stage-control'
 import { QuotesBox } from '@/components/sales/quotes-box'
 import { RecordReminders } from '@/components/sales/record-reminders'
@@ -9,6 +10,7 @@ import { RecordTasks } from '@/components/tasks/record-tasks'
 import { Timeline } from '@/components/timeline/timeline'
 import { Button } from '@/components/ui/button'
 import { withUserDb } from '@/db/client'
+import { contractsOf } from '@/features/contracts/service'
 import { listMembers } from '@/features/members/service'
 import { can } from '@/features/members/permissions'
 import { getDeal, LOST_REASONS } from '@/features/sales/deals'
@@ -37,10 +39,11 @@ export default async function DealPage({ params }: PageProps<'/trattative/[id]'>
       pipeline: (await listPipelines(tx, ctx.account.id)).find(p => p.id === deal.pipelineId),
       timeline: await listTimeline(tx, ctx.account.id, 'deal', id, undefined, hiddenKinds(ctx.role)),
       quotes: await listQuotes(tx, ctx.account.id, { dealId: id }),
+      contracts: ctx.account.modules.contracts ? await contractsOf(tx, ctx.account.id, { dealId: id }) : null,
     }
   })
   if (!data) notFound()
-  const { deal, pipeline, timeline, quotes } = data
+  const { deal, pipeline, timeline, quotes, contracts } = data
   const owner = deal.ownerUserId
     ? (await listMembers({ userId: ctx.userId, accountId: ctx.account.id, role: ctx.role })).find(m => m.userId === deal.ownerUserId)
     : null
@@ -55,6 +58,11 @@ export default async function DealPage({ params }: PageProps<'/trattative/[id]'>
         description={pipeline && pipeline.name}
         actions={
           <>
+            {canEdit && contracts && deal.stageKind === 'won' && (
+              <Button size="sm" nativeButton={false} render={<Link href={`/contratti/nuovo?trattativa=${deal.id}`} />}>
+                Crea contratto
+              </Button>
+            )}
             {canEdit && (
               <Button size="sm" variant="outline" nativeButton={false} render={<Link href={`/trattative/${deal.id}/modifica`} />}>
                 Modifica
@@ -125,6 +133,7 @@ export default async function DealPage({ params }: PageProps<'/trattative/[id]'>
             </dl>
           </Panel>
           <QuotesBox quotes={quotes} newLink={canEdit ? { dealId: deal.id } : undefined} />
+          {contracts && contracts.length > 0 && <ContractsBox contracts={contracts} />}
           <RecordReminders ctx={ctx} link={{ dealId: deal.id }} />
           <RecordTasks ctx={ctx} link={{ dealId: deal.id }} />
         </div>

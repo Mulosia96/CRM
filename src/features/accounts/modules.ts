@@ -27,6 +27,7 @@ export type NavKey =
   | 'reports'
   | 'segments'
   | 'landing'
+  | 'contracts'
 
 /** Menu group: the everyday work, or the tools to reach many people (design 2026-11-02 §3.1). */
 export type NavGroup = 'main' | 'marketing'
@@ -41,13 +42,14 @@ export const MODULE_INFO: Record<keyof Modules, { label: string; description: st
   sales: { label: 'Trattative e preventivi', description: 'Le vendite da seguire passo passo e i preventivi in PDF.' },
   campaigns: { label: 'Email e campagne', description: 'Email promozionali ai gruppi di clienti, con i risultati.' },
   events: { label: 'Eventi', description: 'Anniversari, Black Friday, fiere: promozioni con una data.' },
+  contracts: { label: 'Contratti', description: 'Manutenzioni, abbonamenti, assistenza: scadenze, rinnovi e disdette con gli avvisi.' },
 }
 
 /**
  * Parts whose screens exist. A part enabled in the settings shows in the menu
  * only once it is built; later stages add their keys here.
  */
-export const BUILT_MODULES: ReadonlySet<keyof Modules> = new Set<keyof Modules>(['orders', 'loyalty', 'campaigns', 'events', 'sales'])
+export const BUILT_MODULES: ReadonlySet<keyof Modules> = new Set<keyof Modules>(['orders', 'loyalty', 'campaigns', 'events', 'sales', 'contracts'])
 
 export function modulesFromOnboarding(a: OnboardingAnswers): Modules {
   return {
@@ -56,6 +58,7 @@ export function modulesFromOnboarding(a: OnboardingAnswers): Modules {
     sales: a.sellsTo !== 'people',
     campaigns: true,
     events: true,
+    contracts: a.sellsTo !== 'people',
   }
 }
 
@@ -75,6 +78,7 @@ const MODULE_NAV: { module: keyof Modules; item: NavItem }[] = [
     },
   },
   { module: 'sales', item: { key: 'reminders', label: 'Promemoria', href: '/promemoria', group: 'main' } },
+  { module: 'contracts', item: { key: 'contracts', label: 'Contratti', href: '/contratti', group: 'main' } },
   { module: 'campaigns', item: { key: 'campaigns', label: 'Email e campagne', href: '/campagne', group: 'marketing' } },
   { module: 'campaigns', item: { key: 'automations', label: 'Automazioni', href: '/automazioni', group: 'marketing' } },
   { module: 'campaigns', item: { key: 'lists', label: 'Mailing list', href: '/liste', group: 'marketing' } },
@@ -100,6 +104,7 @@ const NAV_ACCESS: Partial<Record<NavKey, [Area, Action][]>> = {
   lists: [['lists', 'view']],
   events: [['campaigns', 'view']],
   landing: [['sites', 'view']],
+  contracts: [['sales', 'view']],
 }
 
 /** Menu entries: built parts that are switched on and that the role may see. Without a role, every part. */

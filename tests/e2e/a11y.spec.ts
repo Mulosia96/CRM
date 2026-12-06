@@ -264,6 +264,36 @@ for (const theme of ['dark', 'light'] as const) {
     }
   })
 
+  test(`the contract pages have no accessibility violations, theme ${theme}`, async ({ page, loggedInOwner }) => {
+    test.setTimeout(120_000)
+    const { accountId, userId } = loggedInOwner
+    await setModules(accountId, { sales: true, contracts: true })
+    await setTheme(userId, theme)
+    await addContact(accountId, { firstName: 'Anna' })
+
+    await page.goto('/contratti/nuovo')
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+    expect(await violations(page), 'nuovo contratto').toEqual([])
+    await page.getByLabel('Titolo').fill('Manutenzione caldaia')
+    await page.getByLabel('Persona').fill('Ann')
+    await page.getByRole('button', { name: /^Anna/ }).click()
+    await page.getByRole('button', { name: 'Crea il contratto' }).click()
+    await page.waitForURL(/\/contratti\/[0-9a-f-]{36}$/)
+    const contract = new URL(page.url()).pathname
+
+    const month = new Date(Date.now() + 365 * 86_400_000).toISOString().slice(0, 7)
+    for (const path of ['/contratti', `/contratti?vista=calendario&mese=${month}`, contract, `${contract}/modifica`]) {
+      await page.goto(path)
+      await expect(page.locator('html')).toHaveClass(new RegExp(`\\b${theme}\\b`))
+      await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+      expect(await violations(page), path).toEqual([])
+    }
+    await page.goto(contract)
+    await page.getByRole('button', { name: 'Disdici' }).click()
+    await expect(page.getByRole('dialog')).toBeVisible()
+    expect(await violations(page), 'disdici').toEqual([])
+  })
+
   test(`the sign-in page has no accessibility violations, theme ${theme}`, async ({ browser }) => {
     const context = await browser.newContext()
     await context.addInitScript(t => window.localStorage.setItem('theme', t), theme)
