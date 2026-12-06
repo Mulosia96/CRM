@@ -13,6 +13,7 @@ import {
   addSentCampaignEmail,
   addBirthdayAutomation,
   addManualAutomation,
+  db,
   grantEmailConsent,
   setModules,
   setTheme,
@@ -292,6 +293,41 @@ for (const theme of ['dark', 'light'] as const) {
     await page.getByRole('button', { name: 'Disdici' }).click()
     await expect(page.getByRole('dialog')).toBeVisible()
     expect(await violations(page), 'disdici').toEqual([])
+  })
+
+  test(`the SEO pages have no accessibility violations, theme ${theme}`, async ({ page, loggedInOwner }) => {
+    test.setTimeout(120_000)
+    const { accountId, userId } = loggedInOwner
+    await setTheme(userId, theme)
+    const [co] = await db()`insert into public.companies (account_id, name, website) values (${accountId}, 'Officina Melis', 'www.officina-melis.it') returning id`
+    const [site] =
+      await db()`insert into public.seo_sites (account_id, url, host, title, company_id, owner_user_id, last_score, last_scanned_at, next_scan_on)
+      values (${accountId}, 'https://www.officina-melis.it', 'officina-melis.it', 'Officina Melis', ${co.id}, ${userId}, 62, now(), current_date + 30) returning id`
+    const checks = [
+      { id: 'https', cat: 'sicurezza', weight: 10, status: 'ok', earned: 10, data: {} },
+      { id: 'indicizzazione', cat: 'google', weight: 8, status: 'ko', earned: 0, data: {} },
+      { id: 'descrizione', cat: 'google', weight: 5, status: 'warn', earned: 2, data: { len: 20 } },
+      { id: 'link_rotti', cat: 'google', weight: 5, status: 'ko', earned: 0, data: { n: 1, external: 0, list: [{ url: 'https://www.officina-melis.it/vecchia', from: '/', status: 404 }] } },
+    ]
+    for (const [score, days] of [
+      [70, 31],
+      [62, 0],
+    ])
+      await db()`insert into public.seo_scans (account_id, site_id, status, score, by_group, checks, pages, finished_at, started_at, comparison)
+        values (${accountId}, ${site.id}, 'done', ${score}, ${db().json({ sicurezza: 100, telefono: 80, google: 40, velocita: 70, contatti: null })},
+        ${db().json(checks)}, ${db().json([{ url: 'https://www.officina-melis.it/', status: 200, ms: 300 }])}, now() - ${`${days} days`}::interval, now() - ${`${days} days`}::interval,
+        ${days === 0 ? db().json({ delta: -8, fixed: [], added: ['link_rotti'], worse: [] }) : null})`
+    for (const path of ['/seo', `/seo/${site.id}`, `/aziende/${co.id}`]) {
+      await page.goto(path)
+      await expect(page.locator('html')).toHaveClass(new RegExp(`\\b${theme}\\b`))
+      await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+      expect(await violations(page), path).toEqual([])
+    }
+    await page.goto(`/seo/${site.id}`)
+    await page.locator('section[aria-labelledby="seo-problems"] summary').first().click()
+    await page.getByRole('button', { name: 'Manda al cliente' }).click()
+    await expect(page.getByRole('dialog')).toBeVisible()
+    expect(await violations(page), 'manda al cliente').toEqual([])
   })
 
   test(`the sign-in page has no accessibility violations, theme ${theme}`, async ({ browser }) => {

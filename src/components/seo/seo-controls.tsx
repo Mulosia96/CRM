@@ -148,12 +148,13 @@ export function SiteControls({
       {canEdit && (
         <div className="flex items-center gap-2 text-sm">
           <Switch
-            id={`seo-monthly-${id}`}
+            // Base UI moves the id to its hidden input, so the name goes on the button itself.
+            aria-labelledby={`seo-monthly-${id}`}
             checked={monthly}
             disabled={pending}
             onCheckedChange={v => run(() => setSiteMonthly(id, v), v ? 'Si rianalizza ogni mese' : 'Non si rianalizza più da solo')}
           />
-          <Label htmlFor={`seo-monthly-${id}`}>Analizza di nuovo ogni mese e avvisami se peggiora</Label>
+          <span id={`seo-monthly-${id}`}>Analizza di nuovo ogni mese e avvisami se peggiora</span>
         </div>
       )}
       <p role="status" className="text-sm">

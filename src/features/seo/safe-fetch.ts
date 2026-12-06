@@ -89,6 +89,13 @@ export function isPublicIp(ip: string): boolean {
 /** For automated tests only: other ports and a name resolution that allows the local test server. */
 export const _seoTest: { ports: Set<string>; lookup: typeof dns.lookup | null } = { ports: new Set(['', '80', '443']), lookup: null }
 
+// The browser tests (e2e) run their test site on 127.0.0.1 with the port in SEO_TEST_LOCAL; never in production.
+if (process.env.SEO_TEST_LOCAL && process.env.NODE_ENV !== 'production') {
+  _seoTest.ports.add(process.env.SEO_TEST_LOCAL)
+  _seoTest.lookup = ((_host: string, opts: dns.LookupOptions, cb: (e: null, a: unknown, f?: number) => void) =>
+    opts?.all ? cb(null, [{ address: '127.0.0.1', family: 4 }]) : cb(null, '127.0.0.1', 4)) as never
+}
+
 export function checkUrl(u: URL): void {
   if (u.protocol !== 'http:' && u.protocol !== 'https:') throw new SeoFetchError('url_non_valido')
   if (u.username || u.password) throw new SeoFetchError('url_non_valido')

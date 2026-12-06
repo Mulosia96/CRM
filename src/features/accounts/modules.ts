@@ -131,6 +131,8 @@ export function navItems(modules: Modules, role?: RoleGrant): NavItem[] {
     { key: 'segments', label: 'Segmenti', href: '/segmenti', group: 'marketing' },
     // Moduli e landing page (tappa 13): every plan (choice 6A).
     { key: 'landing', label: 'Landing page', href: '/landing', group: 'marketing' },
+    // Analisi SEO (tappa 15, choice 1A): every plan, in the marketing tools.
+    { key: 'seo', label: 'Analisi SEO', href: '/seo', group: 'marketing' },
   ]
   // Everyday work first, then marketing; inside each group the order above.
   return [...all.filter(i => i.group === 'main'), ...all.filter(i => i.group === 'marketing')].filter(visible)

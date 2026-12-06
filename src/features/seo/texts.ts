@@ -232,35 +232,38 @@ export const CHECK_TEXT: Record<string, Text> = {
   pagine_senza_h1: {
     title: 'Pagine senza titolo principale',
     ok: 'Tutte le pagine viste hanno un titolo principale (H1).',
-    ko: d => `${n(d, 'n')} pagine su ${n(d, 'total')} non hanno il titolo principale (H1)${pages(d)}.`,
+    ko: d =>
+      `${n(d, 'n')} ${plural(n(d, 'n'), 'pagina', 'pagine')} su ${n(d, 'total')} ${plural(n(d, 'n'), 'non ha', 'non hanno')} il titolo principale (H1)${pages(d)}.`,
     why: 'Google fatica a capire di cosa parlano.',
     fix: 'Aggiungere un H1 a ogni pagina.',
   },
   pagine_senza_descrizione: {
     title: 'Pagine senza titolo o descrizione',
     ok: 'Tutte le pagine viste hanno titolo e descrizione.',
-    ko: d => `${n(d, 'n')} pagine su ${n(d, 'total')} non hanno titolo o descrizione${pages(d)}.`,
+    ko: d =>
+      `${n(d, 'n')} ${plural(n(d, 'n'), 'pagina', 'pagine')} su ${n(d, 'total')} ${plural(n(d, 'n'), 'non ha', 'non hanno')} titolo o descrizione${pages(d)}.`,
     why: 'Google le mostra con testi presi a caso.',
     fix: 'Scrivere titolo e descrizione per ogni pagina.',
   },
   pagine_noindex: {
     title: 'Pagine nascoste a Google',
     ok: 'Nessuna pagina vista è nascosta a Google.',
-    ko: d => `${n(d, 'n')} pagine chiedono a Google di non comparire (noindex)${pages(d)}.`,
+    ko: d => `${n(d, 'n')} ${plural(n(d, 'n'), 'pagina chiede', 'pagine chiedono')} a Google di non comparire (noindex)${pages(d)}.`,
     why: 'Va bene per pagine di servizio; per le altre è un errore che le fa sparire.',
     fix: 'Controllare le pagine elencate e togliere «noindex» da quelle che devono trovarsi.',
   },
   pagine_lente: {
     title: 'Pagine lente',
     ok: 'Le pagine viste rispondono in meno di 2 secondi.',
-    ko: d => `${n(d, 'n')} pagine su ${n(d, 'total')} impiegano più di 2 secondi a rispondere${pages(d)}.`,
+    ko: d =>
+      `${n(d, 'n')} ${plural(n(d, 'n'), 'pagina', 'pagine')} su ${n(d, 'total')} ${plural(n(d, 'n'), 'impiega', 'impiegano')} più di 2 secondi a rispondere${pages(d)}.`,
     why: 'Chi aspetta se ne va e Google le mostra meno.',
     fix: 'Usare una cache e alleggerire le pagine elencate.',
   },
   canonical: {
     title: 'Pagina principale indicata (canonical)',
     ok: 'Le pagine indicano bene la loro versione principale.',
-    ko: d => `${n(d, 'n')} pagine dicono a Google che la versione principale sta su un altro sito${pages(d)}.`,
+    ko: d => `${n(d, 'n')} ${plural(n(d, 'n'), 'pagina dice', 'pagine dicono')} a Google che la versione principale sta su un altro sito${pages(d)}.`,
     why: 'Google può mostrare l’altro sito al posto di questo.',
     fix: 'Correggere il link rel="canonical" perché punti alla pagina stessa.',
   },
