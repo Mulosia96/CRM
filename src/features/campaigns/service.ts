@@ -2,11 +2,12 @@ import 'server-only'
 import { and, count, desc, eq, sql } from 'drizzle-orm'
 import { z } from 'zod'
 import { withUserDb, type Tx } from '@/db/client'
-import { campaigns, emailMessages, emailTemplates, events, type CampaignStatus } from '@/db/schema'
+import { campaigns, emailMessages, emailTemplates, events, type CampaignKind, type CampaignStatus } from '@/db/schema'
 import { emailSchema, type Block, type EmailContent } from '@/features/email/blocks'
 import { cleanBlocks } from '@/features/email/sanitize'
 import { READY_TEMPLATES } from '@/features/email/templates'
 import { requirePermission } from '@/features/members/permissions'
+import { isCampaignKind } from './kinds'
 import { fail, ok, type ActionResult } from '@/lib/action-result'
 import type { ServiceCtx } from '@/lib/service-ctx'
 
@@ -39,6 +40,10 @@ export function contentOf(c: Pick<CampaignRow, 'subject' | 'preheader' | 'blocks
   return { subject: c.subject, preheader: c.preheader ?? undefined, blocks: c.blocks as Block[] }
 }
 
+const nameSchema = z.string().trim().min(1, 'Dai un nome alla campagna').max(120)
+const ids = z.array(z.string().uuid()).max(50)
+const audienceSchema = z.object({ lists: ids, segments: ids, excludeLists: ids, excludeSegments: ids, skipOverAdvice: z.boolean().optional() })
+
 /** The event of a campaign must belong to the same business (the foreign key alone does not look at the account). */
 async function eventExists(tx: Tx, accountId: string, eventId: string): Promise<boolean> {
   if (!/^[0-9a-f-]{36}$/i.test(eventId)) return false
@@ -49,39 +54,55 @@ async function eventExists(tx: Tx, accountId: string, eventId: string): Promise<
   return !!e
 }
 
-/** A new draft: from a ready-made template, from a template saved by the business, or empty. */
+export type ContentSource = { templateKey: string } | { templateId: string } | { blank: true }
+
+/** The email of a ready-made template, of a template of the business, or the blank page. */
+async function contentFrom(tx: Tx, accountId: string, from: ContentSource): Promise<{ name: string; content: EmailContent } | null> {
+  if ('templateKey' in from) {
+    const t = READY_TEMPLATES.find(r => r.key === from.templateKey)
+    return t ? { name: t.name, content: t.content } : null
+  }
+  if ('templateId' in from) {
+    if (!/^[0-9a-f-]{36}$/i.test(from.templateId)) return null
+    const [t] = await tx
+      .select()
+      .from(emailTemplates)
+      .where(and(eq(emailTemplates.accountId, accountId), eq(emailTemplates.id, from.templateId)))
+    return t ? { name: t.name, content: { subject: t.subject, blocks: cleanBlocks(t.blocks as Block[]) } } : null
+  }
+  return { name: 'Nuova campagna', content: BLANK }
+}
+
+/**
+ * A new draft. From step 1 (tappa 11) it has a kind and no email yet: the email is chosen in step 3.
+ * The old way (a template first) still works for the links that pass one.
+ */
 export async function createCampaignFor(
   ctx: ServiceCtx,
-  input: { name?: string; eventId?: string; from: { templateKey: string } | { templateId: string } | { blank: true } },
+  input: { name?: string; kind?: CampaignKind; eventId?: string; from?: ContentSource },
 ): Promise<ActionResult<{ id: string }>> {
   const denied = requirePermission(ctx, 'campaigns', 'edit')
   if (denied) return denied
+  if (input.kind !== undefined && !isCampaignKind(input.kind)) return fail('Tipo di campagna non valido', 'invalid')
+  if (input.name !== undefined && input.name.trim()) {
+    const n = nameSchema.safeParse(input.name)
+    if (!n.success) return fail(n.error.issues[0].message, 'invalid')
+  }
   return withUserDb(ctx.userId, async tx => {
     if (input.eventId && !(await eventExists(tx, ctx.accountId, input.eventId))) return fail('Evento non trovato', 'not_found')
-    let name = 'Nuova campagna'
-    let content = BLANK
-    if ('templateKey' in input.from) {
-      const t = READY_TEMPLATES.find(r => r.key === (input.from as { templateKey: string }).templateKey)
-      if (!t) return fail('Modello non trovato', 'not_found')
-      name = t.name
-      content = t.content
-    } else if ('templateId' in input.from) {
-      const [t] = await tx
-        .select()
-        .from(emailTemplates)
-        .where(and(eq(emailTemplates.accountId, ctx.accountId), eq(emailTemplates.id, input.from.templateId)))
-      if (!t) return fail('Modello non trovato', 'not_found')
-      name = t.name
-      content = { subject: t.subject, blocks: cleanBlocks(t.blocks as Block[]) }
-    }
+    const picked = await contentFrom(tx, ctx.accountId, input.from ?? { blank: true })
+    if (!picked) return fail('Modello non trovato', 'not_found')
+    const kind = input.kind ?? (input.eventId ? 'event' : 'other')
     const [row] = await tx
       .insert(campaigns)
       .values({
         accountId: ctx.accountId,
-        name: input.name?.trim() || name,
-        subject: content.subject,
-        preheader: content.preheader ?? null,
-        blocks: content.blocks,
+        name: input.name?.trim() || picked.name,
+        kind,
+        subject: picked.content.subject,
+        preheader: picked.content.preheader ?? null,
+        blocks: picked.content.blocks,
+        contentChosen: input.from !== undefined,
         eventId: input.eventId ?? null,
         createdBy: ctx.userId,
       })
@@ -90,13 +111,32 @@ export async function createCampaignFor(
   })
 }
 
-const nameSchema = z.string().trim().min(1, 'Dai un nome alla campagna').max(120)
+/** Step 3: the email of a draft starts from a template or from the blank page (it replaces what was there). */
+export async function chooseContentFor(ctx: ServiceCtx, id: string, from: ContentSource): Promise<ActionResult<EmailContent>> {
+  const denied = requirePermission(ctx, 'campaigns', 'edit')
+  if (denied) return denied
+  const picked = await withUserDb(ctx.userId, tx => contentFrom(tx, ctx.accountId, from))
+  if (!picked) return fail('Modello non trovato', 'not_found')
+  const content = { ...picked.content, blocks: cleanBlocks(picked.content.blocks) }
+  const r = await updateCampaignFor(ctx, id, { content, contentChosen: true })
+  return r.ok ? ok(content) : r
+}
+
 
 /** Changes a draft (name, email, audience). Scheduled, sent or cancelled campaigns stay as they are. */
 export async function updateCampaignFor(
   ctx: ServiceCtx,
   id: string,
-  input: { name?: string; content?: EmailContent; audience?: CampaignRow['audience']; eventId?: string | null },
+  input: {
+    name?: string
+    kind?: CampaignKind
+    content?: EmailContent
+    contentChosen?: boolean
+    audience?: CampaignRow['audience']
+    eventId?: string | null
+    /** Step 4: the time chosen (null = as soon as it is sent). */
+    plannedAt?: Date | null
+  },
 ): Promise<ActionResult<null>> {
   const denied = requirePermission(ctx, 'campaigns', 'edit')
   if (denied) return denied
@@ -113,8 +153,21 @@ export async function updateCampaignFor(
     set.preheader = c.data.preheader || null
     set.blocks = cleanBlocks(c.data.blocks)
   }
-  if (input.audience) set.audience = input.audience
+  if (input.kind !== undefined) {
+    if (!isCampaignKind(input.kind)) return fail('Tipo di campagna non valido', 'invalid')
+    set.kind = input.kind
+  }
+  if (input.contentChosen !== undefined) set.contentChosen = input.contentChosen
+  if (input.audience) {
+    const a = audienceSchema.safeParse(input.audience)
+    if (!a.success) return fail('Pubblico non valido', 'invalid')
+    set.audience = a.data
+  }
   if (input.eventId !== undefined) set.eventId = input.eventId
+  if (input.plannedAt !== undefined) {
+    if (input.plannedAt && Number.isNaN(input.plannedAt.getTime())) return fail('Data non valida', 'invalid')
+    set.plannedAt = input.plannedAt
+  }
   return withUserDb(ctx.userId, async tx => {
     const current = await getCampaign(tx, ctx.accountId, id)
     if (!current) return fail('Campagna non trovata', 'not_found')

@@ -34,16 +34,25 @@ test('a campaign from a template, to a list and a segment: the summary counts, "
   await page.goto('/campagne')
   // A Link rendered by the Button of the design system keeps role=button.
   await page.getByRole('button', { name: 'Nuova campagna' }).click()
-  await page.getByRole('button', { name: /^Newsletter · Negozio/ }).click()
-  await page.getByLabel('Oggetto').fill(`Le novità di novembre ${run}`)
+  // Step 1: the kind names the campaign.
+  await page.getByRole('radio', { name: /^Newsletter/ }).check()
+  await expect(page.getByLabel(/Nome della campagna/)).toHaveValue(/^Newsletter di /)
+  await page.getByRole('button', { name: 'Avanti: A chi' }).click()
+  // Step 2: the count follows the choice.
   const audience = page.getByRole('group', { name: 'Chi la riceve' })
-  await audience.getByRole('checkbox', { name: /^Newsletter/ }).check()
+  await audience.getByRole('checkbox', { name: /^Newsletter/ }).check({ timeout: 30_000 })
   await audience.getByRole('checkbox', { name: /^Clienti della fiera/ }).check()
-  await page.getByRole('button', { name: 'Vai al riepilogo' }).click()
+  await expect(page.getByRole('status').getByText('2 persone')).toBeVisible()
+  await page.getByRole('button', { name: 'Avanti: Contenuto' }).click()
+  // Step 3: the newsletter templates come first.
+  await page.getByRole('button', { name: /^Newsletter · Negozio/ }).click({ timeout: 30_000 })
+  await page.getByLabel('Oggetto').fill(`Le novità di novembre ${run}`)
+  await page.getByRole('button', { name: 'Avanti: Quando' }).click()
+  await expect(page.getByRole('radio', { name: /^Appena la invii/ })).toBeChecked({ timeout: 30_000 })
+  await page.getByRole('button', { name: 'Avanti: Controllo e invio' }).click()
 
   // The first visit compiles the page in the dev server (MJML included): give it time.
-  await expect(page.getByRole('heading', { name: 'Riepilogo' })).toBeVisible({ timeout: 30_000 })
-  await expect(page.getByText('Parte a 2 persone')).toBeVisible()
+  await expect(page.getByText('Parte a 2 persone')).toBeVisible({ timeout: 30_000 })
   await expect(page.getByText('1 esclusa: senza consenso alle email')).toBeVisible()
   await page.getByRole('button', { name: 'Invia adesso' }).click()
 
@@ -63,15 +72,32 @@ test('a role that can only edit prepares the draft: the summary says who sends i
   const list = await addList(accountId, 'Newsletter')
   await subscribe(accountId, list, anna)
   await page.goto('/campagne/nuova')
-  await page.getByRole('button', { name: 'Email vuota' }).click()
+  await page.getByRole('button', { name: 'Avanti: A chi' }).click()
   await page
     .getByRole('group', { name: 'Chi la riceve' })
     .getByRole('checkbox', { name: /^Newsletter/ })
-    .check()
-  await page.getByRole('button', { name: 'Vai al riepilogo' }).click()
-  await expect(page.getByRole('heading', { name: 'Riepilogo' })).toBeVisible({ timeout: 30_000 })
-  await expect(page.getByText('Parte a 1 persona')).toBeVisible()
-  // The owner can send: the button is there.
-  await expect(page.getByRole('button', { name: 'Invia adesso' })).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Programma' })).toBeVisible()
+    .check({ timeout: 30_000 })
+  await page.getByRole('button', { name: 'Avanti: Contenuto' }).click()
+  await page.getByRole('button', { name: 'Pagina bianca' }).click({ timeout: 30_000 })
+  await page.getByLabel('Oggetto').fill('Una prova')
+  await page.getByRole('button', { name: 'Avanti: Quando' }).click()
+  // Step 4: the advised time, then the final check schedules it.
+  await page.getByRole('button', { name: 'Usa questo orario' }).click({ timeout: 30_000 })
+  await page.getByRole('button', { name: 'Avanti: Controllo e invio' }).click()
+  await expect(page.getByText('Parte a 1 persona')).toBeVisible({ timeout: 30_000 })
+  await expect(page.getByRole('button', { name: /^Programma: parte / })).toBeEnabled()
+})
+
+test('the final check lists what is missing, with the step to go back to', async ({ page, loggedInOwner }, info) => {
+  test.skip(info.project.name === 'mobile', 'checked on the computer')
+  await setModules(loggedInOwner.accountId, { campaigns: true })
+  await page.goto('/campagne/nuova')
+  await page.getByRole('button', { name: 'Avanti: A chi' }).click()
+  await expect(page.getByRole('group', { name: 'Chi la riceve' })).toBeVisible({ timeout: 30_000 })
+  await page.getByRole('link', { name: /Controllo e invio/ }).click()
+  await expect(page.getByText('Scegli almeno una lista o un segmento.')).toBeVisible({ timeout: 30_000 })
+  await expect(page.getByText('Scegli un modello o la pagina bianca.')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Invia adesso' })).toBeDisabled()
+  await page.getByRole('link', { name: 'Vai a Contenuto' }).click()
+  await expect(page.getByRole('button', { name: 'Pagina bianca' })).toBeVisible({ timeout: 30_000 })
 })

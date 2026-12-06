@@ -198,8 +198,13 @@ for (const theme of ['dark', 'light'] as const) {
 
     for (const path of [
       '/campagne',
+      '/campagne/nuova',
+      '/campagne?tipo=promo',
       `/campagne/${draft}/modifica`,
-      `/campagne/${draft}/riepilogo`,
+      `/campagne/${draft}/modifica?passo=2`,
+      `/campagne/${draft}/modifica?passo=3`,
+      `/campagne/${draft}/modifica?passo=4`,
+      `/campagne/${draft}/modifica?passo=5`,
       '/liste',
       `/liste/${list}`,
       '/eventi',

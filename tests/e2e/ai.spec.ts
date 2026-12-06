@@ -101,7 +101,7 @@ test('7. the owner writes the tone, asks a campaign and picks a draft in the edi
   await page.getByRole('button', { name: 'Salva' }).click()
   await expect(page.getByRole('status')).toBeVisible()
 
-  await page.goto(`/campagne/${draft}/modifica`)
+  await page.goto(`/campagne/${draft}/modifica?passo=3`)
   await page.getByRole('button', { name: 'Fatti aiutare' }).click()
   await page.getByLabel('Cosa vuoi dire?').fill('promo di Natale, 10% sui soggiorni di gennaio')
   await page.getByRole('button', { name: 'Scrivi le bozze' }).click()
