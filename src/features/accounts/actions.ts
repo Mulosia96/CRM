@@ -1,6 +1,6 @@
 'use server'
 
-import { eq } from 'drizzle-orm'
+import { eq, sql } from 'drizzle-orm'
 import { revalidatePath } from 'next/cache'
 import { z } from 'zod'
 import { withUserDb } from '@/db/client'
@@ -53,7 +53,11 @@ export async function updateModules(m: Modules): Promise<ActionResult<Modules>> 
   const parsed = modulesInput.safeParse(m)
   if (!parsed.success) return fail('Dati non validi', 'invalid')
   await withUserDb(ctx.userId, async tx => {
-    await tx.update(accounts).set({ modules: parsed.data }).where(eq(accounts.id, ctx.account.id))
+    // Merged: `growth` is set from Simone's panel and stays as it is (tappa 17).
+    await tx
+      .update(accounts)
+      .set({ modules: sql`${accounts.modules} || ${JSON.stringify(parsed.data)}::jsonb` })
+      .where(eq(accounts.id, ctx.account.id))
     await recordAudit(tx, { accountId: ctx.account.id, actorUserId: ctx.userId, action: 'modules_changed', details: parsed.data })
   })
   revalidatePath('/', 'layout')

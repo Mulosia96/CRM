@@ -91,7 +91,7 @@ export async function enrollContact(accountId: string, contactId: string): Promi
   await db()`insert into public.loyalty_cards (contact_id, account_id, enrolled_via) values (${contactId}, ${accountId}, 'cassa')`
 }
 
-export async function setModules(accountId: string, modules: Partial<Record<'loyalty' | 'orders' | 'sales' | 'campaigns' | 'events' | 'contracts', boolean>>) {
+export async function setModules(accountId: string, modules: Partial<Record<'loyalty' | 'orders' | 'sales' | 'campaigns' | 'events' | 'contracts' | 'growth', boolean>>) {
   await db()`update public.accounts set modules = modules || ${db().json(modules)} where id = ${accountId}`
 }
 

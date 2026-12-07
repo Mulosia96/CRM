@@ -83,7 +83,7 @@ export const socialPosts = pgTable(
     index('social_posts_product_idx').on(t.accountId, t.productId),
     index('social_posts_page_idx').on(t.accountId, t.landingPageId),
     ...permissionPolicies('social_posts', t.accountId, socialAccess),
-    ...mailPolicies('social_posts', t.accountId, ['select', 'update']),
+    ...mailPolicies('social_posts', t.accountId, ['select', 'insert', 'update']),
     ...sitePolicies('social_posts', t.accountId, ['select']),
   ],
 ).enableRLS()

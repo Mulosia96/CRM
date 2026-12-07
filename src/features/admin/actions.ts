@@ -5,7 +5,7 @@ import { redirect } from 'next/navigation'
 import { checkSwitchAccount, setAccountCookie } from '@/lib/context'
 import type { ActionResult } from '@/lib/action-result'
 import { requireAdmin } from './guard'
-import { changePlanByAdmin, createClientAccount, setCustomLimits, setFreeMonths, suspendAccount, unsuspendAccount, updatePlan } from './service'
+import { changePlanByAdmin, createClientAccount, giftMonth, setCustomLimits, setFreeMonths, setGrowth, suspendAccount, unsuspendAccount, updatePlan } from './service'
 
 // Server actions of Simone's panel: a user who is not a platform admin gets a 404, like for the pages.
 
@@ -17,6 +17,16 @@ const done = <T>(r: ActionResult<T>, path: string) => {
 export async function adminSetFreeMonths(accountId: string, months: number) {
   const a = await requireAdmin()
   return done(await setFreeMonths(a.userId, accountId, months), `/pannello/account/${accountId}`)
+}
+
+export async function adminSetGrowth(accountId: string, on: boolean) {
+  const a = await requireAdmin()
+  return done(await setGrowth(a.userId, accountId, on), `/pannello/account/${accountId}`)
+}
+
+export async function adminGiftMonth(accountId: string) {
+  const a = await requireAdmin()
+  return done(await giftMonth(a.userId, accountId), `/pannello/account/${accountId}`)
 }
 
 export async function adminSetLimits(accountId: string, limits: unknown) {

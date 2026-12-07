@@ -44,6 +44,8 @@ import { RecordTasks } from '@/components/tasks/record-tasks'
 import { dealsOf } from '@/features/sales/deals'
 import { contractsOf } from '@/features/contracts/service'
 import { eventsOfContact } from '@/features/events/service'
+import { ReferralCodeBox } from '@/components/growth/growth-controls'
+import { referralCodeOf } from '@/features/growth/service'
 
 const UUID = /^[0-9a-f-]{36}$/i
 
@@ -73,6 +75,7 @@ export default async function ContactPage({ params }: PageProps<'/contatti/[id]'
       contracts: ctx.account.modules.contracts && can(ctx.role, 'sales', 'view') ? await contractsOf(tx, ctx.account.id, { contactId: id }) : null,
       mailingLists: ctx.account.modules.campaigns && can(ctx.role, 'lists', 'view') ? await listsOfContact(tx, ctx.account.id, id) : null,
       automations: ctx.account.modules.campaigns && can(ctx.role, 'automations', 'view') ? await enrollmentsOfContact(tx, ctx.account.id, id) : null,
+      referralCode: ctx.account.modules.growth ? await referralCodeOf(tx, ctx.account.id, id) : undefined,
       events: ctx.account.modules.events && can(ctx.role, 'campaigns', 'view') ? await eventsOfContact(tx, ctx.account.id, id) : null,
       orders:
         ctx.account.modules.orders && can(ctx.role, 'orders', 'view') ? await listOrders(tx, ctx.account.id, { contactId: id, page: 1, pageSize: 5 }) : null,
@@ -175,6 +178,7 @@ export default async function ContactPage({ params }: PageProps<'/contatti/[id]'
               />
             )}
             {events && <EventsBox events={events} />}
+            {data.referralCode !== undefined && <ReferralCodeBox contactId={contact.id} code={data.referralCode} readOnly={readOnly} />}
             <LinkedTo groups={data.linked} empty={null} />
             <TagPicker entityType="contact" entityId={contact.id} all={allTags} current={tags} readOnly={readOnly} />
             <CompanyLinks contactId={contact.id} links={companies} readOnly={readOnly} />

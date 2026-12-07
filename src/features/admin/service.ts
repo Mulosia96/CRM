@@ -5,7 +5,7 @@ import { authUsers } from 'drizzle-orm/supabase'
 import { z } from 'zod'
 import { adminDb } from '@/db/admin'
 import { withUserDb } from '@/db/client'
-import { billingEvents, plans, subscriptions, supportGrants, type AccountPlanStatus, type BillingPeriod, type PlanKey, type PlanLimits } from '@/db/schema'
+import { accounts, billingEvents, plans, subscriptions, supportGrants, type AccountPlanStatus, type BillingPeriod, type PlanKey, type PlanLimits } from '@/db/schema'
 import { recordAudit } from '@/features/audit/record'
 import { pauseAutomationsOutsidePlan } from '@/features/billing/apply'
 import { effectiveLimits } from '@/features/billing/status'
@@ -96,7 +96,8 @@ export async function accountDetail(accountId: string) {
     .where(sql`${supportGrants.accountId} = ${accountId} and ${supportGrants.revokedAt} is null and ${supportGrants.expiresAt} > now()`)
     .orderBy(desc(supportGrants.expiresAt))
     .limit(1)
-  return { ...row, subscription: sub, usage: await usageOf(accountId), events, supportUntil: grant?.expiresAt ?? null }
+  const [acc] = await adminDb.select({ modules: accounts.modules }).from(accounts).where(eq(accounts.id, accountId))
+  return { ...row, subscription: sub, usage: await usageOf(accountId), events, supportUntil: grant?.expiresAt ?? null, growth: !!acc?.modules.growth }
 }
 
 async function changed(adminId: string, accountId: string, details: Record<string, unknown>) {
@@ -111,6 +112,42 @@ export async function setFreeMonths(adminId: string, accountId: string, months: 
   if (rows.length === 0) return fail('Account non trovato', 'not_found')
   await changed(adminId, accountId, { freeUntil: until?.toISOString() ?? null })
   return ok(null)
+}
+
+/** One more free month (a referral gift, tappa 17): from the end of the free months still running, or from today. */
+export async function giftMonth(adminId: string, accountId: string, now = new Date()): Promise<ActionResult<{ until: Date }>> {
+  const [sub] = await adminDb.select({ freeUntil: subscriptions.freeUntil }).from(subscriptions).where(eq(subscriptions.accountId, accountId))
+  if (!sub) return fail('Account non trovato', 'not_found')
+  const from = sub.freeUntil && sub.freeUntil > now ? sub.freeUntil : now
+  const until = new Date(new Date(from).setMonth(from.getMonth() + 1))
+  await adminDb.update(subscriptions).set({ freeUntil: until, updatedAt: now }).where(eq(subscriptions.accountId, accountId))
+  await changed(adminId, accountId, { freeUntil: until.toISOString(), gift: 'passaparola' })
+  return ok({ until })
+}
+
+/** "Farsi trovare" (tappa 17) is switched on only from here (choice 1A). */
+export async function setGrowth(adminId: string, accountId: string, on: boolean): Promise<ActionResult<null>> {
+  const rows = await adminDb
+    .update(accounts)
+    .set({ modules: sql`${accounts.modules} || ${JSON.stringify({ growth: on })}::jsonb` })
+    .where(eq(accounts.id, accountId))
+    .returning({ id: accounts.id })
+  if (rows.length === 0) return fail('Account non trovato', 'not_found')
+  await changed(adminId, accountId, { growth: on })
+  return ok(null)
+}
+
+/** The accounts whose owner has one of these emails (to give the referral gift to the right account). */
+export async function accountsByOwnerEmail(emails: string[]): Promise<Map<string, { id: string; name: string }>> {
+  const list = [...new Set(emails.map(e => e.toLowerCase()))]
+  if (list.length === 0) return new Map()
+  const rows = (await adminDb.execute(sql`
+    select distinct on (lower(u.email)) lower(u.email) as email, a.id, a.name
+    from accounts a join memberships m on m.account_id = a.id join roles r on r.id = m.role_id and r.preset = 'titolare'
+    join auth.users u on u.id = m.user_id
+    where lower(u.email) in (${sql.join(list.map(e => sql`${e}`), sql`, `)})
+    order by lower(u.email), a.created_at`)) as unknown as { email: string; id: string; name: string }[]
+  return new Map(rows.map(r => [r.email, { id: r.id, name: r.name }]))
 }
 
 const limitsInput = z.object({

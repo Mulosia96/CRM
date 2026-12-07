@@ -28,6 +28,14 @@ Simone ha deciso il 2026-11-27 di rimandare il Task 0 (nome, dominio, Amazon SES
 - [ ] `sito/config.js`: chiave gratuita di Google PageSpeed (`pagespeedKey`), limitata al dominio. Guida: `netlify/LEGGIMI.md`.
 - [ ] Scheda Google Business Profile dell'attività di Simone.
 
+## 4b. Farsi trovare (tappa 17)
+
+- [ ] Nel pannello, accendere **Farsi trovare** sull'account di Simone; poi in `/farsi-trovare` premere **Prepara il collegamento**.
+- [ ] Netlify del sito: variabili `CRM_URL` e `CRM_FORM_ID` (i valori li mostra la pagina), più `GOOGLE_PLACES_API_KEY` con tetto di 30 richieste al giorno. Guida: `netlify/LEGGIMI.md` del sito.
+- [ ] Leggere e accendere l'automazione **Consigli dopo l'analisi** (solo con SES attivo).
+- [ ] Accendere **Due post a settimana** con il link della pagina dell'analisi.
+- [ ] Il worker deve poter raggiungere `overpass-api.de` (studio di mercato). Guida: [`guida/farsi-trovare.md`](guida/farsi-trovare.md).
+
 ## 5. Assistente IA (quando Simone decide di pagarlo)
 
 Scelta del 2026-11-30: l'assistente è costruito e si prova con l'IA finta; il collegamento vero aspetta.

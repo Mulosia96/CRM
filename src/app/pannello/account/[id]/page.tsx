@@ -75,6 +75,7 @@ export default async function PanelAccountPage({ params }: PageProps<'/pannello/
         suspended={a.status === 'suspended'}
         canEnter={!!a.supportUntil}
         custom={s.customLimits ?? {}}
+        growth={a.growth}
       />
       <Panel title="Eventi di pagamento">
         {a.events.length === 0 ? (
