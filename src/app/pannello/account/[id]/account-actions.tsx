@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import type { PlanLimits } from '@/db/schema'
-import { adminChangePlan, adminEnterAccount, adminSetFreeMonths, adminSetLimits, adminSuspend, adminUnsuspend } from '@/features/admin/actions'
+import { adminChangePlan, adminEnterAccount, adminGiftMonth, adminSetFreeMonths, adminSetGrowth, adminSetLimits, adminSuspend, adminUnsuspend } from '@/features/admin/actions'
 
 const selectClass = 'h-9 rounded-lg border border-input bg-card px-2 text-sm'
 const numOrNull = (v: string) => (v.trim() === '' ? undefined : Number(v))
@@ -19,6 +19,7 @@ export function AccountActions(props: {
   suspended: boolean
   canEnter: boolean
   custom: Partial<PlanLimits>
+  growth: boolean
 }) {
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null)
   const [pending, start] = useTransition()
@@ -48,7 +49,23 @@ export function AccountActions(props: {
             <Button variant="outline" disabled={pending} onClick={() => run(() => adminSetFreeMonths(id, Number(months)), 'Mesi gratis salvati')}>
               Salva
             </Button>
+            <Button variant="outline" disabled={pending} onClick={() => run(() => adminGiftMonth(id), 'Un mese in regalo aggiunto')}>
+              Regala un mese
+            </Button>
           </div>
+        </div>
+        <div className="space-y-2">
+          <p className="text-sm font-medium">Farsi trovare</p>
+          <p className="text-xs text-muted-foreground">
+            {props.growth ? 'Attivo: studio di mercato, post settimanali e passaparola.' : 'Spento per questo account.'}
+          </p>
+          <Button
+            variant="outline"
+            disabled={pending}
+            onClick={() => run(() => adminSetGrowth(id, !props.growth), props.growth ? 'Farsi trovare spento' : 'Farsi trovare acceso')}
+          >
+            {props.growth ? 'Spegni' : 'Accendi'}
+          </Button>
         </div>
         <div className="space-y-2">
           <p className="text-sm font-medium">Piano senza pagamento</p>

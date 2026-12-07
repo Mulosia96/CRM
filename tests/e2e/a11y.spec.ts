@@ -360,6 +360,20 @@ for (const theme of ['dark', 'light'] as const) {
     expect(await violations(page), 'segna pubblicato').toEqual([])
   })
 
+  test(`the Farsi trovare page has no accessibility violations, theme ${theme}`, async ({ page, loggedInOwner }) => {
+    test.setTimeout(120_000)
+    const { accountId, userId } = loggedInOwner
+    await setTheme(userId, theme)
+    await setModules(accountId, { growth: true })
+    await db()`insert into public.market_studies (account_id, sector, area, area_level, status, counts)
+      values (${accountId}, 'bnb', 'Vasto', 'comune', 'done', ${db().json({ total: 40, withSite: 22, socialOnly: 10, nothing: 8, sample: { analysed: 10, avgScore: 51, noHttps: 2, notMobile: 3 } })}),
+        (${accountId}, 'bar', 'Abruzzo', 'regione', 'failed', null)`
+    await page.goto('/farsi-trovare')
+    await expect(page.locator('html')).toHaveClass(new RegExp(`\\b${theme}\\b`))
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+    expect(await violations(page)).toEqual([])
+  })
+
   test(`the sign-in page has no accessibility violations, theme ${theme}`, async ({ browser }) => {
     const context = await browser.newContext()
     await context.addInitScript(t => window.localStorage.setItem('theme', t), theme)

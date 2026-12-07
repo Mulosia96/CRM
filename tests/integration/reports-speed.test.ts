@@ -21,6 +21,8 @@ beforeAll(async () => {
   await resetDb()
   userId = (await createTestUser()).userId
   accountId = (await createTestAccount(userId)).accountId
+  // The field "Da dove arriva" made by "Farsi trovare" (tappa 17), used by a ready-made report.
+  await adminDb.execute(sql`insert into public.custom_field_defs (account_id, object_type, key, label, type, options, position) values (${accountId}, 'contact', 'provenienza', 'Da dove arriva', 'text', '{}'::text[], 0)`)
   await adminDb.execute(sql`
     insert into public.contacts (account_id, first_name, source, address, created_at)
     select ${accountId}, 'P' || g, (array['manual','import','form'])[1 + g % 3],

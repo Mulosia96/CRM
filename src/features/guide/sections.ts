@@ -13,6 +13,7 @@ export const GUIDE_PAGES = [
   { slug: 'landing', file: 'guida/landing.md', title: 'Landing page', summary: 'Pagine con un modulo, da pubblicare con un link o un QR code.' },
   { slug: 'seo', file: 'guida/seo.md', title: 'Analisi SEO', summary: 'Il punteggio di un sito, i problemi in ordine, ogni mese e in PDF per il cliente.' },
   { slug: 'social', file: 'guida/social.md', title: 'Social', summary: 'I post nel calendario, il promemoria all’ora giusta e “Segna pubblicato”.' },
+  { slug: 'farsi-trovare', file: 'guida/farsi-trovare.md', title: 'Farsi trovare', summary: 'Richieste dall’analisi del sito, studio di mercato, post settimanali e passaparola.' },
   { slug: 'automazioni', file: 'automazioni.md', title: 'Automazioni', summary: 'Email che partono da sole al momento giusto.' },
   { slug: 'eventi', file: 'guida/eventi.md', title: 'Eventi e ricorrenze', summary: 'Fiere, serate, promozioni e il calendario.' },
   { slug: 'vendite', file: 'vendite.md', title: 'Trattative, preventivi e promemoria', summary: 'Seguire una vendita dal primo contatto al preventivo.' },

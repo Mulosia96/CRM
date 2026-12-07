@@ -1,18 +1,21 @@
 import { describe, expect, test } from 'vitest'
 import { grantFor } from '@/features/members/permissions'
 import { validateSpec } from './spec'
+import { sourceCatalog } from './catalog'
 import { askedFocus, DASHBOARD_TEMPLATES, focusTiles, templateTiles } from './templates'
 
 const allOn = { loyalty: true, orders: true, sales: true, campaigns: true, events: true }
+// The custom field "Da dove arriva" made by "Farsi trovare" (tappa 17).
+const catalog = sourceCatalog({ contact: [{ key: 'provenienza', label: 'Da dove arriva', type: 'text', options: [] }], company: [] })
 
 describe('ready-made dashboards', () => {
   test.each(DASHBOARD_TEMPLATES.flatMap(t => t.tiles.map(tile => [`${t.name}: ${tile.name}`, tile] as const)))('%s is a valid report', (_, tile) => {
-    const r = validateSpec(tile.spec, { role: grantFor('titolare'), modules: allOn })
+    const r = validateSpec(tile.spec, { role: grantFor('titolare'), modules: allOn, catalog })
     expect(r.ok ? 'ok' : r.error).toBe('ok')
   })
 
   test('with everything on, the owner gets every tile', () => {
-    for (const t of DASHBOARD_TEMPLATES) expect(templateTiles(t, { role: grantFor('titolare'), modules: allOn })).toHaveLength(t.tiles.length)
+    for (const t of DASHBOARD_TEMPLATES) expect(templateTiles(t, { role: grantFor('titolare'), modules: allOn, catalog })).toHaveLength(t.tiles.length)
   })
 
   test('a part that is off takes its tiles away; with nothing left the template is not offered', () => {
@@ -27,6 +30,13 @@ describe('ready-made dashboards', () => {
     expect(loyalty).toHaveLength(0)
   })
 
+  test('"Da dove arrivano i clienti" without the field of the site keeps only the tiles that do not need it', () => {
+    const t = DASHBOARD_TEMPLATES.find(x => x.key === 'provenienza')!
+    const names = templateTiles(t, { role: grantFor('titolare'), modules: allOn }).map(x => x.name)
+    expect(names).not.toContain('Persone arrivate per canale')
+    expect(names).toContain('Persone arrivate ogni mese, per origine')
+  })
+
   test('the role decides too: the cash desk has no reports about emails', () => {
     const tiles = templateTiles(DASHBOARD_TEMPLATES.find(t => t.key === 'campagne')!, { role: grantFor('cassa'), modules: allOn })
     expect(tiles).toHaveLength(0)
@@ -35,8 +45,8 @@ describe('ready-made dashboards', () => {
 
 describe('Report pronti (tappa 12)', () => {
   const owner = grantFor('titolare')
-  test('every template has a group, and the fifteen are all there', () => {
-    expect(DASHBOARD_TEMPLATES).toHaveLength(15)
+  test('every template has a group, and the sixteen are all there', () => {
+    expect(DASHBOARD_TEMPLATES).toHaveLength(16)
     for (const t of DASHBOARD_TEMPLATES) expect(['vendite', 'clienti', 'email', 'eventi', 'team']).toContain(t.group)
   })
   test('"Vedi i numeri" of an event keeps only the tiles about events, each for that event', () => {

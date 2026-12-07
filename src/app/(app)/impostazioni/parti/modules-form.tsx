@@ -4,7 +4,7 @@ import { useState, useTransition } from 'react'
 import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
 import { updateModules } from '@/features/accounts/actions'
-import { MODULE_INFO, type Modules } from '@/features/accounts/modules'
+import { MODULE_INFO, type BusinessModule, type Modules } from '@/features/accounts/modules'
 
 export function ModulesForm({ initial, canEdit }: { initial: Modules; canEdit: boolean }) {
   const [modules, setModules] = useState(initial)
@@ -26,7 +26,7 @@ export function ModulesForm({ initial, canEdit }: { initial: Modules; canEdit: b
 
   return (
     <div className="space-y-3">
-      {(Object.keys(MODULE_INFO) as (keyof Modules)[]).map(key => (
+      {(Object.keys(MODULE_INFO) as BusinessModule[]).map(key => (
         <div key={key} className="flex items-start justify-between gap-4 rounded-xl border bg-card p-4">
           <div>
             <Label htmlFor={`module-${key}`} className="text-base">

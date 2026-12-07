@@ -30,6 +30,7 @@ export type NavKey =
   | 'contracts'
   | 'seo'
   | 'social'
+  | 'growth'
 
 /** Menu group: the everyday work, or the tools to reach many people (design 2026-11-02 §3.1). */
 export type NavGroup = 'main' | 'marketing'
@@ -38,7 +39,9 @@ export type NavGroup = 'main' | 'marketing'
 export type NavItem = { key: NavKey; label: string; href: string; group: NavGroup; children?: { label: string; href: string }[] }
 
 /** Parts that can be switched on/off, with the text shown in the settings. */
-export const MODULE_INFO: Record<keyof Modules, { label: string; description: string }> = {
+/** `growth` is not here: it is switched on from Simone's panel only (tappa 17, choice 1A). */
+export type BusinessModule = Exclude<keyof Modules, 'growth'>
+export const MODULE_INFO: Record<BusinessModule, { label: string; description: string }> = {
   loyalty: { label: 'Fedeltà', description: 'Punti, premi e regalo di compleanno per i clienti abituali.' },
   orders: { label: 'Ordini', description: 'Gli acquisti dei clienti, dal banco o dal sito.' },
   sales: { label: 'Trattative e preventivi', description: 'Le vendite da seguire passo passo e i preventivi in PDF.' },
@@ -109,6 +112,7 @@ const NAV_ACCESS: Partial<Record<NavKey, [Area, Action][]>> = {
   contracts: [['sales', 'view']],
   seo: [['seo', 'view']],
   social: [['social', 'view']],
+  growth: [['settings', 'edit']],
 }
 
 /** Menu entries: built parts that are switched on and that the role may see. Without a role, every part. */
@@ -143,6 +147,8 @@ export function navItems(modules: Modules, role?: RoleGrant): NavItem[] {
       group: 'marketing',
       children: [{ label: 'Da pubblicare', href: '/social/da-pubblicare' }],
     },
+    // Farsi trovare (tappa 17): only where Simone switched it on from the panel.
+    ...(modules.growth ? [{ key: 'growth' as const, label: 'Farsi trovare', href: '/farsi-trovare', group: 'marketing' as const }] : []),
   ]
   // Everyday work first, then marketing; inside each group the order above.
   return [...all.filter(i => i.group === 'main'), ...all.filter(i => i.group === 'marketing')].filter(visible)

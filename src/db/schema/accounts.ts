@@ -5,7 +5,16 @@ import { authenticatedRole, authUsers } from 'drizzle-orm/supabase'
 import type { PermissionSet, PresetKey } from '@/features/members/permissions'
 import { isMemberOf, isOwnerOf, mailPolicies, permittedTo, sitePolicies } from './_policies'
 
-export type Modules = { loyalty: boolean; orders: boolean; sales: boolean; campaigns: boolean; events: boolean; contracts?: boolean }
+export type Modules = {
+  loyalty: boolean
+  orders: boolean
+  sales: boolean
+  campaigns: boolean
+  events: boolean
+  contracts?: boolean
+  /** Farsi trovare (tappa 17): switched on only from Simone's panel (choice 1A), not in the settings of the business. */
+  growth?: boolean
+}
 
 /** What the business writes on its documents. All optional; the PDF shows what is there. */
 export type BusinessData = {

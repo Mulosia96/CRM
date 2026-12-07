@@ -258,6 +258,43 @@ export const DASHBOARD_TEMPLATES: DashboardTemplate[] = [
     ],
   },
   {
+    key: 'provenienza',
+    group: 'clienti',
+    data: { source: 'contacts', empty: 'Aggiungi o importa i tuoi contatti per vedere questi numeri.' },
+    name: 'Da dove arrivano i clienti',
+    description: 'I canali che portano persone e clienti: analisi del sito, social, passaparola, pubblicità. Con "Farsi trovare" anche la provenienza scritta dal sito.',
+    tiles: [
+      {
+        name: 'Persone arrivate per canale',
+        width: 6,
+        height: 2,
+        spec: { source: 'contacts', measure: { op: 'count' }, split: [{ field: 'custom.provenienza' }], top: 10, period: year, chart: { type: 'bar', horizontal: true } },
+      },
+      {
+        name: 'Clienti per canale',
+        width: 6,
+        height: 2,
+        spec: {
+          source: 'contacts',
+          measure: { op: 'count' },
+          split: [{ field: 'custom.provenienza' }],
+          only: { field: 'stage', values: ['customer', 'loyal'] },
+          top: 10,
+          period: year,
+          chart: { type: 'bar', horizontal: true },
+        },
+      },
+      {
+        name: 'Persone arrivate ogni mese, per origine',
+        width: 12,
+        height: 2,
+        spec: { source: 'contacts', measure: { op: 'count' }, split: [{ field: 'created_at', grain: 'month' }, { field: 'source' }], period: year, chart: { type: 'bar', stacked: true } },
+      },
+      { name: 'Diventate clienti', width: 6, height: 1, spec: { source: 'stages', measure: { ready: 'new_customers' }, split: [], period: year, chart: { type: 'number' } } },
+      { name: 'Clienti su persone entrate', width: 6, height: 1, spec: { source: 'stages', measure: { ready: 'customer_rate' }, split: [], period: year, chart: { type: 'number' } } },
+    ],
+  },
+  {
     key: 'fedelta',
     group: 'clienti',
     data: { source: 'loyalty', empty: 'Dai i primi punti fedeltà per vedere questi numeri.' },
